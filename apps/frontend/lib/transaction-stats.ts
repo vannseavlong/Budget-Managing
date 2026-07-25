@@ -100,15 +100,19 @@ export interface MonthOption {
 }
 
 /** Trailing `count` months (including the current one), newest first. */
-export function monthOptions(count: number, now: Date = new Date()): MonthOption[] {
-  return Array.from({ length: count }, (_, i) => {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    return {
-      year: d.getFullYear(),
-      month: d.getMonth() + 1,
-      label: d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
-    };
+export function monthLabel(year: number, month: number): string {
+  return new Date(year, month - 1, 1).toLocaleDateString('en-US', {
+    month: 'long',
+    year: 'numeric',
   });
+}
+
+export function currentMonthOption(now: Date = new Date()): MonthOption {
+  return {
+    year: now.getFullYear(),
+    month: now.getMonth() + 1,
+    label: monthLabel(now.getFullYear(), now.getMonth() + 1),
+  };
 }
 
 /** Sum per calendar month for the trailing `months` months, oldest first. */

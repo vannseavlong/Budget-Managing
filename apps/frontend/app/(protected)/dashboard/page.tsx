@@ -9,7 +9,8 @@ import {
   totalAmount,
   categoryBreakdown,
   monthlyTrend,
-  monthOptions,
+  monthLabel,
+  currentMonthOption,
 } from '@/lib/transaction-stats';
 import BudgetsService from '@/lib/budgets-service';
 import { DashboardHeroCard } from '@/components/common/DashboardHeroCard';
@@ -18,14 +19,8 @@ import { DashboardStatCard } from '@/components/common/DashboardStatCard';
 import { DashboardChartCard } from '@/components/common/DashboardChartCard';
 import { SpendingPieChart } from '@/components/charts/SpendingPieChart';
 import { MonthlyTrendChart } from '@/components/charts/MonthlyTrendChart';
-import { DollarSign, Receipt, TrendingUp, ChevronDown } from 'lucide-react';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { Button } from '@/components/ui/button';
+import { DollarSign, Receipt, TrendingUp } from 'lucide-react';
+import { MonthYearPicker } from '@/components/common/MonthYearPicker';
 
 const CATEGORY_COLORS = [
   '#1f2937',
@@ -40,8 +35,7 @@ export default function DashboardPage() {
   const { isLoading } = useProtectedRoute();
   const { transactions, loading: transactionsLoading } = useTransactions();
 
-  const options = useMemo(() => monthOptions(12), []);
-  const [selected, setSelected] = useState(options[0]);
+  const [selected, setSelected] = useState(() => currentMonthOption());
   const [incomeSum, setIncomeSum] = useState<number | null>(null);
 
   useEffect(() => {
@@ -107,30 +101,13 @@ export default function DashboardPage() {
           <div className="text-right md:hidden">
             <p className="text-sm text-gray-500">{selected.label}</p>
           </div>
-          {/* Month Dropdown */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" className="flex items-center gap-2">
-                {selected.label}
-                <ChevronDown className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
-              {options.map((opt) => (
-                <DropdownMenuItem
-                  key={`${opt.year}-${opt.month}`}
-                  onClick={() => setSelected(opt)}
-                  className={`cursor-pointer ${
-                    selected.year === opt.year && selected.month === opt.month
-                      ? 'bg-gray-100 font-medium'
-                      : ''
-                  }`}
-                >
-                  {opt.label}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {/* Month/Year Picker */}
+          <MonthYearPicker
+            value={selected}
+            onChange={({ year, month }) =>
+              setSelected({ year, month, label: monthLabel(year, month) })
+            }
+          />
         </div>
       </div>
 

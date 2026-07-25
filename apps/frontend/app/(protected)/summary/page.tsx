@@ -7,20 +7,15 @@ import {
   transactionsInMonth,
   totalAmount,
   categoryBreakdown,
-  monthOptions,
+  monthLabel,
+  currentMonthOption,
 } from '@/lib/transaction-stats';
 import BudgetsService from '@/lib/budgets-service';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
+import { MonthYearPicker } from '@/components/common/MonthYearPicker';
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import {
-  ChevronDown,
   Download,
   Send,
   TrendingUp,
@@ -46,8 +41,7 @@ export default function SummaryPage() {
   const { user } = useAuth();
   const { transactions, loading: transactionsLoading } = useTransactions();
 
-  const options = useMemo(() => monthOptions(12), []);
-  const [selected, setSelected] = useState(options[0]);
+  const [selected, setSelected] = useState(() => currentMonthOption());
   const [currentPage, setCurrentPage] = useState(1);
   const [incomeSum, setIncomeSum] = useState<number | null>(null);
   const itemsPerPage = 10;
@@ -134,28 +128,13 @@ export default function SummaryPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" className="flex items-center gap-2">
-                <Calendar className="h-4 w-4" />
-                {selected.label}
-                <ChevronDown className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent>
-              {options.map((opt) => (
-                <DropdownMenuItem
-                  key={`${opt.year}-${opt.month}`}
-                  onClick={() => {
-                    setSelected(opt);
-                    setCurrentPage(1);
-                  }}
-                >
-                  {opt.label}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <MonthYearPicker
+            value={selected}
+            onChange={({ year, month }) => {
+              setSelected({ year, month, label: monthLabel(year, month) });
+              setCurrentPage(1);
+            }}
+          />
         </div>
       </div>
 
