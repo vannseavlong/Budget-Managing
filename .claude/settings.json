@@ -27,7 +27,14 @@
       "Bash(pnpm --filter ./apps/backend run validate:schema)",
       "Bash(pip install *)",
       "Bash(pip3 install *)",
-      "Bash(node -e ' *)"
+      "Bash(node -e ' *)",
+      "Bash(git check-ignore *)",
+      "Bash(grep -n 'getSchemaVersion\\\\b' -A 15 __TRACKED_VAR__/dist/adapter/sheetAdapter.js)",
+      "Bash(find /Users/suntel/personal/Budget-Managing/apps/backend/src -path *auth* -iname *profile* -o -iname *me.ts)",
+      "Bash(curl -s http://localhost:3000/login)",
+      "Bash(curl -s http://localhost:3000/dashboard)",
+      "Bash(NODE_ENV=production node -e \"const {logger}=require\\('./dist/utils/logger'\\); logger.info\\('prod test ok'\\); console.log\\('transports:', logger.transports.length\\);\")",
+      "Bash(NODE_ENV=development node -e \"const {logger}=require\\('./dist/utils/logger'\\); logger.info\\('dev test ok'\\); console.log\\('transports:', logger.transports.length\\);\")"
     ]
   }
 }

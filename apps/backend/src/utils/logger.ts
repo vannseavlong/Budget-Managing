@@ -6,11 +6,18 @@ const logFormat = winston.format.combine(
   winston.format.json()
 );
 
-export const logger = winston.createLogger({
-  level: process.env.LOG_LEVEL || 'info',
-  format: logFormat,
-  defaultMeta: { service: 'budget-managing-backend' },
-  transports: [
+// File transports are dev-only: on Render (and similar hosts) the working
+// directory's filesystem is more restrictive than local dev, and this
+// constructor runs during the very first import in index.ts — before that
+// file's uncaughtException/unhandledRejection handlers exist. A throw here
+// previously killed the process with zero log output and no open port ever
+// bound (see index.ts's comment on those handlers). Console output is what
+// hosting platforms actually capture, so file transports add startup risk
+// for no production benefit.
+const transports: winston.transport[] = [];
+
+if (process.env.NODE_ENV !== 'production') {
+  transports.push(
     new winston.transports.File({
       filename: 'logs/error.log',
       level: 'error',
@@ -25,12 +32,17 @@ export const logger = winston.createLogger({
         winston.format.timestamp(),
         winston.format.json()
       ),
-    }),
-  ],
+    })
+  );
+}
+
+export const logger = winston.createLogger({
+  level: process.env.LOG_LEVEL || 'info',
+  format: logFormat,
+  defaultMeta: { service: 'budget-managing-backend' },
+  transports,
 });
 
-// Always log to stdout/stderr — hosting platforms (Render, etc.) capture
-// console output, not the local files/, which is ephemeral there anyway.
 logger.add(
   new winston.transports.Console({
     format:
