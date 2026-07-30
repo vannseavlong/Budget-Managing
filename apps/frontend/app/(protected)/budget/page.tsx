@@ -211,7 +211,7 @@ export default function BudgetPage() {
   return (
     <div className="p-4 md:p-6 space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-lg md:text-xl font-semibold text-foreground">
             Hello, {user?.name || 'Demo User'} 👋

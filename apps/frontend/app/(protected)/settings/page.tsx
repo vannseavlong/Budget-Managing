@@ -356,7 +356,7 @@ export default function SettingsPage() {
           </div>
 
           {/* Telegram Account - See dedicated section below */}
-          <div className="flex items-center justify-between p-4 border rounded-lg bg-blue-50">
+          <div className="flex items-center justify-between p-4 border rounded-lg bg-blue-50 dark:bg-blue-950/40">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-full flex items-center justify-center overflow-hidden">
                 <Image
@@ -374,15 +374,17 @@ export default function SettingsPage() {
                 </p>
               </div>
             </div>
-            <div className="text-blue-600 text-sm font-medium">↓ See Below</div>
+            <div className="text-blue-600 dark:text-blue-400 text-sm font-medium">
+              ↓ See Below
+            </div>
           </div>
 
           {/* Enhanced Telegram Configuration Note */}
-          <div className="p-3 bg-blue-50 border-l-4 border-blue-400 rounded">
+          <div className="p-3 bg-blue-50 dark:bg-blue-950/40 border-l-4 border-blue-400 dark:border-blue-500 rounded">
             <div className="flex">
-              <Info className="h-5 w-5 text-blue-400 mt-0.5" />
+              <Info className="h-5 w-5 text-blue-400 dark:text-blue-500 mt-0.5" />
               <div className="ml-3">
-                <p className="text-sm text-blue-700">
+                <p className="text-sm text-blue-700 dark:text-blue-300/90">
                   <strong>Enhanced Telegram Integration:</strong> Use the
                   dedicated Telegram configuration section below for full
                   connection management, notification settings, and bot
@@ -509,7 +511,9 @@ export default function SettingsPage() {
           {/* Clear All Data */}
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="font-medium text-red-600">Clear All Data</h3>
+              <h3 className="font-medium text-red-600 dark:text-red-400">
+                Clear All Data
+              </h3>
               <p className="text-sm text-muted-foreground">
                 Permanently delete all transactions, budgets, and goals
               </p>
@@ -518,7 +522,7 @@ export default function SettingsPage() {
               variant="outline"
               size="sm"
               onClick={handleClearAllData}
-              className="flex items-center gap-2 text-red-600 border-red-200 hover:bg-red-50"
+              className="flex items-center gap-2 text-red-600 dark:text-red-400 border-red-200 dark:border-red-900 hover:bg-red-50 dark:hover:bg-red-950/40"
             >
               <Trash2 className="h-4 w-4" />
               Clear All Data

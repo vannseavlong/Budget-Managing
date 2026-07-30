@@ -181,30 +181,32 @@ export function BudgetTable({
 
       {/* Pagination */}
       {items.length > 0 && (
-        <div className="flex items-center justify-between space-x-2 py-4">
-          <div className="text-sm text-muted-foreground">
+        <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="text-sm text-muted-foreground text-center sm:text-left">
             Showing {startIndex + 1} to {Math.min(endIndex, items.length)} of{' '}
             {items.length} items
           </div>
           {totalPages > 1 && (
-            <div className="flex items-center space-x-2">
-              <p className="text-sm font-medium">
-                Page {currentPage} of {totalPages}
-              </p>
+            <div className="flex items-center justify-between gap-2 sm:justify-end">
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => goToPage(currentPage - 1)}
                 disabled={currentPage === 1}
+                className="shrink-0"
               >
                 <ChevronLeft className="h-4 w-4" />
                 Previous
               </Button>
+              <p className="text-sm font-medium shrink-0">
+                Page {currentPage} of {totalPages}
+              </p>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => goToPage(currentPage + 1)}
                 disabled={currentPage === totalPages}
+                className="shrink-0"
               >
                 Next
                 <ChevronRight className="h-4 w-4" />

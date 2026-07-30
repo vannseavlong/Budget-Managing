@@ -45,7 +45,11 @@
       "Bash(echo \"started pid $!\")",
       "Bash(npm root *)",
       "Bash(NODE_PATH=$\\(npm root -g \\) node -e \"require.resolve\\('playwright'\\)\")",
-      "Bash(node shot.js)"
+      "Bash(node shot.js)",
+      "Bash(node shot2.js)",
+      "Bash(node shot3.js)",
+      "Bash(node shot4.js)",
+      "Bash(node shot5.js)"
     ]
   }
 }
