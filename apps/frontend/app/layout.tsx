@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import { ThemeProvider } from '@/components/providers/theme-provider';
 import { AuthProvider } from '@/contexts/AuthContext';
+import { InstallPwaBanner } from '@/components/common/InstallPwaBanner';
 import './globals.css';
 
 const geistSans = Geist({
@@ -18,6 +19,7 @@ export const metadata: Metadata = {
   title: 'MMS - Money Management System',
   description:
     'Comprehensive budget management and financial tracking system with Telegram integration',
+  manifest: '/manifest.json',
   icons: {
     icon: [
       { url: '/images/MMS-Logo.png', sizes: '32x32', type: 'image/png' },
@@ -47,6 +49,7 @@ export default function RootLayout({
       >
         <ThemeProvider defaultTheme="system">
           <AuthProvider>{children}</AuthProvider>
+          <InstallPwaBanner />
         </ThemeProvider>
       </body>
     </html>

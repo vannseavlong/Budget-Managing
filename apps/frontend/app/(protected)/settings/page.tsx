@@ -355,49 +355,10 @@ export default function SettingsPage() {
             </div>
           </div>
 
-          {/* Telegram Account - See dedicated section below */}
-          <div className="flex items-center justify-between p-4 border rounded-lg bg-blue-50 dark:bg-blue-950/40">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full flex items-center justify-center overflow-hidden">
-                <Image
-                  src="/icons/Telegram.png"
-                  alt="Telegram"
-                  width={32}
-                  height={32}
-                  className="object-contain"
-                />
-              </div>
-              <div>
-                <h3 className="font-medium">Telegram</h3>
-                <p className="text-sm text-muted-foreground">
-                  Configure in dedicated section below
-                </p>
-              </div>
-            </div>
-            <div className="text-blue-600 dark:text-blue-400 text-sm font-medium">
-              ↓ See Below
-            </div>
-          </div>
-
-          {/* Enhanced Telegram Configuration Note */}
-          <div className="p-3 bg-blue-50 dark:bg-blue-950/40 border-l-4 border-blue-400 dark:border-blue-500 rounded">
-            <div className="flex">
-              <Info className="h-5 w-5 text-blue-400 dark:text-blue-500 mt-0.5" />
-              <div className="ml-3">
-                <p className="text-sm text-blue-700 dark:text-blue-300/90">
-                  <strong>Enhanced Telegram Integration:</strong> Use the
-                  dedicated Telegram configuration section below for full
-                  connection management, notification settings, and bot
-                  interaction.
-                </p>
-              </div>
-            </div>
-          </div>
+          {/* Telegram Account */}
+          <TelegramConnectionCard />
         </CardContent>
       </Card>
-
-      {/* Enhanced Telegram Integration */}
-      <TelegramConnectionCard />
 
       {/* Appearance */}
       <Card>

@@ -123,10 +123,16 @@ async function handleMessage(message: TelegramMessage): Promise<void> {
       }
     } else {
       // Regular /start command
-      await sendTelegramMessage(
+      const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+      await sendTelegramMessageWithButton(
         chatId,
         `👋 Welcome to Budget Manager Bot!\n\n` +
-          `To connect your account, please use the "Connect" button in your Budget Manager app settings.`
+          `To connect your account, please use the "Connect" button in your Budget Manager app settings.\n\n` +
+          `Don't have the app yet? Tap the button below to get started.`,
+        {
+          text: '📱 Open Budget Manager',
+          url: `${frontendUrl}/dashboard`,
+        }
       );
     }
   }

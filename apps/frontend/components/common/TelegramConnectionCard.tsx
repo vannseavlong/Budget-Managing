@@ -1,8 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Image from 'next/image';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
 import { useTelegram } from '@/lib/telegram-service';
@@ -185,31 +185,39 @@ export function TelegramConnectionCard() {
 
   if (isLoading) {
     return (
-      <Card className="p-6">
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-lg font-semibold">Telegram Integration</h3>
-              <p className="text-sm text-muted-foreground">
-                Loading connection status...
-              </p>
-            </div>
+      <div className="p-4 border rounded-lg">
+        <div className="flex items-center justify-between">
+          <div>
+            <h3 className="font-medium">Telegram</h3>
+            <p className="text-sm text-muted-foreground">
+              Loading connection status...
+            </p>
           </div>
         </div>
-      </Card>
+      </div>
     );
   }
 
   return (
-    <Card className="p-6">
-      <div className="space-y-4">
+    <div className="p-4 border rounded-lg space-y-4">
         <div className="flex items-center justify-between">
-          <div>
-            <h3 className="text-lg font-semibold">Telegram Integration</h3>
-            <p className="text-sm text-muted-foreground">
-              Connect your Telegram account to receive budget notifications and
-              interact with your data via our bot.
-            </p>
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full flex items-center justify-center overflow-hidden">
+              <Image
+                src="/icons/Telegram.png"
+                alt="Telegram"
+                width={32}
+                height={32}
+                className="object-contain"
+              />
+            </div>
+            <div>
+              <h3 className="font-medium">Telegram</h3>
+              <p className="text-sm text-muted-foreground">
+                Receive budget notifications and interact with your data via
+                our bot.
+              </p>
+            </div>
           </div>
           <Switch checked={connected} disabled />
         </div>
@@ -298,8 +306,7 @@ export function TelegramConnectionCard() {
             you notifications. Your personal messages remain private.
           </p>
         </div>
-      </div>
-    </Card>
+    </div>
   );
 }
 
