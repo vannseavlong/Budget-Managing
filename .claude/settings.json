@@ -34,7 +34,18 @@
       "Bash(curl -s http://localhost:3000/login)",
       "Bash(curl -s http://localhost:3000/dashboard)",
       "Bash(NODE_ENV=production node -e \"const {logger}=require\\('./dist/utils/logger'\\); logger.info\\('prod test ok'\\); console.log\\('transports:', logger.transports.length\\);\")",
-      "Bash(NODE_ENV=development node -e \"const {logger}=require\\('./dist/utils/logger'\\); logger.info\\('dev test ok'\\); console.log\\('transports:', logger.transports.length\\);\")"
+      "Bash(NODE_ENV=development node -e \"const {logger}=require\\('./dist/utils/logger'\\); logger.info\\('dev test ok'\\); console.log\\('transports:', logger.transports.length\\);\")",
+      "Bash(npx --no-install playwright --version)",
+      "Bash(which google-chrome *)",
+      "Read(//Applications/**)",
+      "Bash(ls /Applications/ 2>/dev/null | grep -i -E \"chrome|safari|firefox\")",
+      "Bash(timeout 20 curl -sI https://registry.npmjs.org)",
+      "Bash(curl -sI --max-time 8 https://registry.npmjs.org)",
+      "Bash(npx --yes playwright@1.62.0 install --with-deps chromium)",
+      "Bash(echo \"started pid $!\")",
+      "Bash(npm root *)",
+      "Bash(NODE_PATH=$\\(npm root -g \\) node -e \"require.resolve\\('playwright'\\)\")",
+      "Bash(node shot.js)"
     ]
   }
 }

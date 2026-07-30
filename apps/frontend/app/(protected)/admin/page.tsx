@@ -62,16 +62,16 @@ export default function AdminPage() {
   return (
     <div className="p-4 md:p-6 space-y-6">
       <div>
-        <h1 className="text-lg md:text-xl font-semibold text-gray-900">
+        <h1 className="text-lg md:text-xl font-semibold text-foreground">
           Admin
         </h1>
-        <p className="text-sm text-gray-500">
+        <p className="text-sm text-muted-foreground">
           Aggregate account stats. No user's budget data is shown here.
         </p>
       </div>
 
       {error && (
-        <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        <div className="rounded-md border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 p-4 text-sm text-red-700 dark:text-red-400">
           {error}
         </div>
       )}

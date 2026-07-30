@@ -115,14 +115,14 @@ export function BudgetTable({
                   onClick={() => onToggleStatus(item.id)}
                   className={`text-xs px-3 py-1 ${
                     item.status === 'Spent'
-                      ? 'bg-gray-900 text-white hover:bg-gray-800'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      ? 'bg-foreground text-background hover:bg-foreground/90'
+                      : 'bg-muted text-foreground hover:bg-muted/70'
                   }`}
                 >
                   {item.status}
                 </Button>
               </div>
-              <div className="text-sm text-gray-600">Spent: ${item.spent}</div>
+              <div className="text-sm text-muted-foreground">Spent: ${item.spent}</div>
             </div>
           </div>
         ))}
@@ -155,8 +155,8 @@ export function BudgetTable({
                         onClick={() => onToggleStatus(item.id)}
                         className={`text-xs px-3 py-1 ${
                           item.status === 'Spent'
-                            ? 'bg-gray-900 text-white hover:bg-gray-800'
-                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                            ? 'bg-foreground text-background hover:bg-foreground/90'
+                            : 'bg-muted text-foreground hover:bg-muted/70'
                         }`}
                       >
                         {item.status}

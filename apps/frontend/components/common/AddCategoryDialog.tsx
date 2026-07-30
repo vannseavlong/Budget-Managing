@@ -108,8 +108,8 @@ export function AddCategoryDialog({
                   onClick={() => setSelectedEmoji(emoji)}
                   className={`w-10 h-10 rounded-lg border transition-all flex items-center justify-center text-lg ${
                     selectedEmoji === emoji
-                      ? 'border-blue-500 bg-blue-50 text-blue-700'
-                      : 'border-gray-300 hover:border-gray-400 hover:bg-gray-50'
+                      ? 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300'
+                      : 'border-border hover:border-muted-foreground hover:bg-accent'
                   }`}
                   aria-label={`Select emoji ${emoji}`}
                 >
@@ -134,7 +134,7 @@ export function AddCategoryDialog({
             type="button"
             onClick={handleAdd}
             disabled={!categoryName.trim() || isLoading}
-            className="flex-1 bg-black hover:bg-gray-800 text-white"
+            className="flex-1"
           >
             {isLoading ? 'Creating...' : 'Add Category'}
           </Button>

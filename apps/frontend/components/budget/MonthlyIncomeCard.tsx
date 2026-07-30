@@ -1,33 +1,18 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Calendar } from '@/components/ui/calendar';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { CalendarIcon, MoreVertical, Pencil, Trash2 } from 'lucide-react';
-import { format } from 'date-fns';
-import { cn } from '@/lib/utils';
-import BudgetsService from '@/lib/budgets-service';
+import { MoreVertical, Pencil, Trash2, Plus, Check, X } from 'lucide-react';
+import BudgetsService, { BudgetIncome } from '@/lib/budgets-service';
 import { useToast } from '@/hooks/useToast';
-
-interface Budget {
-  id: string;
-  year: number;
-  month: number;
-  income: number;
-}
 
 interface MonthlyIncomeCardProps {
   selectedMonth: string; // YYYY-MM format
@@ -38,94 +23,123 @@ export function MonthlyIncomeCard({
   selectedMonth,
   onIncomeChange,
 }: MonthlyIncomeCardProps) {
-  const [budget, setBudget] = useState<Budget | null>(null);
-  const [date, setDate] = useState<Date>();
-  const [income, setIncome] = useState('');
+  const [incomes, setIncomes] = useState<BudgetIncome[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [source, setSource] = useState('');
+  const [amount, setAmount] = useState('');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editSource, setEditSource] = useState('');
+  const [editAmount, setEditAmount] = useState('');
   const { toast } = useToast();
 
-  const loadBudget = async () => {
-    if (!selectedMonth) return;
+  const [year, month] = selectedMonth.split('-').map(Number);
 
-    const [year, month] = selectedMonth.split('-').map(Number);
-
+  const loadIncomes = useCallback(async () => {
+    setIsLoading(true);
     try {
-      setIsLoading(true);
-      const budgets = await BudgetsService.getBudgets({ year, month });
-      if (budgets && budgets.length > 0) {
-        setBudget(budgets[0]);
-        setIncome(String(budgets[0].income || ''));
-        setDate(new Date(budgets[0].year, budgets[0].month - 1, 1));
-      } else {
-        setBudget(null);
-        setIncome('');
-        setDate(new Date(year, month - 1, 1));
-      }
+      const data = await BudgetsService.getIncomes({ year, month });
+      setIncomes(data);
     } catch (error: any) {
-      console.error('Failed to load budget:', error);
-      setBudget(null);
-      setIncome('');
-      setDate(new Date(year, month - 1, 1));
+      console.error('Failed to load incomes:', error);
+      setIncomes([]);
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [year, month]);
 
   useEffect(() => {
-    loadBudget();
-  }, [selectedMonth]);
+    loadIncomes();
+  }, [loadIncomes]);
 
-  const handleSaveOrUpdate = async () => {
-    const parsedIncome = parseFloat(income);
-    if (!date || isNaN(parsedIncome) || parsedIncome < 0) {
+  const total = incomes.reduce((sum, i) => sum + (Number(i.amount) || 0), 0);
+
+  const resetAddForm = () => {
+    setSource('');
+    setAmount('');
+  };
+
+  const handleAdd = async () => {
+    const parsedAmount = parseFloat(amount);
+    if (isNaN(parsedAmount) || parsedAmount < 0) {
       toast({
-        title: 'Please select a month and enter a valid income amount',
+        title: 'Enter a valid income amount',
         variant: 'destructive',
       });
       return;
     }
 
-    const year = date.getFullYear();
-    const month = date.getMonth() + 1;
-
     try {
-      if (budget) {
-        // Update existing budget
-        await BudgetsService.updateBudget(budget.id, { income: parsedIncome });
-        toast({ title: 'Income updated' });
-      } else {
-        // Create new budget
-        await BudgetsService.createBudget({
-          year,
-          month,
-          income: parsedIncome,
-        });
-        toast({ title: 'Income saved' });
-      }
-
-      await loadBudget();
+      await BudgetsService.createIncome({
+        year,
+        month,
+        amount: parsedAmount,
+        source: source.trim(),
+      });
+      toast({ title: 'Income source added' });
+      resetAddForm();
+      await loadIncomes();
       onIncomeChange?.();
     } catch (error: any) {
       toast({
-        title: 'Failed to save income',
+        title: 'Failed to add income',
         description: error?.message || String(error),
         variant: 'destructive',
       });
     }
   };
 
-  const handleDelete = async () => {
-    if (!budget) return;
+  const startEdit = (income: BudgetIncome) => {
+    setEditingId(income.id);
+    setEditSource(income.source || '');
+    setEditAmount(String(income.amount));
+  };
 
-    if (!confirm('Are you sure you want to delete this income entry?')) {
+  const cancelEdit = () => {
+    setEditingId(null);
+    setEditSource('');
+    setEditAmount('');
+  };
+
+  const handleUpdate = async (id: string) => {
+    const parsedAmount = parseFloat(editAmount);
+    if (isNaN(parsedAmount) || parsedAmount < 0) {
+      toast({
+        title: 'Enter a valid income amount',
+        variant: 'destructive',
+      });
       return;
     }
 
     try {
-      await BudgetsService.deleteBudget(budget.id);
+      await BudgetsService.updateIncome(id, {
+        year,
+        month,
+        amount: parsedAmount,
+        source: editSource.trim(),
+      });
+      toast({ title: 'Income updated' });
+      cancelEdit();
+      await loadIncomes();
+      onIncomeChange?.();
+    } catch (error: any) {
+      toast({
+        title: 'Failed to update income',
+        description: error?.message || String(error),
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm('Are you sure you want to delete this income source?')) {
+      return;
+    }
+
+    try {
+      await BudgetsService.deleteIncome(id);
       toast({ title: 'Income deleted' });
-      setBudget(null);
-      setIncome('');
+      if (editingId === id) cancelEdit();
+      await loadIncomes();
       onIncomeChange?.();
     } catch (error: any) {
       toast({
@@ -136,41 +150,13 @@ export function MonthlyIncomeCard({
     }
   };
 
-  // Auto-save on blur
-  const handleBlur = () => {
-    if (income && income !== String(budget?.income || '')) {
-      handleSaveOrUpdate();
-    }
-  };
-
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
         <CardTitle className="flex items-center gap-2 text-lg">
           💰 Monthly Income
         </CardTitle>
-        {budget && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                <MoreVertical className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={handleSaveOrUpdate}>
-                <Pencil className="h-4 w-4 mr-2" />
-                Update
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={handleDelete}
-                className="text-destructive"
-              >
-                <Trash2 className="h-4 w-4 mr-2" />
-                Delete
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
+        <span className="text-sm font-semibold">${total.toFixed(2)}</span>
       </CardHeader>
       <CardContent className="space-y-4">
         {isLoading ? (
@@ -179,69 +165,116 @@ export function MonthlyIncomeCard({
           </div>
         ) : (
           <>
-            {/* Month Picker */}
-            <div>
-              <label className="text-sm font-medium mb-2 block">Month</label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    className={cn(
-                      'w-full justify-start text-left font-normal',
-                      !date && 'text-muted-foreground'
-                    )}
-                  >
-                    <CalendarIcon className="mr-2 h-4 w-4" />
-                    {date ? format(date, 'MMMM yyyy') : 'Pick a month'}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="start">
-                  <Calendar
-                    mode="single"
-                    selected={date}
-                    onSelect={(newDate) => {
-                      setDate(newDate);
-                      if (newDate) {
-                        const year = newDate.getFullYear();
-                        const month = newDate.getMonth() + 1;
-                        // Auto-load budget for the new month
-                        BudgetsService.getBudgets({ year, month }).then(
-                          (budgets) => {
-                            if (budgets && budgets.length > 0) {
-                              setBudget(budgets[0]);
-                              setIncome(String(budgets[0].income || ''));
-                            } else {
-                              setBudget(null);
-                              setIncome('');
-                            }
-                          }
-                        );
-                      }
-                    }}
-                    initialFocus
-                  />
-                </PopoverContent>
-              </Popover>
-            </div>
+            {incomes.length === 0 ? (
+              <div className="text-sm text-muted-foreground">
+                No income sources yet for this month.
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {incomes.map((income) =>
+                  editingId === income.id ? (
+                    <div key={income.id} className="flex items-center gap-2">
+                      <Input
+                        value={editSource}
+                        onChange={(e) => setEditSource(e.target.value)}
+                        placeholder="Source"
+                        className="flex-1"
+                      />
+                      <div className="relative w-28">
+                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">
+                          $
+                        </span>
+                        <Input
+                          type="number"
+                          value={editAmount}
+                          onChange={(e) => setEditAmount(e.target.value)}
+                          placeholder="0"
+                          className="pl-6"
+                        />
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 w-8 p-0"
+                        onClick={() => handleUpdate(income.id)}
+                      >
+                        <Check className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 w-8 p-0"
+                        onClick={cancelEdit}
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  ) : (
+                    <div
+                      key={income.id}
+                      className="flex items-center justify-between rounded-md border px-3 py-2"
+                    >
+                      <span className="text-sm font-medium">
+                        {income.source || 'Income'}
+                      </span>
+                      <div className="flex items-center gap-1">
+                        <span className="text-sm">
+                          ${Number(income.amount).toFixed(2)}
+                        </span>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-8 w-8 p-0"
+                            >
+                              <MoreVertical className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => startEdit(income)}>
+                              <Pencil className="h-4 w-4 mr-2" />
+                              Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => handleDelete(income.id)}
+                              className="text-destructive"
+                            >
+                              <Trash2 className="h-4 w-4 mr-2" />
+                              Delete
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
+                    </div>
+                  )
+                )}
+              </div>
+            )}
 
-            {/* Income Amount */}
-            <div>
-              <label className="text-sm font-medium mb-2 block">
-                Income Amount
-              </label>
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-lg">
+            {/* Add new income source */}
+            <div className="flex items-center gap-2 pt-2 border-t">
+              <Input
+                value={source}
+                onChange={(e) => setSource(e.target.value)}
+                placeholder="Source (e.g. Salary)"
+                className="flex-1"
+              />
+              <div className="relative w-28">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">
                   $
                 </span>
                 <Input
                   type="number"
-                  value={income}
-                  onChange={(e) => setIncome(e.target.value)}
-                  onBlur={handleBlur}
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
                   placeholder="0"
-                  className="pl-7 text-lg"
+                  className="pl-6"
                 />
               </div>
+              <Button size="sm" className="h-9 w-9 p-0" onClick={handleAdd} disabled={!amount}>
+                <Plus className="h-4 w-4" />
+              </Button>
             </div>
           </>
         )}

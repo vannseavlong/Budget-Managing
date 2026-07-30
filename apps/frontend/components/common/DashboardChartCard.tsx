@@ -15,9 +15,9 @@ export function DashboardChartCard({
   className,
 }: DashboardChartCardProps) {
   return (
-    <Card className={cn('bg-white border border-gray-200', className)}>
+    <Card className={cn('border border-border', className)}>
       <CardHeader className="pb-3">
-        <CardTitle className="text-base md:text-lg font-semibold text-gray-900">
+        <CardTitle className="text-base md:text-lg font-semibold text-foreground">
           {title}
         </CardTitle>
       </CardHeader>

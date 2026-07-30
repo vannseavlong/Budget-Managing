@@ -11,7 +11,6 @@ interface Budget {
   id: string;
   year: number;
   month: number;
-  income: number;
 }
 
 interface BudgetItem {
@@ -26,11 +25,13 @@ interface BudgetItem {
 interface SendToTelegramButtonProps {
   budget: Budget | null;
   budgetItems: BudgetItem[];
+  incomeTotal: number;
 }
 
 export function SendToTelegramButton({
   budget,
   budgetItems,
+  incomeTotal,
 }: SendToTelegramButtonProps) {
   const [isSending, setIsSending] = useState(false);
   const { toast } = useToast();
@@ -38,7 +39,8 @@ export function SendToTelegramButton({
 
   const formatBudgetMessage = (
     budget: Budget,
-    budgetItems: BudgetItem[]
+    budgetItems: BudgetItem[],
+    incomeTotal: number
   ): string => {
     const month = new Date(budget.year, budget.month - 1).toLocaleDateString(
       'en-US',
@@ -60,7 +62,7 @@ export function SendToTelegramButton({
 
     // Build message with HTML formatting
     let message = `<b>💰 Budget Summary - ${month}</b>\n\n`;
-    message += `<b>Monthly Income:</b> $${Number(budget.income || 0).toFixed(2)}\n\n`;
+    message += `<b>Monthly Income:</b> $${Number(incomeTotal || 0).toFixed(2)}\n\n`;
 
     message += `<b>📊 Budget Overview:</b>\n`;
     message += `• Total Budget: $${totalBudget.toFixed(2)}\n`;
@@ -116,7 +118,7 @@ export function SendToTelegramButton({
         throw new Error('No Telegram chat ID found');
       }
 
-      const message = formatBudgetMessage(budget, budgetItems);
+      const message = formatBudgetMessage(budget, budgetItems, incomeTotal);
 
       // Send to backend API
       await httpClient.post('/api/v1/telegram/send', {

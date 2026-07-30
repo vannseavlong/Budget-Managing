@@ -108,7 +108,7 @@ export function EditGoalDialog({
           <div className="grid gap-2">
             <Label htmlFor="limitAmount">Limit Amount</Label>
             <div className="relative">
-              <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">
+              <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">
                 $
               </span>
               <Input

@@ -37,6 +37,17 @@ export interface GetBudgetsFilters {
   month?: number;
 }
 
+export interface BudgetIncome {
+  id: string;
+  year: number;
+  month: number;
+  amount: number;
+  source: string;
+  user_id: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export class BudgetsService {
   static async getBudgets(filters?: GetBudgetsFilters): Promise<Budget[]> {
     const params = new URLSearchParams();
@@ -80,21 +91,35 @@ export class BudgetsService {
     month: number;
     amount: number;
     source?: string;
-  }) {
-    const resp = await httpClient.post<ApiResponse<any>>(
+  }): Promise<BudgetIncome> {
+    const resp = await httpClient.post<ApiResponse<BudgetIncome>>(
       API_ENDPOINTS.BUDGETS.INCOMES,
       payload
     );
     if (!resp.data.success) throw new Error(resp.data.message || 'Failed');
-    return resp.data.data;
+    return resp.data.data as BudgetIncome;
   }
 
-  static async getIncomes() {
-    const resp = await httpClient.get<ApiResponse<any[]>>(
+  /**
+   * GET /budgets/incomes returns every income entry for the user (no
+   * server-side year/month filter) — filtered here client-side, same
+   * pattern as date-range filtering for transactions.
+   */
+  static async getIncomes(filters?: {
+    year?: number;
+    month?: number;
+  }): Promise<BudgetIncome[]> {
+    const resp = await httpClient.get<ApiResponse<BudgetIncome[]>>(
       API_ENDPOINTS.BUDGETS.INCOMES
     );
     if (!resp.data.success) throw new Error(resp.data.message || 'Failed');
-    return resp.data.data || [];
+    const all = resp.data.data || [];
+    if (!filters) return all;
+    return all.filter(
+      (i) =>
+        (filters.year === undefined || i.year === filters.year) &&
+        (filters.month === undefined || i.month === filters.month)
+    );
   }
 
   static async updateIncome(
@@ -105,13 +130,13 @@ export class BudgetsService {
       amount: number;
       source?: string;
     }
-  ) {
-    const resp = await httpClient.put<ApiResponse<any>>(
+  ): Promise<BudgetIncome> {
+    const resp = await httpClient.put<ApiResponse<BudgetIncome>>(
       API_ENDPOINTS.BUDGETS.INCOMES_UPDATE(id),
       payload
     );
     if (!resp.data.success) throw new Error(resp.data.message || 'Failed');
-    return resp.data.data;
+    return resp.data.data as BudgetIncome;
   }
 
   static async deleteIncome(id: string) {

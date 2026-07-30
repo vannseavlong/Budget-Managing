@@ -190,7 +190,7 @@ export function TelegramConnectionCard() {
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-lg font-semibold">Telegram Integration</h3>
-              <p className="text-sm text-gray-600">
+              <p className="text-sm text-muted-foreground">
                 Loading connection status...
               </p>
             </div>
@@ -206,7 +206,7 @@ export function TelegramConnectionCard() {
         <div className="flex items-center justify-between">
           <div>
             <h3 className="text-lg font-semibold">Telegram Integration</h3>
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-muted-foreground">
               Connect your Telegram account to receive budget notifications and
               interact with your data via our bot.
             </p>
@@ -220,12 +220,12 @@ export function TelegramConnectionCard() {
           <div className="space-y-3">
             <div className="text-sm">
               <span className="font-medium text-green-600">✅ Connected</span>
-              <p className="text-gray-600 mt-1">
+              <p className="text-muted-foreground mt-1">
                 Connected as <strong>{connectionData.firstName}</strong>
                 {connectionData.username && ` (@${connectionData.username})`}
               </p>
               {connectionData.connectedAt && (
-                <p className="text-xs text-gray-500 mt-1">
+                <p className="text-xs text-muted-foreground mt-1">
                   Connected on {connectionData.connectedAt.toLocaleDateString()}
                 </p>
               )}
@@ -252,20 +252,20 @@ export function TelegramConnectionCard() {
         ) : (
           <div className="space-y-3">
             <div className="text-sm">
-              <span className="font-medium text-gray-500">
+              <span className="font-medium text-muted-foreground">
                 ❌ Not Connected
               </span>
-              <p className="text-gray-600 mt-1">
+              <p className="text-muted-foreground mt-1">
                 Connect your Telegram account to receive budget alerts, spending
                 summaries, and manage your finances through our bot.
               </p>
             </div>
 
-            <div className="bg-blue-50 p-3 rounded-lg text-sm">
-              <h4 className="font-medium text-blue-900 mb-1">
+            <div className="bg-blue-50 dark:bg-blue-950/40 p-3 rounded-lg text-sm">
+              <h4 className="font-medium text-blue-900 dark:text-blue-300 mb-1">
                 What you'll get:
               </h4>
-              <ul className="text-blue-800 space-y-1 text-xs">
+              <ul className="text-blue-800 dark:text-blue-300/90 space-y-1 text-xs">
                 <li>• Daily/weekly budget summaries</li>
                 <li>• Overspending alerts</li>
                 <li>• Quick expense logging via chat</li>
@@ -282,7 +282,7 @@ export function TelegramConnectionCard() {
             </Button>
 
             {isConnecting && (
-              <p className="text-xs text-gray-500 text-center">
+              <p className="text-xs text-muted-foreground text-center">
                 Please complete the connection in the Telegram app that just
                 opened
               </p>
@@ -292,7 +292,7 @@ export function TelegramConnectionCard() {
 
         <Separator />
 
-        <div className="text-xs text-gray-500">
+        <div className="text-xs text-muted-foreground">
           <p>
             <strong>Privacy Note:</strong> We only access your chat ID to send
             you notifications. Your personal messages remain private.

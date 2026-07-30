@@ -27,20 +27,20 @@ export default function DebugTokenPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 py-12 px-4">
+    <div className="min-h-screen bg-background py-12 px-4">
       <div className="max-w-2xl mx-auto">
-        <div className="bg-white rounded-lg shadow-md p-8">
-          <h1 className="text-2xl font-bold text-gray-900 mb-6">
+        <div className="bg-card border border-border rounded-lg shadow-md p-8">
+          <h1 className="text-2xl font-bold text-foreground mb-6">
             🔧 Debug: JWT Token
           </h1>
 
           <div className="space-y-6">
             {/* Authentication Status */}
-            <div className="p-4 bg-gray-50 rounded-lg">
+            <div className="p-4 bg-muted/50 rounded-lg">
               <h2 className="text-lg font-semibold mb-2">
                 Authentication Status
               </h2>
-              <p className="text-sm text-gray-600">
+              <p className="text-sm text-muted-foreground">
                 Status:{' '}
                 <span
                   className={`font-medium ${isAuthenticated ? 'text-green-600' : 'text-red-600'}`}
@@ -49,7 +49,7 @@ export default function DebugTokenPage() {
                 </span>
               </p>
               {user && (
-                <p className="text-sm text-gray-600 mt-1">
+                <p className="text-sm text-muted-foreground mt-1">
                   User: {user.name} ({user.email})
                 </p>
               )}
@@ -67,24 +67,24 @@ export default function DebugTokenPage() {
 
             {/* Token Display */}
             {token && (
-              <div className="p-4 bg-gray-50 rounded-lg">
+              <div className="p-4 bg-muted/50 rounded-lg">
                 <div className="flex justify-between items-center mb-2">
                   <h3 className="text-lg font-semibold">JWT Token</h3>
                   <button
                     onClick={handleCopyToken}
                     className={`px-3 py-1 text-sm rounded ${
                       copied
-                        ? 'bg-green-100 text-green-700'
-                        : 'bg-blue-100 text-blue-700 hover:bg-blue-200'
+                        ? 'bg-green-100 dark:bg-green-950/60 text-green-700 dark:text-green-400'
+                        : 'bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400 hover:bg-blue-200 dark:hover:bg-blue-900'
                     } transition-colors`}
                   >
                     {copied ? '✅ Copied!' : '📋 Copy'}
                   </button>
                 </div>
-                <div className="bg-white border rounded p-3 break-all text-sm font-mono text-gray-800">
+                <div className="bg-muted border border-border rounded p-3 break-all text-sm font-mono text-foreground">
                   {token}
                 </div>
-                <p className="text-xs text-gray-500 mt-2">
+                <p className="text-xs text-muted-foreground mt-2">
                   Use this token in the Authorization header:{' '}
                   <code>Bearer {token.substring(0, 20)}...</code>
                 </p>
@@ -92,14 +92,14 @@ export default function DebugTokenPage() {
             )}
 
             {/* Instructions */}
-            <div className="p-4 bg-blue-50 rounded-lg">
-              <h3 className="text-lg font-semibold text-blue-900 mb-2">
+            <div className="p-4 bg-blue-50 dark:bg-blue-950/40 rounded-lg">
+              <h3 className="text-lg font-semibold text-blue-900 dark:text-blue-300 mb-2">
                 📚 How to Use This Token
               </h3>
-              <ol className="text-sm text-blue-800 space-y-1">
+              <ol className="text-sm text-blue-800 dark:text-blue-300/90 space-y-1">
                 <li>1. Copy the token above</li>
                 <li>2. In Postman/API client, add Authorization header:</li>
-                <li className="ml-4 font-mono bg-white px-2 py-1 rounded">
+                <li className="ml-4 font-mono bg-muted px-2 py-1 rounded">
                   Authorization: Bearer YOUR_TOKEN_HERE
                 </li>
                 <li>3. Make requests to protected endpoints like:</li>
@@ -113,16 +113,16 @@ export default function DebugTokenPage() {
             <div className="pt-4 border-t">
               <a
                 href="/login"
-                className="text-blue-600 hover:text-blue-800 text-sm"
+                className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 text-sm"
               >
                 ← Back to Login
               </a>
               {isAuthenticated && (
                 <>
-                  <span className="mx-2 text-gray-400">|</span>
+                  <span className="mx-2 text-muted-foreground">|</span>
                   <a
                     href="/dashboard"
-                    className="text-blue-600 hover:text-blue-800 text-sm"
+                    className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 text-sm"
                   >
                     Go to Dashboard →
                   </a>

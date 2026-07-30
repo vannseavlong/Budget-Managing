@@ -22,19 +22,21 @@ export function DashboardStatCard({
   className,
 }: DashboardStatCardProps) {
   const trendColorClasses = {
-    green: 'text-green-600',
-    red: 'text-red-600',
-    blue: 'text-blue-600',
-    gray: 'text-gray-600',
+    green: 'text-green-600 dark:text-green-500',
+    red: 'text-red-600 dark:text-red-500',
+    blue: 'text-blue-600 dark:text-blue-500',
+    gray: 'text-muted-foreground',
   };
 
   return (
-    <Card className={cn('bg-white border border-gray-200', className)}>
+    <Card className={cn('border border-border', className)}>
       <CardContent className="p-4">
         <div className="flex items-center justify-between">
           <div className="flex-1">
-            <p className="text-sm font-medium text-gray-600 mb-1">{title}</p>
-            <p className="text-xl md:text-2xl font-bold text-gray-900">
+            <p className="text-sm font-medium text-muted-foreground mb-1">
+              {title}
+            </p>
+            <p className="text-xl md:text-2xl font-bold text-foreground">
               {value}
             </p>
             {trend && (
@@ -45,7 +47,7 @@ export function DashboardStatCard({
           </div>
           {Icon && (
             <div className="ml-3">
-              <Icon className="h-5 w-5 text-gray-400" />
+              <Icon className="h-5 w-5 text-muted-foreground" />
             </div>
           )}
         </div>

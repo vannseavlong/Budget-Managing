@@ -96,7 +96,10 @@ export function Sidebar({ className }: SidebarProps) {
 
   return (
     <div
-      className={cn('flex h-full w-64 flex-col bg-white border-r', className)}
+      className={cn(
+        'flex h-full w-64 flex-col bg-card border-r',
+        className
+      )}
     >
       {/* Header / Brand */}
       <div className="flex h-16 items-center px-6">
@@ -110,7 +113,7 @@ export function Sidebar({ className }: SidebarProps) {
               className="h-8 w-8 object-contain"
             />
           </div>
-          <span className="text-lg font-semibold text-slate-900">MMS</span>
+          <span className="text-lg font-semibold text-foreground">MMS</span>
         </div>
       </div>
 
@@ -126,9 +129,7 @@ export function Sidebar({ className }: SidebarProps) {
                 variant={isActive ? 'default' : 'ghost'}
                 className={cn(
                   'w-full justify-start gap-3 h-11',
-                  isActive
-                    ? 'bg-slate-900 text-white hover:bg-slate-800'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                  !isActive && 'text-muted-foreground'
                 )}
               >
                 <item.icon className="h-5 w-5" />
@@ -140,11 +141,11 @@ export function Sidebar({ className }: SidebarProps) {
       </nav>
 
       {/* User Profile Section */}
-      <div className="border-t bg-slate-50 p-4">
+      <div className="border-t bg-muted/50 p-4">
         <div className="flex items-center space-x-3">
           <Avatar className="h-10 w-10">
             <AvatarImage src={user?.picture} alt={user?.name || 'User'} />
-            <AvatarFallback className="bg-slate-200 text-slate-700">
+            <AvatarFallback className="bg-muted text-foreground">
               {user?.name
                 ? user.name
                     .split(' ')
@@ -155,10 +156,10 @@ export function Sidebar({ className }: SidebarProps) {
             </AvatarFallback>
           </Avatar>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-slate-900 truncate">
+            <p className="text-sm font-medium text-foreground truncate">
               {user?.name || 'Demo User'}
             </p>
-            <p className="text-xs text-slate-500 truncate">
+            <p className="text-xs text-muted-foreground truncate">
               {user?.email || 'demo@example.com'}
             </p>
           </div>
@@ -168,7 +169,7 @@ export function Sidebar({ className }: SidebarProps) {
           variant="ghost"
           size="sm"
           onClick={handleLogout}
-          className="w-full mt-3 justify-start gap-2 text-slate-600 hover:text-red-600 hover:bg-red-50"
+          className="w-full mt-3 justify-start gap-2 text-muted-foreground hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50"
         >
           <LogOut className="h-4 w-4" />
           Logout

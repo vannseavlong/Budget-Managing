@@ -116,7 +116,7 @@ export function EditTransactionDialog({
           <div className="space-y-2">
             <Label htmlFor="amount">Amount</Label>
             <div className="relative">
-              <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">
+              <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">
                 $
               </span>
               <Input
@@ -167,7 +167,6 @@ export function EditTransactionDialog({
             type="button"
             onClick={handleSave}
             disabled={!itemName || !amount || !selectedCategory}
-            className="bg-gray-900 hover:bg-gray-800 text-white"
           >
             Save Changes
           </Button>

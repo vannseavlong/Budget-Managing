@@ -44,7 +44,7 @@ export function Appbar({ className }: AppbarProps) {
   return (
     <div
       className={cn(
-        'fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-gray-200 md:hidden',
+        'fixed bottom-0 left-0 right-0 z-50 bg-card border-t border-border md:hidden',
         className
       )}
     >
@@ -58,22 +58,22 @@ export function Appbar({ className }: AppbarProps) {
                 className={cn(
                   'w-full h-12 flex flex-col items-center justify-center gap-1 px-2 py-1',
                   isActive
-                    ? 'text-black bg-gray-50'
-                    : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                    ? 'text-foreground bg-accent'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-accent'
                 )}
               >
                 <item.icon
                   className={cn(
                     'h-5 w-5',
-                    isActive ? 'text-black' : 'text-gray-600'
+                    isActive ? 'text-foreground' : 'text-muted-foreground'
                   )}
                 />
                 <span
                   className={cn(
                     'text-xs',
                     isActive
-                      ? 'text-black font-bold'
-                      : 'text-gray-600 font-medium'
+                      ? 'text-foreground font-bold'
+                      : 'text-muted-foreground font-medium'
                   )}
                 >
                   {item.name}

@@ -114,7 +114,7 @@ export function MonthSelector({
               key={budget.id}
               onClick={() => handleSelect(budget)}
               className={`cursor-pointer ${
-                selectedMonth === monthValue ? 'bg-gray-100 font-medium' : ''
+                selectedMonth === monthValue ? 'bg-accent font-medium' : ''
               }`}
             >
               {getMonthLabel(budget)}

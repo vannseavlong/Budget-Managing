@@ -244,17 +244,14 @@ export default function CategoriesPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-lg md:text-xl font-semibold text-gray-900">
+          <h1 className="text-lg md:text-xl font-semibold text-foreground">
             Hello, {user?.name || 'Demo User'} 👋
           </h1>
-          <p className="text-sm text-gray-600 mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             Manage your spending categories
           </p>
         </div>
-        <Button
-          onClick={() => setIsAddDialogOpen(true)}
-          className="bg-black hover:bg-gray-800 text-white"
-        >
+        <Button onClick={() => setIsAddDialogOpen(true)}>
           <Plus className="h-4 w-4 mr-2" />
           Add Category
         </Button>
@@ -271,7 +268,7 @@ export default function CategoriesPage() {
         <CardContent>
           <div className="overflow-hidden rounded-lg border">
             {/* Table Header */}
-            <div className="grid grid-cols-12 gap-4 p-4 bg-gray-50 border-b font-medium text-sm">
+            <div className="grid grid-cols-12 gap-4 p-4 bg-muted/50 border-b font-medium text-sm">
               <div className="col-span-5">Name</div>
               <div className="col-span-2">Created</div>
               <div className="col-span-3">Usage</div>
@@ -282,14 +279,14 @@ export default function CategoriesPage() {
             <div className="divide-y">
               {loading ? (
                 <div className="p-8 text-center">
-                  <div className="inline-flex items-center gap-2 text-sm text-gray-500">
-                    <div className="w-4 h-4 border-2 border-gray-300 border-t-blue-600 rounded-full animate-spin"></div>
+                  <div className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+                    <div className="w-4 h-4 border-2 border-border border-t-blue-600 rounded-full animate-spin"></div>
                     Loading categories...
                   </div>
                 </div>
               ) : currentCategories.length === 0 ? (
                 <div className="p-8 text-center">
-                  <p className="text-gray-500">No categories found</p>
+                  <p className="text-muted-foreground">No categories found</p>
                   <Button
                     onClick={() => setIsAddDialogOpen(true)}
                     className="mt-2"
@@ -302,7 +299,7 @@ export default function CategoriesPage() {
                 currentCategories.map((category) => (
                   <div
                     key={category.id}
-                    className="grid grid-cols-12 gap-4 p-4 items-center hover:bg-gray-50"
+                    className="grid grid-cols-12 gap-4 p-4 items-center hover:bg-accent/50"
                   >
                     {/* Name with Emoji */}
                     <div className="col-span-5 flex items-center gap-3">
@@ -373,17 +370,17 @@ export default function CategoriesPage() {
       </Card>
 
       {/* Information Card */}
-      <Card className="bg-blue-50 border-blue-200">
+      <Card className="bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-900">
         <CardContent className="p-4">
           <div className="flex items-start gap-3">
-            <div className="h-5 w-5 bg-blue-600 rounded-full flex items-center justify-center shrink-0 mt-0.5">
+            <div className="h-5 w-5 bg-blue-600 dark:bg-blue-500 rounded-full flex items-center justify-center shrink-0 mt-0.5">
               <Info className="h-3 w-3 text-white" />
             </div>
             <div>
-              <h3 className="font-medium text-blue-900 mb-1">
+              <h3 className="font-medium text-blue-900 dark:text-blue-300 mb-1">
                 About Categories
               </h3>
-              <p className="text-sm text-blue-700">
+              <p className="text-sm text-blue-700 dark:text-blue-300/90">
                 Categories help you organize and track your spending.
                 They&apos;re used in budgets, transactions, and reports. You can
                 edit or delete categories at any time.

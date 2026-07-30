@@ -230,26 +230,26 @@ export default function SettingsPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-lg md:text-xl font-semibold text-gray-900">
+          <h1 className="text-lg md:text-xl font-semibold text-foreground">
             Hello, {user?.name || 'Demo User'} 👋
           </h1>
-          <p className="text-sm text-gray-600 mt-1">Manage your preferences</p>
+          <p className="text-sm text-muted-foreground mt-1">Manage your preferences</p>
         </div>
       </div>
 
       {/* Success Message for Telegram Connection */}
       {showSuccessMessage && (
-        <Card className="bg-green-50 border-green-200">
+        <Card className="bg-green-50 dark:bg-green-950/40 border-green-200 dark:border-green-900">
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center">
+              <div className="w-8 h-8 bg-green-500 dark:bg-green-600 rounded-full flex items-center justify-center">
                 <span className="text-white text-sm">✓</span>
               </div>
               <div>
-                <h3 className="font-medium text-green-800">
+                <h3 className="font-medium text-green-800 dark:text-green-300">
                   Telegram Connected Successfully!
                 </h3>
-                <p className="text-sm text-green-600">
+                <p className="text-sm text-green-600 dark:text-green-400">
                   Your Telegram account has been linked. Refreshing your
                   profile...
                 </p>

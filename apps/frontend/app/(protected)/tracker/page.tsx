@@ -179,17 +179,17 @@ export default function TrackerPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-lg md:text-xl font-semibold text-gray-900">
+          <h1 className="text-lg md:text-xl font-semibold text-foreground">
             Hello, {user?.name || 'Demo User'} 👋
           </h1>
-          <p className="text-sm text-gray-600 mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             Track and manage your daily expenses
           </p>
         </div>
       </div>
 
       {error && (
-        <div className="rounded-md bg-red-50 border border-red-200 p-3 text-sm text-red-700">
+        <div className="rounded-md bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 p-3 text-sm text-red-700 dark:text-red-400">
           {error}
         </div>
       )}
@@ -208,8 +208,8 @@ export default function TrackerPage() {
               <CardTitle className="text-sm font-medium">
                 Today&apos;s Total
               </CardTitle>
-              <div className="h-8 w-8 bg-blue-100 rounded-full flex items-center justify-center">
-                <DollarSign className="h-4 w-4 text-blue-600" />
+              <div className="h-8 w-8 bg-blue-100 dark:bg-blue-950/60 rounded-full flex items-center justify-center">
+                <DollarSign className="h-4 w-4 text-blue-600 dark:text-blue-400" />
               </div>
             </CardHeader>
             <CardContent>
@@ -223,8 +223,8 @@ export default function TrackerPage() {
           <Card className="relative overflow-hidden">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">This Week</CardTitle>
-              <div className="h-8 w-8 bg-green-100 rounded-full flex items-center justify-center">
-                <TrendingUp className="h-4 w-4 text-green-600" />
+              <div className="h-8 w-8 bg-green-100 dark:bg-green-950/60 rounded-full flex items-center justify-center">
+                <TrendingUp className="h-4 w-4 text-green-600 dark:text-green-400" />
               </div>
             </CardHeader>
             <CardContent>
@@ -241,8 +241,8 @@ export default function TrackerPage() {
           <Card className="relative overflow-hidden">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">All Time</CardTitle>
-              <div className="h-8 w-8 bg-purple-100 rounded-full flex items-center justify-center">
-                <DollarSign className="h-4 w-4 text-purple-600" />
+              <div className="h-8 w-8 bg-purple-100 dark:bg-purple-950/60 rounded-full flex items-center justify-center">
+                <DollarSign className="h-4 w-4 text-purple-600 dark:text-purple-400" />
               </div>
             </CardHeader>
             <CardContent>
@@ -282,7 +282,7 @@ export default function TrackerPage() {
                 Amount
               </label>
               <div className="relative">
-                <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">
+                <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">
                   $
                 </span>
                 <Input

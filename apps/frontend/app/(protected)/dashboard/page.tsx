@@ -23,11 +23,11 @@ import { DollarSign, Receipt, TrendingUp } from 'lucide-react';
 import { MonthYearPicker } from '@/components/common/MonthYearPicker';
 
 const CATEGORY_COLORS = [
-  '#1f2937',
-  '#6b7280',
-  '#9ca3af',
-  '#d1d5db',
-  '#e5e7eb',
+  'var(--chart-1)',
+  'var(--chart-2)',
+  'var(--chart-3)',
+  'var(--chart-4)',
+  'var(--chart-5)',
 ];
 
 export default function DashboardPage() {
@@ -90,17 +90,11 @@ export default function DashboardPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-lg md:text-xl font-semibold text-gray-900">
+          <h1 className="text-lg md:text-xl font-semibold text-foreground">
             Hello, {user?.name || 'Demo User'} 👋
           </h1>
-          <p className="text-sm text-gray-500 hidden md:block">
-            {selected.label}
-          </p>
         </div>
         <div className="flex items-center gap-4">
-          <div className="text-right md:hidden">
-            <p className="text-sm text-gray-500">{selected.label}</p>
-          </div>
           {/* Month/Year Picker */}
           <MonthYearPicker
             value={selected}

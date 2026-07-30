@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import useBudget from '@/hooks/useBudget';
 import { useCategories } from '@/hooks/useCategories';
@@ -41,6 +41,7 @@ export default function BudgetPage() {
     budgets,
     selectedBudget,
     items,
+    createBudget,
     createBudgetItem,
     updateBudgetItem,
     deleteBudgetItem,
@@ -50,6 +51,7 @@ export default function BudgetPage() {
   const [selectedCategory, setSelectedCategory] = useState<string>('');
   const [expectedCost, setExpectedCost] = useState<string>('');
   const [budgetItems, setBudgetItems] = useState<BudgetItem[]>([]);
+  const [incomeTotal, setIncomeTotal] = useState(0);
 
   // Keep hook-driven items in sync with local state for the table
   // map hook items (UiBudgetItem) into BudgetItem shape used by the table
@@ -85,23 +87,48 @@ export default function BudgetPage() {
   // initial items are loaded from the hook
 
   const totalAllocated = budgetItems.reduce((sum, item) => sum + item.cost, 0);
-  // Use the selected budget's income
-  const effectiveIncome = selectedBudget?.income || 0;
+  // Effective income is the sum of this month's income sources
+  // (budget_incomes), not the legacy single budgets.income field.
+  const effectiveIncome = incomeTotal;
   const remainingBudget = effectiveIncome - totalAllocated;
   const allocationPercentage =
     effectiveIncome > 0 ? (totalAllocated / effectiveIncome) * 100 : 0;
 
+  const loadIncomeTotal = useCallback(async () => {
+    const [year, month] = selectedMonth.split('-').map(Number);
+    try {
+      const sum = await BudgetsService.getIncomeSum(year, month);
+      setIncomeTotal(sum);
+    } catch (err) {
+      console.error('Failed to load income total:', err);
+      setIncomeTotal(0);
+    }
+  }, [selectedMonth]);
+
+  useEffect(() => {
+    loadIncomeTotal();
+  }, [loadIncomeTotal]);
+
   const handleAddBudgetItem = async () => {
-    // Ensure we have a budget selected; create one automatically if not
+    // Ensure we have a budget container for this month; create one
+    // automatically if not (budget items just need a budget_id to attach
+    // to — income for the month is tracked separately in budget_incomes).
     let budgetId = selectedBudget?.id;
 
-    // If no budget exists, show an error message
     if (!budgetId) {
-      toast({
-        title: 'Please set your monthly income first',
-        variant: 'destructive',
-      });
-      return;
+      const [year, month] = selectedMonth.split('-').map(Number);
+      try {
+        const created = await createBudget({ year, month, income: 0 });
+        budgetId = created.id;
+      } catch (err: any) {
+        console.error(err);
+        toast({
+          title: 'Failed to prepare budget for this month',
+          description: err?.message || String(err),
+          variant: 'destructive',
+        });
+        return;
+      }
     }
 
     if (budgetId && selectedCategory && expectedCost) {
@@ -186,10 +213,10 @@ export default function BudgetPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-lg md:text-xl font-semibold text-gray-900">
+          <h1 className="text-lg md:text-xl font-semibold text-foreground">
             Hello, {user?.name || 'Demo User'} 👋
           </h1>
-          <p className="text-sm text-gray-600 mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             Set your monthly income and allocate spending by category
           </p>
         </div>
@@ -205,6 +232,7 @@ export default function BudgetPage() {
               amount: it.cost,
               spent: it.spent,
             }))}
+            incomeTotal={incomeTotal}
           />
           <MonthSelector value={selectedMonth} onChange={setSelectedMonth} />
         </div>
@@ -215,14 +243,7 @@ export default function BudgetPage() {
         {/* Monthly Income */}
         <MonthlyIncomeCard
           selectedMonth={selectedMonth}
-          onIncomeChange={async () => {
-            // Reload budget when income changes
-            const [year, month] = selectedMonth.split('-').map(Number);
-            const budgets = await BudgetsService.getBudgets({ year, month });
-            if (budgets && budgets.length > 0) {
-              selectBudget(budgets[0].id);
-            }
-          }}
+          onIncomeChange={loadIncomeTotal}
         />
 
         {/* Budget Allocation */}
@@ -230,7 +251,7 @@ export default function BudgetPage() {
           <CardHeader>
             <div className="flex items-center justify-between">
               <CardTitle>Budget Allocation</CardTitle>
-              <span className="text-sm font-medium text-gray-600">
+              <span className="text-sm font-medium text-muted-foreground">
                 ${remainingBudget} left
               </span>
             </div>
@@ -242,13 +263,13 @@ export default function BudgetPage() {
                   ${totalAllocated.toLocaleString()} / $
                   {effectiveIncome.toLocaleString()}
                 </span>
-                <span className="text-gray-600">
+                <span className="text-muted-foreground">
                   {Math.round(allocationPercentage)}% allocated
                 </span>
               </div>
-              <div className="w-full h-3 bg-gray-200 rounded-full overflow-hidden">
+              <div className="w-full h-3 bg-muted rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-gray-900 transition-all duration-300"
+                  className="h-full bg-primary transition-all duration-300"
                   style={{ width: `${Math.min(allocationPercentage, 100)}%` }}
                 />
               </div>
@@ -267,7 +288,7 @@ export default function BudgetPage() {
             <div className="md:col-span-6">
               <Label
                 htmlFor="category"
-                className="text-sm font-medium text-gray-700"
+                className="text-sm font-medium text-foreground"
               >
                 Category
               </Label>
@@ -298,7 +319,7 @@ export default function BudgetPage() {
             <div className="md:col-span-4">
               <Label
                 htmlFor="cost"
-                className="text-sm font-medium text-gray-700"
+                className="text-sm font-medium text-foreground"
               >
                 Expected Cost
               </Label>
@@ -317,7 +338,6 @@ export default function BudgetPage() {
             <div className="md:col-span-2">
               <Button
                 onClick={handleAddBudgetItem}
-                className="w-full bg-gray-600 hover:bg-gray-700"
                 disabled={!selectedCategory || !expectedCost}
               >
                 <Plus className="h-4 w-4 mr-2" />

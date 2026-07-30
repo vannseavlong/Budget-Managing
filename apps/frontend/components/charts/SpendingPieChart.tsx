@@ -39,7 +39,7 @@ export function SpendingPieChart({ data }: SpendingPieChartProps) {
               // Find the data entry that matches this legend item
               const dataEntry = data.find((item) => item.name === value);
               return (
-                <span className="text-sm text-gray-600">
+                <span className="text-sm text-muted-foreground">
                   {value}{' '}
                   {dataEntry?.percentage !== undefined
                     ? `${dataEntry.percentage}%`

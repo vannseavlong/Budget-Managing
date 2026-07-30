@@ -1,11 +1,11 @@
 export default function PrivacyPolicyPage() {
   return (
-    <div className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-4xl mx-auto bg-white shadow-sm rounded-lg p-8">
-        <h1 className="text-3xl font-bold text-gray-900 mb-4">
+    <div className="min-h-screen bg-background py-12 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-4xl mx-auto bg-card border border-border shadow-sm rounded-lg p-8">
+        <h1 className="text-3xl font-bold text-foreground mb-4">
           Privacy Policy for Budget Manager
         </h1>
-        <p className="text-sm text-gray-600 mb-8">
+        <p className="text-sm text-muted-foreground mb-8">
           Last Updated: November 8, 2025
         </p>
 
@@ -120,7 +120,7 @@ export default function PrivacyPolicyPage() {
                 href="https://myaccount.google.com/permissions"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-blue-600 hover:underline"
+                className="text-blue-600 dark:text-blue-400 hover:underline"
               >
                 Google Account Permissions
               </a>
@@ -130,7 +130,7 @@ export default function PrivacyPolicyPage() {
               Contact us:{' '}
               <a
                 href="mailto:seavlongvann55@gmail.com"
-                className="text-blue-600 hover:underline"
+                className="text-blue-600 dark:text-blue-400 hover:underline"
               >
                 seavlongvann55@gmail.com
               </a>
@@ -179,7 +179,7 @@ export default function PrivacyPolicyPage() {
               Email:{' '}
               <a
                 href="mailto:seavlongvann55@gmail.com"
-                className="text-blue-600 hover:underline"
+                className="text-blue-600 dark:text-blue-400 hover:underline"
               >
                 seavlongvann55@gmail.com
               </a>
@@ -190,7 +190,7 @@ export default function PrivacyPolicyPage() {
                 href="https://github.com/vannseavlong/Budget-Managing/issues"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-blue-600 hover:underline"
+                className="text-blue-600 dark:text-blue-400 hover:underline"
               >
                 Budget-Managing Issues
               </a>
@@ -202,7 +202,7 @@ export default function PrivacyPolicyPage() {
 
           <hr className="my-8" />
 
-          <p className="text-sm text-gray-600">
+          <p className="text-sm text-muted-foreground">
             <strong>Budget Manager</strong>
             <br />
             Developed by Seav Long Vann
@@ -210,7 +210,7 @@ export default function PrivacyPolicyPage() {
             Email:{' '}
             <a
               href="mailto:seavlongvann55@gmail.com"
-              className="text-blue-600 hover:underline"
+              className="text-blue-600 dark:text-blue-400 hover:underline"
             >
               seavlongvann55@gmail.com
             </a>

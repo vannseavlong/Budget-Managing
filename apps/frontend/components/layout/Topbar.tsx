@@ -39,18 +39,18 @@ export function Topbar({ className, title }: TopbarProps) {
   return (
     <header
       className={cn(
-        'sticky top-0 z-40 w-full bg-white border-b border-gray-200 md:hidden',
+        'sticky top-0 z-40 w-full bg-card border-b border-border md:hidden',
         className
       )}
     >
       <div className="flex items-center justify-between px-4 py-3">
         {/* Left side - Logo and Title */}
         <div className="flex items-center space-x-3">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900">
-            <Wallet className="h-5 w-5 text-white" />
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
+            <Wallet className="h-5 w-5 text-primary-foreground" />
           </div>
           <div>
-            <h1 className="text-lg font-semibold text-slate-900">
+            <h1 className="text-lg font-semibold text-foreground">
               {title || 'Money Manager'}
             </h1>
           </div>
@@ -60,12 +60,12 @@ export function Topbar({ className, title }: TopbarProps) {
         <div className="flex items-center space-x-2">
           {/* Search Button */}
           <Button variant="ghost" size="sm" className="h-9 w-9 p-0">
-            <Search className="h-4 w-4 text-gray-600" />
+            <Search className="h-4 w-4 text-muted-foreground" />
           </Button>
 
           {/* Notifications Button */}
           <Button variant="ghost" size="sm" className="h-9 w-9 p-0 relative">
-            <Bell className="h-4 w-4 text-gray-600" />
+            <Bell className="h-4 w-4 text-muted-foreground" />
             {/* Notification dot */}
             <span className="absolute -top-1 -right-1 h-2 w-2 bg-red-500 rounded-full"></span>
           </Button>
@@ -76,7 +76,7 @@ export function Topbar({ className, title }: TopbarProps) {
               <Button variant="ghost" className="h-9 w-9 p-0 rounded-full">
                 <Avatar className="h-8 w-8">
                   <AvatarImage src={user?.picture} alt={user?.name || 'User'} />
-                  <AvatarFallback className="bg-slate-200 text-slate-700 text-xs">
+                  <AvatarFallback className="bg-muted text-foreground text-xs">
                     {user?.name
                       ? user.name
                           .split(' ')

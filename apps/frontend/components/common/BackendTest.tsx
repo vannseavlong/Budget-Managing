@@ -70,7 +70,7 @@ export function BackendTest() {
   };
 
   return (
-    <div className="p-6 border rounded-lg bg-gray-50">
+    <div className="p-6 border border-border rounded-lg bg-muted/50">
       <h3 className="text-lg font-semibold mb-4">Backend Connectivity Test</h3>
 
       <Button onClick={testConnections} disabled={isLoading} className="mb-4">

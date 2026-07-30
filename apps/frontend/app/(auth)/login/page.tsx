@@ -41,7 +41,7 @@ export default function LoginPage() {
       </div>
 
       {/* Right side - Login form - Full width on mobile/tablet */}
-      <div className="flex-1 lg:flex-1 bg-white flex items-center justify-center p-4 lg:p-8">
+      <div className="flex-1 lg:flex-1 bg-background flex items-center justify-center p-4 lg:p-8">
         <LoginCard />
       </div>
     </div>

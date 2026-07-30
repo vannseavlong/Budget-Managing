@@ -173,17 +173,17 @@ export default function GoalsPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-lg md:text-xl font-semibold text-gray-900">
+          <h1 className="text-lg md:text-xl font-semibold text-foreground">
             Hello, {user?.name || 'Demo User'} 👋
           </h1>
-          <p className="text-sm text-gray-600 mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             Set spending limits and get notified when you&apos;re close
           </p>
         </div>
       </div>
 
       {error && (
-        <div className="rounded-md bg-red-50 border border-red-200 p-3 text-sm text-red-700">
+        <div className="rounded-md bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 p-3 text-sm text-red-700 dark:text-red-400">
           {error}
         </div>
       )}
@@ -195,7 +195,7 @@ export default function GoalsPage() {
           <Skeleton className="h-48 rounded-xl" />
         </div>
       ) : goals.length === 0 ? (
-        <div className="text-center p-8 bg-gray-50 rounded-lg text-sm text-gray-600">
+        <div className="text-center p-8 bg-muted/50 rounded-lg text-sm text-muted-foreground">
           No goals yet — add one below to start tracking a spending limit.
         </div>
       ) : (
@@ -212,8 +212,8 @@ export default function GoalsPage() {
                 <CardHeader className="pb-4">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="h-8 w-8 bg-gray-100 rounded-full flex items-center justify-center">
-                        <Target className="h-4 w-4 text-gray-600" />
+                      <div className="h-8 w-8 bg-muted rounded-full flex items-center justify-center">
+                        <Target className="h-4 w-4 text-muted-foreground" />
                       </div>
                       <div>
                         <CardTitle className="text-lg">{goal.name}</CardTitle>
@@ -225,13 +225,13 @@ export default function GoalsPage() {
 
                     <div className="flex items-center gap-2">
                       {goal.exceeded && (
-                        <div className="flex items-center gap-1 bg-gray-100 text-gray-700 px-2 py-1 rounded-full text-xs font-medium">
+                        <div className="flex items-center gap-1 bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-400 px-2 py-1 rounded-full text-xs font-medium">
                           <AlertTriangle className="h-3 w-3" />
                           Over Budget
                         </div>
                       )}
                       {!goal.exceeded && goal.status === 'On Track' && (
-                        <div className="flex items-center gap-1 bg-gray-100 text-gray-700 px-2 py-1 rounded-full text-xs font-medium">
+                        <div className="flex items-center gap-1 bg-green-100 dark:bg-green-950/60 text-green-700 dark:text-green-400 px-2 py-1 rounded-full text-xs font-medium">
                           <TrendingUp className="h-3 w-3" />
                           On Track
                         </div>
@@ -293,7 +293,7 @@ export default function GoalsPage() {
                   </div>
 
                   {/* Telegram Alerts */}
-                  <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                  <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
                     <div className="flex items-center gap-2">
                       <Bell className="h-4 w-4 text-muted-foreground" />
                       <div>
@@ -311,9 +311,9 @@ export default function GoalsPage() {
 
                   {/* Exceeded Warning */}
                   {goal.exceeded && (
-                    <div className="flex items-center gap-2 p-3 bg-gray-50 border border-gray-200 rounded-lg">
-                      <AlertTriangle className="h-4 w-4 text-gray-600" />
-                      <p className="text-sm text-gray-700">
+                    <div className="flex items-center gap-2 p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-lg">
+                      <AlertTriangle className="h-4 w-4 text-red-600 dark:text-red-400" />
+                      <p className="text-sm text-red-700 dark:text-red-400">
                         You&apos;ve exceeded your {goal.period.toLowerCase()}{' '}
                         limit!
                       </p>
@@ -360,7 +360,7 @@ export default function GoalsPage() {
                 <div className="space-y-2">
                   <Label htmlFor="limitAmount">Limit Amount</Label>
                   <div className="relative">
-                    <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">
+                    <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">
                       $
                     </span>
                     <Input

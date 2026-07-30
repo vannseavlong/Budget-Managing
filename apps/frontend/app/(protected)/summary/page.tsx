@@ -120,10 +120,10 @@ export default function SummaryPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-lg md:text-xl font-semibold text-gray-900">
+          <h1 className="text-lg md:text-xl font-semibold text-foreground">
             Hello, {user?.name || 'Demo User'} 👋
           </h1>
-          <p className="text-sm text-gray-600 mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             Detailed breakdown of your spending
           </p>
         </div>
@@ -374,17 +374,17 @@ export default function SummaryPage() {
       </Card>
 
       {/* Automatic Telegram Report */}
-      <Card className="bg-blue-50 border-blue-200">
+      <Card className="bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-900">
         <CardContent className="p-4">
           <div className="flex items-start gap-3">
-            <div className="h-5 w-5 bg-blue-600 rounded-full flex items-center justify-center shrink-0 mt-0.5">
+            <div className="h-5 w-5 bg-blue-600 dark:bg-blue-500 rounded-full flex items-center justify-center shrink-0 mt-0.5">
               <Info className="h-3 w-3 text-white" />
             </div>
             <div>
-              <h3 className="font-medium text-blue-900 mb-1">
+              <h3 className="font-medium text-blue-900 dark:text-blue-300 mb-1">
                 Automatic Telegram Report
               </h3>
-              <p className="text-sm text-blue-700">
+              <p className="text-sm text-blue-700 dark:text-blue-300/90">
                 Your monthly summary will be automatically sent to Telegram on
                 the last day of each month if you haven&apos;t already sent it
                 manually.
@@ -396,17 +396,17 @@ export default function SummaryPage() {
 
       {/* Spending Insights */}
       {!loading && totalSpent > 0 && (
-        <Card className="bg-green-50 border-green-200">
+        <Card className="bg-green-50 dark:bg-green-950/40 border-green-200 dark:border-green-900">
           <CardContent className="p-4">
             <div className="flex items-start gap-3">
-              <div className="h-5 w-5 bg-green-600 rounded-full flex items-center justify-center shrink-0 mt-0.5">
+              <div className="h-5 w-5 bg-green-600 dark:bg-green-500 rounded-full flex items-center justify-center shrink-0 mt-0.5">
                 <TrendingUp className="h-3 w-3 text-white" />
               </div>
               <div>
-                <h3 className="font-medium text-green-900 mb-1">
+                <h3 className="font-medium text-green-900 dark:text-green-300 mb-1">
                   Spending Insights
                 </h3>
-                <p className="text-sm text-green-700">
+                <p className="text-sm text-green-700 dark:text-green-300/90">
                   {percentOfBudget !== null &&
                     `You're using ${percentOfBudget.toFixed(1)}% of your budget. `}
                   {categories[0] &&

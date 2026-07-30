@@ -26,22 +26,22 @@ export function MonthlyTrendChart({ data }: MonthlyTrendChartProps) {
           data={data}
           margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
         >
-          <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
           <XAxis
             dataKey="month"
             axisLine={false}
             tickLine={false}
-            tick={{ fontSize: 12, fill: '#6b7280' }}
+            tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }}
           />
           <YAxis
             axisLine={false}
             tickLine={false}
-            tick={{ fontSize: 12, fill: '#6b7280' }}
+            tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }}
             tickFormatter={(value) => `${value}`}
           />
           <Bar
             dataKey="amount"
-            fill="#1f2937"
+            fill="var(--primary)"
             radius={[4, 4, 0, 0]}
             maxBarSize={60}
           />
