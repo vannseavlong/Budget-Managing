@@ -57,7 +57,10 @@
       "Bash(curl -s --max-time 15 \"https://api.telegram.org/bot7388924117:AAFcht-1MsFTpixlYsKdN5Tce_KX93UNU5M/getMe\")",
       "Bash(curl -s --max-time 15 \"https://api.telegram.org/bot7388924117:AAFcht-1MsFTpixlYsKdN5Tce_KX93UNU5M/getWebhookInfo\")",
       "Bash(python3 -m json.tool)",
-      "Bash(curl -s --max-time 15 -X POST https://api.telegram.org/bot7388924117:AAFcht-1MsFTpixlYsKdN5Tce_KX93UNU5M/setWebhook -H 'Content-Type: application/json' -d '{\"url\":\"https://budget-manager-backend-5uis.onrender.com/api/v1/telegram/webhook\",\"allowed_updates\":[\"message\",\"callback_query\"]}')"
+      "Bash(curl -s --max-time 15 -X POST https://api.telegram.org/bot7388924117:AAFcht-1MsFTpixlYsKdN5Tce_KX93UNU5M/setWebhook -H 'Content-Type: application/json' -d '{\"url\":\"https://budget-manager-backend-5uis.onrender.com/api/v1/telegram/webhook\",\"allowed_updates\":[\"message\",\"callback_query\"]}')",
+      "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); print\\(d['result']['url']\\)\")",
+      "Bash(curl -s -X POST http://localhost:3001/api/v1/telegram/configure -H 'Authorization: Bearer __TRACKED_VAR__' -H 'Content-Type: application/json' -d '{\"webhook_url\":\"https://budget-manager-backend-5uis.onrender.com/api/v1/telegram/webhook\"}')",
+      "Bash(rm -f /tmp/test_jwt.txt)"
     ]
   }
 }

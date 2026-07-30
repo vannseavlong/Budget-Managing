@@ -3,11 +3,16 @@ import { z } from 'zod';
 import { logger } from '../../utils/logger';
 import { configureWebhookSchema, getBotToken } from './types';
 
+interface TelegramApiResponse {
+  ok: boolean;
+  result?: boolean;
+  description?: string;
+}
+
 /**
- * POST /api/v1/telegram/configure — ported verbatim from backend-v1: still
- * a placeholder that validates inputs and reports success without actually
- * calling Telegram's `setWebhook` API. No behavior change intended here;
- * out of scope to wire up the real call for this pass.
+ * POST /api/v1/telegram/configure — calls Telegram's real `setWebhook` API
+ * so this endpoint actually registers the webhook instead of just logging
+ * that it would.
  */
 export async function configureWebhook(
   req: Request,
@@ -26,8 +31,33 @@ export async function configureWebhook(
       return;
     }
 
+    const telegramResponse = await fetch(
+      `https://api.telegram.org/bot${botToken}/setWebhook`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          url: validatedData.webhook_url,
+          allowed_updates: ['message', 'callback_query'],
+        }),
+      }
+    );
+
+    const telegramData = (await telegramResponse.json()) as TelegramApiResponse;
+
+    if (!telegramResponse.ok || !telegramData.ok) {
+      logger.error('Telegram setWebhook call failed:', telegramData);
+      res.status(502).json({
+        success: false,
+        message:
+          telegramData.description ||
+          'Telegram rejected the webhook configuration',
+      });
+      return;
+    }
+
     logger.info(
-      `Would configure webhook: ${validatedData.webhook_url} for bot: ${botToken.substring(0, 10)}...`
+      `Configured Telegram webhook: ${validatedData.webhook_url} for bot: ${botToken.substring(0, 10)}...`
     );
 
     res.status(200).json({
@@ -36,7 +66,7 @@ export async function configureWebhook(
         webhook_url: validatedData.webhook_url,
         bot_configured: true,
       },
-      message: 'Telegram webhook configured successfully',
+      message: telegramData.description || 'Telegram webhook configured successfully',
     });
   } catch (error) {
     if (error instanceof z.ZodError) {
