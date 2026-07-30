@@ -1,54 +1,43 @@
-import { useState, useCallback, useEffect } from 'react';
+import useSWR from 'swr';
 import { GoalsService } from '@/lib/goals-service';
 import type { Goal, CreateGoalRequest, UpdateGoalRequest } from '@/types/goals';
 
+const GOALS_KEY = 'goals';
+
 export function useGoals() {
-  const [goals, setGoals] = useState<Goal[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const {
+    data: goals = [],
+    error,
+    isLoading,
+    mutate,
+  } = useSWR<Goal[]>(GOALS_KEY, () => GoalsService.getGoals());
 
-  const fetchGoals = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await GoalsService.getGoals();
-      setGoals(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load goals');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchGoals();
-  }, [fetchGoals]);
-
-  const createGoal = useCallback(async (payload: CreateGoalRequest) => {
+  const createGoal = async (payload: CreateGoalRequest) => {
     const created = await GoalsService.createGoal(payload);
-    setGoals((prev) => [...prev, created]);
+    mutate((prev = []) => [...prev, created], { revalidate: false });
     return created;
-  }, []);
+  };
 
-  const updateGoal = useCallback(
-    async (id: string, payload: UpdateGoalRequest) => {
-      const updated = await GoalsService.updateGoal(id, payload);
-      setGoals((prev) => prev.map((g) => (g.id === id ? updated : g)));
-      return updated;
-    },
-    []
-  );
+  const updateGoal = async (id: string, payload: UpdateGoalRequest) => {
+    const updated = await GoalsService.updateGoal(id, payload);
+    mutate((prev = []) => prev.map((g) => (g.id === id ? updated : g)), {
+      revalidate: false,
+    });
+    return updated;
+  };
 
-  const deleteGoal = useCallback(async (id: string) => {
+  const deleteGoal = async (id: string) => {
     await GoalsService.deleteGoal(id);
-    setGoals((prev) => prev.filter((g) => g.id !== id));
-  }, []);
+    mutate((prev = []) => prev.filter((g) => g.id !== id), {
+      revalidate: false,
+    });
+  };
 
   return {
     goals,
-    loading,
-    error,
-    refetch: fetchGoals,
+    loading: isLoading,
+    error: error instanceof Error ? error.message : null,
+    refetch: () => mutate(),
     createGoal,
     updateGoal,
     deleteGoal,

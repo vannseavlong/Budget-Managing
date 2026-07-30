@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
+import { SWRConfig } from 'swr';
 import { ThemeProvider } from '@/components/providers/theme-provider';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { InstallPwaBanner } from '@/components/common/InstallPwaBanner';
@@ -48,8 +49,21 @@ export default function RootLayout({
         suppressHydrationWarning={true}
       >
         <ThemeProvider defaultTheme="system">
-          <AuthProvider>{children}</AuthProvider>
-          <InstallPwaBanner />
+          <SWRConfig
+            value={{
+              // Every read here goes through to the Google Sheets API,
+              // which has real per-user quota — avoid the two biggest
+              // sources of "invisible" refetches: revalidating whenever
+              // the tab regains focus, and duplicate requests for the
+              // same data fired within a short window of each other
+              // (e.g. navigating between pages that share a resource).
+              revalidateOnFocus: false,
+              dedupingInterval: 30_000,
+            }}
+          >
+            <AuthProvider>{children}</AuthProvider>
+            <InstallPwaBanner />
+          </SWRConfig>
         </ThemeProvider>
       </body>
     </html>

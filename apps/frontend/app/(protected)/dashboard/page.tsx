@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import useSWR from 'swr';
 import { useAuth } from '@/hooks/useAuth';
 import { useProtectedRoute } from '@/hooks/useProtectedRoute';
 import { useTransactions } from '@/hooks/useTransactions';
@@ -36,21 +37,11 @@ export default function DashboardPage() {
   const { transactions, loading: transactionsLoading } = useTransactions();
 
   const [selected, setSelected] = useState(() => currentMonthOption());
-  const [incomeSum, setIncomeSum] = useState<number | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    BudgetsService.getIncomeSum(selected.year, selected.month)
-      .then((sum) => {
-        if (!cancelled) setIncomeSum(sum);
-      })
-      .catch(() => {
-        if (!cancelled) setIncomeSum(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [selected.year, selected.month]);
+  const { data: incomeSum = null } = useSWR(
+    ['income-sum', selected.year, selected.month],
+    () => BudgetsService.getIncomeSum(selected.year, selected.month)
+  );
 
   const monthTransactions = useMemo(
     () => transactionsInMonth(transactions, selected.year, selected.month),

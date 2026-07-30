@@ -68,7 +68,16 @@
       "Bash(pnpm -F \"./apps/backend-v1\" run type-check)",
       "Bash(xargs kill -9)",
       "Bash(node check-settings.mjs)",
-      "Bash(node check-settings-dark.mjs)"
+      "Bash(node check-settings-dark.mjs)",
+      "Bash(pnpm --filter ./apps/frontend add swr)",
+      "Bash(node check-cache.mjs)",
+      "Bash(curl -s http://localhost:3000)",
+      "Bash(node check-cache2.mjs)",
+      "Bash(node check-cache3.mjs)",
+      "Bash(curl -sv -m 3 http://localhost:3001/api/v1/transactions)",
+      "Bash(curl -sv -m 3 http://localhost:3001/api/v1/categories)",
+      "Bash(node check-cache4.mjs)",
+      "Bash(lsof -ti:3001 -sTCP:LISTEN)"
     ]
   }
 }

@@ -3,135 +3,15 @@
  * Provides clean interface for components to interact with categories
  */
 
-import { useReducer, useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import useSWR from 'swr';
 import { CategoriesService } from '../lib/categories-service';
 import type {
   Category,
   CreateCategoryRequest,
   UpdateCategoryRequest,
   CategoryFilters,
-  CategoriesState,
-  CategoryAction,
 } from '../types/categories';
-
-// Initial state
-const initialState: CategoriesState = {
-  categories: [],
-  loading: false,
-  error: null,
-  isCreating: false,
-  isUpdating: false,
-  isDeleting: false,
-};
-
-// Reducer function
-function categoriesReducer(
-  state: CategoriesState,
-  action: CategoryAction
-): CategoriesState {
-  switch (action.type) {
-    case 'FETCH_START':
-      return {
-        ...state,
-        loading: true,
-        error: null,
-      };
-
-    case 'FETCH_SUCCESS':
-      return {
-        ...state,
-        loading: false,
-        categories: action.payload,
-        error: null,
-      };
-
-    case 'FETCH_ERROR':
-      return {
-        ...state,
-        loading: false,
-        error: action.payload,
-      };
-
-    case 'CREATE_START':
-      return {
-        ...state,
-        isCreating: true,
-        error: null,
-      };
-
-    case 'CREATE_SUCCESS':
-      return {
-        ...state,
-        isCreating: false,
-        categories: [...state.categories, action.payload],
-        error: null,
-      };
-
-    case 'CREATE_ERROR':
-      return {
-        ...state,
-        isCreating: false,
-        error: action.payload,
-      };
-
-    case 'UPDATE_START':
-      return {
-        ...state,
-        isUpdating: true,
-        error: null,
-      };
-
-    case 'UPDATE_SUCCESS':
-      return {
-        ...state,
-        isUpdating: false,
-        categories: state.categories.map((category) =>
-          category.id === action.payload.id ? action.payload : category
-        ),
-        error: null,
-      };
-
-    case 'UPDATE_ERROR':
-      return {
-        ...state,
-        isUpdating: false,
-        error: action.payload,
-      };
-
-    case 'DELETE_START':
-      return {
-        ...state,
-        isDeleting: true,
-        error: null,
-      };
-
-    case 'DELETE_SUCCESS':
-      return {
-        ...state,
-        isDeleting: false,
-        categories: state.categories.filter(
-          (category) => category.id !== action.payload
-        ),
-        error: null,
-      };
-
-    case 'DELETE_ERROR':
-      return {
-        ...state,
-        isDeleting: false,
-        error: action.payload,
-      };
-
-    case 'RESET_ERROR':
-      return {
-        ...state,
-        error: null,
-      };
-
-    default:
-      return state;
-  }
-}
 
 // Hook interface
 export interface UseCategoriesReturn {
@@ -163,135 +43,162 @@ export interface UseCategoriesReturn {
  * Main categories hook
  */
 export function useCategories(autoFetch: boolean = true): UseCategoriesReturn {
-  const [state, dispatch] = useReducer(categoriesReducer, initialState);
-
-  /**
-   * Fetch categories with optional filters
-   */
-  const fetchCategories = useCallback(async (filters?: CategoryFilters) => {
-    dispatch({ type: 'FETCH_START' });
-
-    try {
-      const categories = await CategoriesService.getCategories(filters);
-      dispatch({ type: 'FETCH_SUCCESS', payload: categories });
-    } catch (error) {
-      const errorMessage =
-        error instanceof Error ? error.message : 'Failed to fetch categories';
-      dispatch({ type: 'FETCH_ERROR', payload: errorMessage });
-    }
-  }, []);
-
-  /**
-   * Create a new category
-   */
-  const createCategory = useCallback(
-    async (payload: CreateCategoryRequest): Promise<Category> => {
-      dispatch({ type: 'CREATE_START' });
-
-      try {
-        const newCategory = await CategoriesService.createCategory(payload);
-        dispatch({ type: 'CREATE_SUCCESS', payload: newCategory });
-        return newCategory;
-      } catch (error) {
-        const errorMessage =
-          error instanceof Error ? error.message : 'Failed to create category';
-        dispatch({ type: 'CREATE_ERROR', payload: errorMessage });
-        throw error;
-      }
-    },
-    []
+  const {
+    data: categories = [],
+    error: fetchError,
+    isLoading,
+    mutate,
+  } = useSWR<Category[]>(
+    'categories',
+    () => CategoriesService.getCategories(),
+    // Only force-disable the mount fetch when autoFetch is off. Leaving
+    // this `undefined` (rather than `true`) when autoFetch is on lets SWR
+    // apply its normal dedupingInterval check instead of unconditionally
+    // refetching on every remount.
+    autoFetch ? undefined : { revalidateOnMount: false }
   );
 
-  /**
-   * Update an existing category
-   */
+  // Mirrors the old reducer's `error` field: cleared whenever a fetch
+  // starts, set from whichever action (auto-fetch or a mutation) most
+  // recently failed. Kept as local state (rather than deriving directly
+  // from SWR's `error`) so resetError() can dismiss it without needing an
+  // actual revalidation to happen first.
+  const [error, setError] = useState<string | null>(null);
+  const [isCreating, setIsCreating] = useState(false);
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  useEffect(() => {
+    if (isLoading) {
+      setError(null);
+    } else {
+      setError(
+        fetchError
+          ? fetchError instanceof Error
+            ? fetchError.message
+            : 'Failed to fetch categories'
+          : null
+      );
+    }
+  }, [isLoading, fetchError]);
+
+  const fetchCategories = useCallback(
+    async (filters?: CategoryFilters) => {
+      try {
+        const result = await CategoriesService.getCategories(filters);
+        await mutate(result, { revalidate: false });
+        setError(null);
+      } catch (err) {
+        const errorMessage =
+          err instanceof Error ? err.message : 'Failed to fetch categories';
+        setError(errorMessage);
+      }
+    },
+    [mutate]
+  );
+
+  const createCategory = useCallback(
+    async (payload: CreateCategoryRequest): Promise<Category> => {
+      setIsCreating(true);
+      setError(null);
+      try {
+        const newCategory = await CategoriesService.createCategory(payload);
+        await mutate((prev = []) => [...prev, newCategory], {
+          revalidate: false,
+        });
+        return newCategory;
+      } catch (err) {
+        const errorMessage =
+          err instanceof Error ? err.message : 'Failed to create category';
+        setError(errorMessage);
+        throw err;
+      } finally {
+        setIsCreating(false);
+      }
+    },
+    [mutate]
+  );
+
   const updateCategory = useCallback(
     async (id: string, payload: UpdateCategoryRequest): Promise<Category> => {
-      dispatch({ type: 'UPDATE_START' });
-
+      setIsUpdating(true);
+      setError(null);
       try {
         const updatedCategory = await CategoriesService.updateCategory(
           id,
           payload
         );
-        dispatch({ type: 'UPDATE_SUCCESS', payload: updatedCategory });
+        await mutate(
+          (prev = []) =>
+            prev.map((category) =>
+              category.id === updatedCategory.id ? updatedCategory : category
+            ),
+          { revalidate: false }
+        );
         return updatedCategory;
-      } catch (error) {
+      } catch (err) {
         const errorMessage =
-          error instanceof Error ? error.message : 'Failed to update category';
-        dispatch({ type: 'UPDATE_ERROR', payload: errorMessage });
-        throw error;
+          err instanceof Error ? err.message : 'Failed to update category';
+        setError(errorMessage);
+        throw err;
+      } finally {
+        setIsUpdating(false);
       }
     },
-    []
+    [mutate]
   );
 
-  /**
-   * Delete a category
-   */
-  const deleteCategory = useCallback(async (id: string): Promise<void> => {
-    dispatch({ type: 'DELETE_START' });
+  const deleteCategory = useCallback(
+    async (id: string): Promise<void> => {
+      setIsDeleting(true);
+      setError(null);
+      try {
+        await CategoriesService.deleteCategory(id);
+        await mutate((prev = []) => prev.filter((category) => category.id !== id), {
+          revalidate: false,
+        });
+      } catch (err) {
+        const errorMessage =
+          err instanceof Error ? err.message : 'Failed to delete category';
+        setError(errorMessage);
+        throw err;
+      } finally {
+        setIsDeleting(false);
+      }
+    },
+    [mutate]
+  );
 
-    try {
-      await CategoriesService.deleteCategory(id);
-      dispatch({ type: 'DELETE_SUCCESS', payload: id });
-    } catch (error) {
-      const errorMessage =
-        error instanceof Error ? error.message : 'Failed to delete category';
-      dispatch({ type: 'DELETE_ERROR', payload: errorMessage });
-      throw error;
-    }
-  }, []);
-
-  /**
-   * Refresh categories (refetch with current filters)
-   */
   const refreshCategories = useCallback(async () => {
-    await fetchCategories();
-  }, [fetchCategories]);
+    await mutate();
+  }, [mutate]);
 
-  /**
-   * Reset error state
-   */
   const resetError = useCallback(() => {
-    dispatch({ type: 'RESET_ERROR' });
+    setError(null);
   }, []);
 
-  /**
-   * Get category by ID
-   */
   const getCategoryById = useCallback(
     (id: string): Category | undefined => {
-      return state.categories.find((category) => category.id === id);
+      return categories.find((category) => category.id === id);
     },
-    [state.categories]
+    [categories]
   );
 
-  /**
-   * Check if category name is unique
-   */
   const isCategoryNameUnique = useCallback(
     (name: string, excludeId?: string): boolean => {
-      return CategoriesService.isNameUnique(name, state.categories, excludeId);
+      return CategoriesService.isNameUnique(name, categories, excludeId);
     },
-    [state.categories]
+    [categories]
   );
-
-  // Auto-fetch on mount if enabled
-  useEffect(() => {
-    if (autoFetch) {
-      fetchCategories();
-    }
-  }, [autoFetch, fetchCategories]);
 
   return {
     // State
-    categories: state.categories,
-    loading: state.loading,
-    error: state.error,
-    isCreating: state.isCreating,
-    isUpdating: state.isUpdating,
-    isDeleting: state.isDeleting,
+    categories,
+    loading: isLoading,
+    error,
+    isCreating,
+    isUpdating,
+    isDeleting,
 
     // Actions
     fetchCategories,

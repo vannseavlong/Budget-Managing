@@ -2,7 +2,9 @@
  * useCategories Hook Tests - Unit tests for categories hook
  */
 
+import { createElement, type ReactNode } from 'react';
 import { renderHook, act, waitFor } from '@testing-library/react';
+import { SWRConfig } from 'swr';
 import { useCategories } from '../../hooks/useCategories';
 import { CategoriesService } from '../../lib/categories-service';
 import type { Category, CreateCategoryRequest } from '../../types/categories';
@@ -12,6 +14,20 @@ jest.mock('../../lib/categories-service');
 const mockedCategoriesService = CategoriesService as jest.Mocked<
   typeof CategoriesService
 >;
+
+// useCategories is backed by SWR's module-level cache, which otherwise
+// persists across tests (they all share the 'categories' key). Give every
+// test a fresh, empty cache so results from one test can't leak into the
+// next.
+function renderUseCategories(autoFetch?: boolean) {
+  const wrapper = ({ children }: { children: ReactNode }) =>
+    createElement(
+      SWRConfig,
+      { value: { provider: () => new Map() } },
+      children
+    );
+  return renderHook(() => useCategories(autoFetch), { wrapper });
+}
 
 const mockCategories: Category[] = [
   {
@@ -38,7 +54,7 @@ describe('useCategories', () => {
   });
 
   it('should initialize with default state', () => {
-    const { result } = renderHook(() => useCategories(false));
+    const { result } = renderUseCategories(false);
 
     expect(result.current.categories).toEqual([]);
     expect(result.current.loading).toBe(false);
@@ -51,7 +67,7 @@ describe('useCategories', () => {
   it('should auto-fetch categories on mount when enabled', async () => {
     mockedCategoriesService.getCategories.mockResolvedValueOnce(mockCategories);
 
-    const { result } = renderHook(() => useCategories(true));
+    const { result } = renderUseCategories(true);
 
     expect(result.current.loading).toBe(true);
 
@@ -64,7 +80,7 @@ describe('useCategories', () => {
   });
 
   it('should not auto-fetch when disabled', () => {
-    renderHook(() => useCategories(false));
+    renderUseCategories(false);
 
     expect(mockedCategoriesService.getCategories).not.toHaveBeenCalled();
   });
@@ -75,7 +91,7 @@ describe('useCategories', () => {
         mockCategories
       );
 
-      const { result } = renderHook(() => useCategories(false));
+      const { result } = renderUseCategories(false);
 
       await act(async () => {
         await result.current.fetchCategories();
@@ -92,7 +108,7 @@ describe('useCategories', () => {
         new Error(errorMessage)
       );
 
-      const { result } = renderHook(() => useCategories(false));
+      const { result } = renderUseCategories(false);
 
       await act(async () => {
         await result.current.fetchCategories();
@@ -106,7 +122,7 @@ describe('useCategories', () => {
       const filters = { search: 'food', sortBy: 'name' as const };
       mockedCategoriesService.getCategories.mockResolvedValueOnce([]);
 
-      const { result } = renderHook(() => useCategories(false));
+      const { result } = renderUseCategories(false);
 
       await act(async () => {
         await result.current.fetchCategories(filters);
@@ -139,7 +155,7 @@ describe('useCategories', () => {
       );
       mockedCategoriesService.createCategory.mockResolvedValueOnce(newCategory);
 
-      const { result } = renderHook(() => useCategories(true));
+      const { result } = renderUseCategories(true);
 
       // Wait for initial fetch
       await waitFor(() => {
@@ -166,7 +182,7 @@ describe('useCategories', () => {
         new Error(errorMessage)
       );
 
-      const { result } = renderHook(() => useCategories(true));
+      const { result } = renderUseCategories(true);
 
       // Wait for initial fetch
       await waitFor(() => {
@@ -199,7 +215,7 @@ describe('useCategories', () => {
         updatedCategory
       );
 
-      const { result } = renderHook(() => useCategories(true));
+      const { result } = renderUseCategories(true);
 
       // Wait for initial fetch
       await waitFor(() => {
@@ -222,7 +238,7 @@ describe('useCategories', () => {
       );
       mockedCategoriesService.deleteCategory.mockResolvedValueOnce(undefined);
 
-      const { result } = renderHook(() => useCategories(true));
+      const { result } = renderUseCategories(true);
 
       // Wait for initial fetch
       await waitFor(() => {
@@ -245,7 +261,7 @@ describe('useCategories', () => {
         mockCategories
       );
 
-      const { result } = renderHook(() => useCategories(true));
+      const { result } = renderUseCategories(true);
 
       await waitFor(() => {
         expect(result.current.loading).toBe(false);
@@ -261,7 +277,7 @@ describe('useCategories', () => {
       );
       mockedCategoriesService.isNameUnique.mockReturnValue(true);
 
-      const { result } = renderHook(() => useCategories(true));
+      const { result } = renderUseCategories(true);
 
       await waitFor(() => {
         expect(result.current.loading).toBe(false);
@@ -281,7 +297,7 @@ describe('useCategories', () => {
         new Error('Test error')
       );
 
-      const { result } = renderHook(() => useCategories(true));
+      const { result } = renderUseCategories(true);
 
       await waitFor(() => {
         expect(result.current.error).toBe('Test error');
