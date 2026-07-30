@@ -60,6 +60,33 @@ export async function configureWebhook(
       `Configured Telegram webhook: ${validatedData.webhook_url} for bot: ${botToken.substring(0, 10)}...`
     );
 
+    // Populates the "/" menu/autocomplete in Telegram's client — separate
+    // from the webhook itself, and from `/help`'s plain-text listing.
+    // Best-effort: never blocks the webhook registration above on failure.
+    try {
+      const commandsResponse = await fetch(
+        `https://api.telegram.org/bot${botToken}/setMyCommands`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            commands: [
+              { command: 'start', description: 'Start the bot / connect your account' },
+              { command: 'help', description: 'Show available commands' },
+              { command: 'status', description: 'Check your connection status' },
+              { command: 'summary', description: "This month's income/expense summary" },
+            ],
+          }),
+        }
+      );
+      const commandsData = (await commandsResponse.json()) as TelegramApiResponse;
+      if (!commandsResponse.ok || !commandsData.ok) {
+        logger.error('Telegram setMyCommands call failed:', commandsData);
+      }
+    } catch (error) {
+      logger.error('Error setting Telegram bot commands:', error);
+    }
+
     res.status(200).json({
       success: true,
       data: {

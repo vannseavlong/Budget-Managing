@@ -77,7 +77,9 @@
       "Bash(curl -sv -m 3 http://localhost:3001/api/v1/transactions)",
       "Bash(curl -sv -m 3 http://localhost:3001/api/v1/categories)",
       "Bash(node check-cache4.mjs)",
-      "Bash(lsof -ti:3001 -sTCP:LISTEN)"
+      "Bash(lsof -ti:3001 -sTCP:LISTEN)",
+      "Bash(curl -s -X POST https://api.telegram.org/bot7388924117:AAFcht-1MsFTpixlYsKdN5Tce_KX93UNU5M/setWebhook -H 'Content-Type: application/json' -d '{\"url\":\"https://budget-manager-backend-5uis.onrender.com/api/v1/telegram/webhook\",\"allowed_updates\":[\"message\",\"callback_query\"]}')",
+      "Bash(curl -s -X POST https://budget-manager-backend-5uis.onrender.com/api/v1/telegram/configure -H 'Content-Type: application/json' -d '{\"webhook_url\":\"https://budget-manager-backend-5uis.onrender.com/api/v1/telegram/webhook\"}')"
     ]
   }
 }

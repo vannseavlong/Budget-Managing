@@ -46,7 +46,7 @@ export default function SettingsPage() {
 
   const handleRefreshProfile = async () => {
     try {
-      const token = localStorage.getItem('token');
+      const token = localStorage.getItem('auth_token');
       const baseUrl =
         process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
       const response = await fetch(`${baseUrl}/api/v1/auth/profile`, {
@@ -87,7 +87,7 @@ export default function SettingsPage() {
   useEffect(() => {
     const fetchProfile = async () => {
       try {
-        const token = localStorage.getItem('token');
+        const token = localStorage.getItem('auth_token');
         const baseUrl =
           process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
         const response = await fetch(`${baseUrl}/api/v1/auth/profile`, {
@@ -111,7 +111,7 @@ export default function SettingsPage() {
   useEffect(() => {
     const fetchSettings = async () => {
       try {
-        const token = localStorage.getItem('token');
+        const token = localStorage.getItem('auth_token');
         const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
         const response = await fetch(`${baseUrl}/api/v1/settings`, {
           headers: { Authorization: `Bearer ${token}` },
@@ -169,7 +169,7 @@ export default function SettingsPage() {
     }
 
     try {
-      const token = localStorage.getItem('token');
+      const token = localStorage.getItem('auth_token');
       const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
       const payload = {
         onboarding_complete: true,
@@ -207,7 +207,7 @@ export default function SettingsPage() {
 
   const handleSkipOnboarding = async () => {
     try {
-      const token = localStorage.getItem('token');
+      const token = localStorage.getItem('auth_token');
       const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
       const payload = { onboarding_complete: false, onboarding_skipped: true };
       await fetch(`${baseUrl}/api/v1/settings`, {
