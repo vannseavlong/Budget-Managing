@@ -1,6 +1,10 @@
 import { Request, Response } from 'express';
 import { logger } from '../../utils/logger';
-import { upsertTelegramConnectionByEmail } from './connectionStore';
+import {
+  upsertTelegramConnectionByEmail,
+  resolveUserByChatId,
+} from './connectionStore';
+import { getUserTable } from '../../services/sheetDb/userContext';
 import { getBotToken } from './types';
 
 // Telegram Bot API update shapes — only the fields this handler reads.
@@ -166,11 +170,17 @@ async function handleMessage(message: TelegramInboundMessage): Promise<void> {
         );
       }
     } else {
-      await sendTelegramMessage(
+      const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+      await sendTelegramMessageWithButton(
         chatId,
         `👋 Welcome to Budget Manager Bot!\n\n` +
           `To connect your account, please use the "Connect" button in ` +
-          `your Budget Manager app settings.`
+          `your Budget Manager app settings.\n\n` +
+          `Don't have the app yet? Tap the button below to get started.`,
+        {
+          text: '📱 Open Budget Manager',
+          url: `${frontendUrl}/dashboard`,
+        }
       );
     }
   } else if (text === '/help') {
@@ -179,23 +189,102 @@ async function handleMessage(message: TelegramInboundMessage): Promise<void> {
       `📱 Budget Manager Bot Commands:\n\n` +
         `/start - Start the bot\n` +
         `/help - Show this help message\n` +
-        `/status - Check your connection status\n\n` +
+        `/status - Check your connection status\n` +
+        `/summary - This month's income/expense summary\n\n` +
         `To link your account, use the Connect button in your app settings.`
     );
   } else if (text === '/status') {
-    // Unlike backend-v1's in-memory TelegramConnectionStore (a single
-    // process-wide Map keyed by both email *and* chat_id, so a chat_id ->
-    // connection lookup was free), connections now live inside each
-    // user's own per-user sheet, keyed by their email. There is no
-    // reverse chat_id -> email index anywhere (and building one would mean
-    // scanning every user's sheet on every /status message), so this bot
-    // can no longer answer "am I connected?" from the chat_id alone.
-    // Point the user at the app instead of guessing.
+    const user = await resolveUserByChatId(chatId.toString());
+    if (!user) {
+      await sendTelegramMessage(
+        chatId,
+        `❌ Your Telegram account is not connected.\n\n` +
+          `Please use the Connect button in your Budget Manager app ` +
+          `settings to link your account.`
+      );
+      return;
+    }
     await sendTelegramMessage(
       chatId,
-      `ℹ️ Please check your connection status in the Budget Manager app ` +
-        `under Settings — this bot can't look up your account from a chat ` +
-        `message alone.`
+      `✅ Your Telegram account is connected to Budget Manager!\n\n` +
+        `📧 Linked to: \`${user.email}\`\n` +
+        `You'll receive notifications for budget alerts and goal updates.`
+    );
+  } else if (text === '/summary') {
+    await handleSummaryCommand(chatId);
+  }
+}
+
+async function handleSummaryCommand(chatId: number): Promise<void> {
+  const user = await resolveUserByChatId(chatId.toString());
+  if (!user) {
+    await sendTelegramMessage(
+      chatId,
+      `ℹ️ Your Telegram isn't linked to a Budget Manager account yet.\n\n` +
+        `Use the Connect button in your Budget Manager app settings, then ` +
+        `try /summary again.`
+    );
+    return;
+  }
+
+  try {
+    const now = new Date();
+    const currentYear = now.getFullYear();
+    const currentMonth = now.getMonth() + 1;
+
+    // This app has no income-vs-expense concept on a transaction — every
+    // transaction row is a spend. Income lives separately in
+    // budget_incomes (same split getIncomeSum.ts / the dashboard use).
+    const transactionsTable = await getUserTable(
+      user.email,
+      user.actorSheetId,
+      'transactions'
+    );
+    const transactions = await transactionsTable.findMany({});
+
+    let totalSpent = 0;
+    let transactionCount = 0;
+    for (const transaction of transactions) {
+      const transactionDate = new Date(transaction.date as string);
+      if (
+        transactionDate.getFullYear() !== currentYear ||
+        transactionDate.getMonth() + 1 !== currentMonth
+      ) {
+        continue;
+      }
+      transactionCount += 1;
+      totalSpent += parseFloat(String(transaction.amount)) || 0;
+    }
+
+    const incomesTable = await getUserTable(
+      user.email,
+      user.actorSheetId,
+      'budget_incomes'
+    );
+    const incomes = await incomesTable.findMany({
+      where: { year: currentYear, month: currentMonth },
+    });
+    const totalIncome = incomes.reduce(
+      (sum: number, r: any) => sum + (parseFloat(String(r.amount ?? 0)) || 0),
+      0
+    );
+
+    const netIncome = totalIncome - totalSpent;
+    const monthName = now.toLocaleString('en-US', { month: 'long' });
+
+    await sendTelegramMessage(
+      chatId,
+      `📊 *${monthName} ${currentYear} Summary*\n\n` +
+        `💰 Income: $${totalIncome.toFixed(2)}\n` +
+        `💸 Spent: $${totalSpent.toFixed(2)}\n` +
+        `📈 Net: $${netIncome.toFixed(2)}\n` +
+        `🧾 Transactions: ${transactionCount}`
+    );
+  } catch (error) {
+    logger.error('Error building /summary response:', error);
+    await sendTelegramMessage(
+      chatId,
+      `❌ Sorry, I couldn't fetch your summary right now. Please try again later.`
     );
   }
 }

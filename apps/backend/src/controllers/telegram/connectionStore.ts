@@ -43,6 +43,25 @@ export async function resolveActorSheetId(
 }
 
 /**
+ * Reverse lookup for bot commands that only ever have a chat_id (no JWT,
+ * no email) — e.g. `/summary`. Relies on `chat_id` being stamped onto the
+ * admin `users` row by `upsertTelegramConnectionByEmail` below, so this
+ * only resolves once a user has completed the `/start connect_<email>`
+ * flow at least once.
+ */
+export async function resolveUserByChatId(
+  chatId: string
+): Promise<{ email: string; actorSheetId: string } | null> {
+  const usersTable = await getAdminUsersTable();
+  const user = await usersTable.findOne({ where: { chat_id: chatId } });
+  if (!user) return null;
+  return {
+    email: user.email as string,
+    actorSheetId: user.actor_sheet_id as string,
+  };
+}
+
+/**
  * Single shared persistence path for linking a Telegram chat to a user's
  * account. Upserts by `chat_id` — reconnecting the same Telegram chat
  * updates the existing row instead of creating a duplicate. Returns `null`
@@ -74,6 +93,20 @@ export async function upsertTelegramConnectionByEmail(
       connected_at: now,
     },
   });
+
+  // Also stamp chat_id onto the admin registry so resolveUserByChatId()
+  // can look this account up from a bare chat_id later (bot commands like
+  // /summary have no JWT/email to go on, only the chat_id Telegram gives
+  // us). Best-effort: never blocks the connection itself.
+  try {
+    const usersTable = await getAdminUsersTable();
+    await usersTable.update({
+      where: { email },
+      data: { chat_id: input.chatId },
+    });
+  } catch (error) {
+    logger.error('Failed to stamp chat_id onto admin.users:', error);
+  }
 
   return { actorSheetId, connection };
 }
