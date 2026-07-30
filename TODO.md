@@ -553,3 +553,53 @@ require `lsdb.config.ts`, and most hardcode looking for schemas at
   different thing and a deliberate trade-off, not an oversight.
 - Not splitting the frontend into two apps (see §2).
 - Not provisioning Postgres for this feature — not needed with this design.
+
+---
+
+## 6. Goals page — pending work
+
+> Unrelated to the lsdb migration above (§0–§5); tracked here because this
+> is the repo's TODO.md. `/goals`
+> (`apps/frontend/app/(protected)/goals/page.tsx`) currently does full
+> CRUD + client-computed progress against real transaction data. The items
+> below are UI that implies working functionality but has no real backend
+> behind it yet, plus one gap and one dead-code cleanup. Status: not
+> started.
+
+- [ ] **Telegram alerts don't send anything.** The per-goal "Telegram
+  Alerts" switch only PATCHes `goals.notify_telegram` via `updateGoal`
+  (`apps/frontend/app/(protected)/goals/page.tsx` `toggleTelegramAlerts`).
+  Nothing in `apps/backend` ever reads that flag to actually deliver a
+  Telegram message — no cron/scheduled job checks goal progress, and
+  `goals.last_notified_at` (`apps/backend/src/services/sheetDb/schemas/user/goals.ts`)
+  is defined but never written anywhere. Needs: a job (cron or
+  triggered-on-transaction-write) that, for goals with
+  `notify_telegram: true`, checks current spend vs. `limit_amount`,  sends
+  via the existing Telegram bot plumbing
+  (`apps/backend/src/controllers/telegram/`), and stamps
+  `last_notified_at` so alerts don't repeat every check.
+- [ ] **Alert thresholds are hardcoded UI text, not real config.** The card
+  shows "Notify at 80% and 100%"
+  (`apps/frontend/app/(protected)/goals/page.tsx:302`), but
+  `alertThresholds: [80, 100]` is a hardcoded literal
+  (`apps/frontend/app/(protected)/goals/page.tsx:90`) — there's no
+  `alert_thresholds` field on the `goals` schema and nothing evaluates
+  those percentages. Needs: decide whether thresholds should be
+  user-configurable (new schema column + form field) or a documented fixed
+  constant shared between the alert job above and the UI label, instead of
+  the UI just asserting a number that means nothing server-side.
+- [ ] **`yearly` period is unreachable from the UI.** The backend enum and
+  `Goal`/`GoalPeriod` type support `daily | weekly | monthly | yearly`
+  (`apps/backend/src/controllers/goals/types.ts`,
+  `apps/frontend/types/goals.ts`), but both the "Add New Goal" form
+  (`apps/frontend/app/(protected)/goals/page.tsx` period dropdown) and
+  `EditGoalDialog` (`apps/frontend/components/common/EditGoalDialog.tsx`
+  `periods` array) only offer Daily/Weekly/Monthly. `EditGoalDialog`'s
+  local `Goal.period` type also doesn't include `'Yearly'`, so it needs a
+  type update too, not just an added dropdown item.
+- [ ] **Dead `'Under Budget'` status.** `UiGoal.status`
+  (`apps/frontend/app/(protected)/goals/page.tsx:44`) is typed as
+  `'Over Budget' | 'On Track' | 'Under Budget'` but only ever assigned
+  `'Over Budget'`/`'On Track'` (line 91) — `'Under Budget'` is unreachable.
+  Either implement a real third state (e.g. meaningfully below pace for
+  the period) or drop it from the type.
