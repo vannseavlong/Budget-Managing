@@ -53,7 +53,15 @@ export async function resolveUserByChatId(
   chatId: string
 ): Promise<{ email: string; actorSheetId: string } | null> {
   const usersTable = await getAdminUsersTable();
-  const user = await usersTable.findOne({ where: { chat_id: chatId } });
+  // lsdb's `where` does a strict `!==` match — Google Sheets can hand a
+  // numeric-looking cell back as a number rather than a string depending
+  // on that cell's format, independent of how it was written. Comparing
+  // as strings here sidesteps that instead of depending on the cell's
+  // exact stored type.
+  const users = await usersTable.findMany({});
+  const user = users.find(
+    (row: any) => row.chat_id != null && String(row.chat_id) === chatId
+  );
   if (!user) return null;
   return {
     email: user.email as string,
