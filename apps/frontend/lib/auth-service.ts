@@ -10,10 +10,11 @@ export interface User {
   email: string;
   name: string;
   picture?: string;
-  provider: 'google';
+  provider: 'google' | 'password';
   telegram_username?: string;
   chatId?: string;
   role?: 'admin' | 'user';
+  emailVerified?: boolean | null;
 }
 
 export interface AuthResponse {
@@ -69,6 +70,59 @@ class AuthService {
   }
 
   /**
+   * Email/password signup — POST /api/v1/auth/register.
+   */
+  async registerWithPassword(
+    email: string,
+    password: string,
+    name: string
+  ): Promise<User> {
+    const response = await httpClient.post(API_ENDPOINTS.AUTH.REGISTER, {
+      email,
+      password,
+      name,
+    });
+    const data = response.data;
+    const user: User = {
+      id: data.user.email,
+      email: data.user.email,
+      name: data.user.name,
+      provider: 'password',
+      role: data.user.role,
+      emailVerified: data.user.emailVerified,
+    };
+    this.saveAuthData({ token: data.token, refreshToken: data.refreshToken, user });
+    return user;
+  }
+
+  /**
+   * Email/password login — POST /api/v1/auth/login.
+   */
+  async loginWithPassword(email: string, password: string): Promise<User> {
+    const response = await httpClient.post(API_ENDPOINTS.AUTH.LOGIN, {
+      email,
+      password,
+    });
+    const data = response.data;
+    const user: User = {
+      id: data.user.email,
+      email: data.user.email,
+      name: data.user.name,
+      provider: 'password',
+      role: data.user.role,
+    };
+    this.saveAuthData({ token: data.token, refreshToken: data.refreshToken, user });
+    return user;
+  }
+
+  /**
+   * POST /api/v1/auth/verify-email — confirms the link sent on signup.
+   */
+  async verifyEmail(token: string): Promise<void> {
+    await httpClient.post(API_ENDPOINTS.AUTH.VERIFY_EMAIL, { token });
+  }
+
+  /**
    * Get current user info
    */
   async getCurrentUser(): Promise<User> {
@@ -76,13 +130,20 @@ class AuthService {
       const response = await httpClient.get(API_ENDPOINTS.AUTH.ME);
       const userData = response.data.user;
 
+      // /auth/profile doesn't echo back which method the account used, so
+      // preserve whatever the cached session already had (set correctly at
+      // login/register time) rather than defaulting to Google and silently
+      // relabeling password accounts on this background refresh.
+      const cachedProvider = this.getUser()?.provider;
+
       // Transform backend user data to match frontend User interface
       const user: User = {
         id: userData.email, // Use email as ID since backend doesn't provide separate ID
         email: userData.email,
         name: userData.name,
-        provider: 'google', // Default to google since that's our only provider
+        provider: cachedProvider || 'google',
         role: userData.role,
+        emailVerified: userData.emailVerified,
       };
 
       this.saveUser(user);

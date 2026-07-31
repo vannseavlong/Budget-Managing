@@ -81,7 +81,10 @@
       "Bash(curl -s -X POST https://api.telegram.org/bot7388924117:AAFcht-1MsFTpixlYsKdN5Tce_KX93UNU5M/setWebhook -H 'Content-Type: application/json' -d '{\"url\":\"https://budget-manager-backend-5uis.onrender.com/api/v1/telegram/webhook\",\"allowed_updates\":[\"message\",\"callback_query\"]}')",
       "Bash(curl -s -X POST https://budget-manager-backend-5uis.onrender.com/api/v1/telegram/configure -H 'Content-Type: application/json' -d '{\"webhook_url\":\"https://budget-manager-backend-5uis.onrender.com/api/v1/telegram/webhook\"}')",
       "Bash(find /Users/suntel/personal/Budget-Managing/node_modules/.pnpm/longcelot-sheet-db@0.1.39_@types+node@25.9.5_pg@8.22.0/node_modules/longcelot-sheet-db -maxdepth 2 -iname *.js)",
-      "Bash(find /Users/suntel/personal/Budget-Managing/node_modules/.pnpm/longcelot-sheet-db@0.1.39_@types+node@25.9.5_pg@8.22.0/node_modules/longcelot-sheet-db/dist -iname *table* -o -iname *query*)"
+      "Bash(find /Users/suntel/personal/Budget-Managing/node_modules/.pnpm/longcelot-sheet-db@0.1.39_@types+node@25.9.5_pg@8.22.0/node_modules/longcelot-sheet-db/dist -iname *table* -o -iname *query*)",
+      "Bash(pnpm --filter ./apps/backend add nodemailer)",
+      "Bash(pnpm --filter ./apps/backend add -D @types/nodemailer)",
+      "Bash(node check-auth-pages.mjs)"
     ]
   }
 }

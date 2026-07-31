@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { AuthenticatedRequest } from '../../middleware/auth';
 import { getUserTable } from '../../services/sheetDb/userContext';
+import { getAdminUsersTable } from '../../services/sheetDb/adminStats';
 import { logger } from '../../utils/logger';
 
 /**
@@ -30,6 +31,11 @@ export async function getProfile(req: Request, res: Response): Promise<void> {
       where: { status: 'connected' },
     });
 
+    const usersTable = await getAdminUsersTable();
+    const accountRow = await usersTable.findOne({
+      where: { email: user.email },
+    });
+
     res.status(200).json({
       success: true,
       user: {
@@ -39,6 +45,11 @@ export async function getProfile(req: Request, res: Response): Promise<void> {
         chatId: connection?.chat_id || null,
         spreadsheetId: user.spreadsheetId,
         role: user.role,
+        // Google-only accounts have no password_hash and no meaningful
+        // "verified" state — only show the flag for password accounts.
+        emailVerified: accountRow?.password_hash
+          ? Boolean(accountRow.email_verified)
+          : null,
       },
       message: 'Profile retrieved successfully',
     });

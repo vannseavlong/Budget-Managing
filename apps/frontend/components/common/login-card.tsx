@@ -2,14 +2,22 @@
 
 import React, { useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { useAuth } from '@/hooks/useAuth';
 
 export function LoginCard() {
-  const { login, isLoading } = useAuth();
+  const { login, loginWithPassword, isLoading } = useAuth();
+  const router = useRouter();
 
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
 
   const handleGoogleLogin = async () => {
     try {
@@ -21,6 +29,23 @@ export function LoginCard() {
       setError('Google login failed. Please try again.');
     } finally {
       setIsGoogleLoading(false);
+    }
+  };
+
+  const handlePasswordLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      setIsSubmitting(true);
+      setError('');
+      await loginWithPassword(email, password);
+      router.push('/dashboard');
+    } catch (error: any) {
+      console.error('Login failed:', error);
+      setError(
+        error?.response?.data?.message || 'Invalid email or password.'
+      );
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -50,6 +75,43 @@ export function LoginCard() {
         </div>
       )}
 
+      {/* Email/password login */}
+      <form className="space-y-3" onSubmit={handlePasswordLogin}>
+        <div className="space-y-1.5">
+          <Label htmlFor="login-email">Email</Label>
+          <Input
+            id="login-email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="login-password">Password</Label>
+          <Input
+            id="login-password"
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+        </div>
+        <Button
+          type="submit"
+          className="w-full"
+          disabled={isLoading || isSubmitting}
+        >
+          {isSubmitting ? 'Logging in...' : 'Log in'}
+        </Button>
+      </form>
+
+      <div className="flex items-center gap-3">
+        <div className="h-px flex-1 bg-border" />
+        <span className="text-xs text-muted-foreground">OR</span>
+        <div className="h-px flex-1 bg-border" />
+      </div>
+
       {/* Continue with Google */}
       <Button
         type="button"
@@ -70,6 +132,17 @@ export function LoginCard() {
         )}
         {isGoogleLoading ? 'Redirecting...' : 'Continue with Google'}
       </Button>
+
+      {/* Don't have an account */}
+      <div className="text-center text-sm text-muted-foreground">
+        Don&apos;t have an account?{' '}
+        <Link
+          href="/signup"
+          className="font-medium text-foreground hover:text-muted-foreground underline"
+        >
+          Sign up here
+        </Link>
+      </div>
 
       {/* Terms and Privacy */}
       <div className="text-center text-sm text-muted-foreground">

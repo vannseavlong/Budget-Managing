@@ -9,7 +9,12 @@ import {
   hashPassword,
   validatePasswordStrength,
 } from '../../services/auth/password';
-import { signAccessToken, signRefreshToken } from '../../services/auth/jwt';
+import {
+  signAccessToken,
+  signRefreshToken,
+  signEmailVerificationToken,
+} from '../../services/auth/jwt';
+import { sendVerificationEmail } from '../../services/email/mailer';
 import { isAdminEmail } from '../../utils/adminRole';
 import { registerSchema } from './types';
 import { logger } from '../../utils/logger';
@@ -54,6 +59,7 @@ export async function register(req: Request, res: Response): Promise<void> {
           password_hash: passwordHash,
           name,
           role,
+          email_verified: false,
           last_login_at: new Date().toISOString(),
         },
       });
@@ -67,6 +73,7 @@ export async function register(req: Request, res: Response): Promise<void> {
         extraFields: {
           password_hash: passwordHash,
           name,
+          email_verified: false,
           last_login_at: new Date().toISOString(),
         },
       });
@@ -82,11 +89,22 @@ export async function register(req: Request, res: Response): Promise<void> {
 
     logger.info(`User registered via email/password: ${email}`);
 
+    // Fire-and-forget (sendVerificationEmail swallows its own errors) so a
+    // slow SMTP round-trip doesn't delay the signup response. Login is not
+    // gated on verification — see getProfile's `emailVerified` flag; the
+    // frontend just shows a banner.
+    const verifyToken = signEmailVerificationToken({ email });
+    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+    void sendVerificationEmail(
+      email,
+      `${frontendUrl}/verify-email?token=${verifyToken}`
+    );
+
     res.status(201).json({
       success: true,
       token,
       refreshToken,
-      user: { email, name, role },
+      user: { email, name, role, emailVerified: false },
       message: 'Account created successfully',
     });
   } catch (error) {

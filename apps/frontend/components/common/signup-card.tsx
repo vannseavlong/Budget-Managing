@@ -3,14 +3,23 @@
 import React, { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { useAuth } from '@/hooks/useAuth';
 
 export function SignupCard() {
-  const { login, isLoading } = useAuth();
+  const { login, registerWithPassword, isLoading } = useAuth();
+  const router = useRouter();
 
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
 
   const handleGoogleSignup = async () => {
     try {
@@ -22,6 +31,29 @@ export function SignupCard() {
       setError('Google signup failed. Please try again.');
     } finally {
       setIsGoogleLoading(false);
+    }
+  };
+
+  const handlePasswordSignup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (password !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+    try {
+      setIsSubmitting(true);
+      setError('');
+      await registerWithPassword(email, password, name);
+      router.push('/dashboard');
+    } catch (error: any) {
+      console.error('Signup failed:', error);
+      const message =
+        error?.response?.data?.errors?.join?.(', ') ||
+        error?.response?.data?.message ||
+        'Failed to create account.';
+      setError(message);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -50,6 +82,62 @@ export function SignupCard() {
           <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
         </div>
       )}
+
+      {/* Email/password signup */}
+      <form className="space-y-3" onSubmit={handlePasswordSignup}>
+        <div className="space-y-1.5">
+          <Label htmlFor="signup-name">Name</Label>
+          <Input
+            id="signup-name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="signup-email">Email</Label>
+          <Input
+            id="signup-email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="signup-password">Password</Label>
+          <Input
+            id="signup-password"
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="signup-confirm-password">Confirm Password</Label>
+          <Input
+            id="signup-confirm-password"
+            type="password"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            required
+          />
+        </div>
+        <Button
+          type="submit"
+          className="w-full"
+          disabled={isLoading || isSubmitting}
+        >
+          {isSubmitting ? 'Creating account...' : 'Create account'}
+        </Button>
+      </form>
+
+      <div className="flex items-center gap-3">
+        <div className="h-px flex-1 bg-border" />
+        <span className="text-xs text-muted-foreground">OR</span>
+        <div className="h-px flex-1 bg-border" />
+      </div>
 
       {/* Continue with Google */}
       <Button

@@ -17,9 +17,12 @@ export const API_ENDPOINTS = {
   AUTH: {
     GOOGLE: `${API_BASE_URL}/api/v1/auth/google`,
     CALLBACK: `${API_BASE_URL}/api/v1/auth/callback`,
+    REGISTER: `${API_BASE_URL}/api/v1/auth/register`,
+    LOGIN: `${API_BASE_URL}/api/v1/auth/login`,
     LOGOUT: `${API_BASE_URL}/api/v1/auth/logout`,
     REFRESH: `${API_BASE_URL}/api/v1/auth/refresh`,
     ME: `${API_BASE_URL}/api/v1/auth/profile`,
+    VERIFY_EMAIL: `${API_BASE_URL}/api/v1/auth/verify-email`,
   },
 
   // Budget management endpoints

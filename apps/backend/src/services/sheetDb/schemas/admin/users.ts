@@ -1,4 +1,4 @@
-import { defineTable, string, date } from 'longcelot-sheet-db';
+import { defineTable, string, date, boolean } from 'longcelot-sheet-db';
 
 // The single account registry for both auth methods (Google OAuth +
 // email/password), keyed by email. Identity is the email address, not the
@@ -23,5 +23,9 @@ export default defineTable({
     // can resolve straight back to an account without scanning every
     // user's sheet.
     chat_id: string(),
+    // Password signups only — Google-only accounts have no meaningful
+    // "verified" state, so this column is irrelevant (left false/unused)
+    // for them.
+    email_verified: boolean().default(false),
   },
 });

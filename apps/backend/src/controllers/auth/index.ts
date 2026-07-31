@@ -5,4 +5,5 @@ export * from './login';
 export * from './refresh';
 export * from './getProfile';
 export * from './logout';
+export * from './verifyEmail';
 export * from './types';

@@ -32,6 +32,12 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: () => Promise<void>;
+  loginWithPassword: (email: string, password: string) => Promise<void>;
+  registerWithPassword: (
+    email: string,
+    password: string,
+    name: string
+  ) => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<User | null>;
 }
@@ -87,6 +93,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await authService.redirectToGoogle();
   }, []);
 
+  const loginWithPassword = useCallback(
+    async (email: string, password: string) => {
+      const freshUser = await authService.loginWithPassword(email, password);
+      setUser(freshUser);
+    },
+    []
+  );
+
+  const registerWithPassword = useCallback(
+    async (email: string, password: string, name: string) => {
+      const freshUser = await authService.registerWithPassword(
+        email,
+        password,
+        name
+      );
+      setUser(freshUser);
+    },
+    []
+  );
+
   const logout = useCallback(async () => {
     await authService.logout();
     setUser(null);
@@ -111,6 +137,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isAuthenticated: isHydrated && !!user,
     isLoading: !isHydrated || isLoading,
     login,
+    loginWithPassword,
+    registerWithPassword,
     logout,
     refreshUser,
   };

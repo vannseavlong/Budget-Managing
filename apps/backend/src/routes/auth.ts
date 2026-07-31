@@ -8,6 +8,7 @@ import {
   refresh,
   getProfile,
   logout,
+  verifyEmail,
 } from '../controllers/auth';
 
 const router: Router = Router();
@@ -18,6 +19,7 @@ router.get('/callback', googleCallback);
 router.post('/register', register);
 router.post('/login', login);
 router.post('/refresh', refresh);
+router.post('/verify-email', verifyEmail);
 
 // Protected routes
 router.get('/profile', authenticateToken, getProfile);
