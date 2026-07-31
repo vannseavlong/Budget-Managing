@@ -59,15 +59,6 @@ export async function resolveUserByChatId(
   // as strings here sidesteps that instead of depending on the cell's
   // exact stored type.
   const users = await usersTable.findMany({});
-  logger.info('resolveUserByChatId debug:', {
-    lookingFor: chatId,
-    rowCount: users.length,
-    rows: users.map((row: any) => ({
-      email: row.email,
-      chat_id: row.chat_id,
-      chat_id_type: typeof row.chat_id,
-    })),
-  });
   const user = users.find(
     (row: any) => row.chat_id != null && String(row.chat_id) === chatId
   );
