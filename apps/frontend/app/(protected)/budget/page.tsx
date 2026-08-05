@@ -18,7 +18,7 @@ import {
 import { BudgetTable } from '@/components/common/BudgetTable';
 import { EditBudgetItemDialog } from '@/components/common/EditBudgetItemDialog';
 import { MonthlyIncomeCard } from '@/components/budget/MonthlyIncomeCard';
-import { MonthSelector } from '@/components/common/MonthSelector';
+import { MonthYearPicker } from '@/components/common/MonthYearPicker';
 import { SendToTelegramButton } from '@/components/budget/SendToTelegramButton';
 import { Plus, ChevronDown } from 'lucide-react';
 import BudgetsService from '@/lib/budgets-service';
@@ -33,10 +33,14 @@ interface BudgetItem {
 
 export default function BudgetPage() {
   const { user } = useAuth();
-  // Selected month in YYYY-MM format
-  const [selectedMonth, setSelectedMonth] = useState<string>(
-    `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`
-  );
+  // Selected month/year, shared shape with the dashboard's MonthYearPicker
+  const [selectedMonth, setSelectedMonth] = useState<{
+    year: number;
+    month: number;
+  }>(() => {
+    const now = new Date();
+    return { year: now.getFullYear(), month: now.getMonth() + 1 };
+  });
   const {
     budgets,
     selectedBudget,
@@ -95,7 +99,7 @@ export default function BudgetPage() {
     effectiveIncome > 0 ? (totalAllocated / effectiveIncome) * 100 : 0;
 
   const loadIncomeTotal = useCallback(async () => {
-    const [year, month] = selectedMonth.split('-').map(Number);
+    const { year, month } = selectedMonth;
     try {
       const sum = await BudgetsService.getIncomeSum(year, month);
       setIncomeTotal(sum);
@@ -116,7 +120,7 @@ export default function BudgetPage() {
     let budgetId = selectedBudget?.id;
 
     if (!budgetId) {
-      const [year, month] = selectedMonth.split('-').map(Number);
+      const { year, month } = selectedMonth;
       try {
         const created = await createBudget({ year, month, income: 0 });
         budgetId = created.id;
@@ -199,7 +203,7 @@ export default function BudgetPage() {
   // When selected month changes, load the budget for that month
   React.useEffect(() => {
     const loadBudgetForMonth = async () => {
-      const [year, month] = selectedMonth.split('-').map(Number);
+      const { year, month } = selectedMonth;
       const budgets = await BudgetsService.getBudgets({ year, month });
       if (budgets && budgets.length > 0) {
         selectBudget(budgets[0].id);
@@ -234,7 +238,7 @@ export default function BudgetPage() {
             }))}
             incomeTotal={incomeTotal}
           />
-          <MonthSelector value={selectedMonth} onChange={setSelectedMonth} />
+          <MonthYearPicker value={selectedMonth} onChange={setSelectedMonth} />
         </div>
       </div>
 
@@ -242,7 +246,7 @@ export default function BudgetPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Monthly Income */}
         <MonthlyIncomeCard
-          selectedMonth={selectedMonth}
+          selectedMonth={`${selectedMonth.year}-${String(selectedMonth.month).padStart(2, '0')}`}
           onIncomeChange={loadIncomeTotal}
         />
 
