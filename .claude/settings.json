@@ -84,7 +84,8 @@
       "Bash(find /Users/suntel/personal/Budget-Managing/node_modules/.pnpm/longcelot-sheet-db@0.1.39_@types+node@25.9.5_pg@8.22.0/node_modules/longcelot-sheet-db/dist -iname *table* -o -iname *query*)",
       "Bash(pnpm --filter ./apps/backend add nodemailer)",
       "Bash(pnpm --filter ./apps/backend add -D @types/nodemailer)",
-      "Bash(node check-auth-pages.mjs)"
+      "Bash(node check-auth-pages.mjs)",
+      "Bash(pnpm --filter ./apps/frontend why postcss)"
     ]
   }
 }

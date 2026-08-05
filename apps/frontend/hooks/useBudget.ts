@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import useSWR from 'swr';
 import BudgetsService, { Budget } from '@/lib/budgets-service';
 
@@ -45,12 +45,19 @@ export function useBudget() {
   );
   const [mutationError, setMutationError] = useState<string | null>(null);
 
-  // Select the latest budget once loaded, same default as before.
+  // Select the latest budget once, on first load only. This must not
+  // re-fire every time selectedBudgetId goes back to null (e.g. a caller
+  // explicitly clearing selection because the current month has no
+  // budget yet) — otherwise it would immediately re-select some other
+  // month's budget and its items would keep showing up as "leftover"
+  // records on months that don't actually have a budget.
+  const hasAutoSelected = useRef(false);
   useEffect(() => {
-    if (budgets.length > 0 && !selectedBudgetId) {
+    if (budgets.length > 0 && !hasAutoSelected.current) {
       setSelectedBudgetId(budgets[0].id);
+      hasAutoSelected.current = true;
     }
-  }, [budgets, selectedBudgetId]);
+  }, [budgets]);
 
   const selectedBudget =
     budgets.find((b) => b.id === selectedBudgetId) || null;
@@ -105,7 +112,7 @@ export function useBudget() {
     }
   };
 
-  const selectBudget = (id: string) => {
+  const selectBudget = (id: string | null) => {
     setSelectedBudgetId(id);
   };
 

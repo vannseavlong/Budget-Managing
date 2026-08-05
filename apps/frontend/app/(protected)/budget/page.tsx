@@ -200,13 +200,19 @@ export default function BudgetPage() {
     }
   };
 
-  // When selected month changes, load the budget for that month
+  // When selected month changes, load the budget for that month. If the
+  // newly selected month has no budget yet, clear the selection instead of
+  // leaving whatever budget (and its items) was previously selected —
+  // otherwise switching to an empty month shows the previous month's
+  // allocated items as if they belonged to the new one.
   React.useEffect(() => {
     const loadBudgetForMonth = async () => {
       const { year, month } = selectedMonth;
       const budgets = await BudgetsService.getBudgets({ year, month });
       if (budgets && budgets.length > 0) {
         selectBudget(budgets[0].id);
+      } else {
+        selectBudget(null);
       }
     };
     loadBudgetForMonth();
