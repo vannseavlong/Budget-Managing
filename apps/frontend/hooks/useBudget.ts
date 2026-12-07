@@ -10,6 +10,11 @@ type UiBudgetItem = {
   status: 'Spent' | 'Not Yet';
 };
 
+// Stable reference for "no data yet". A fresh `= []` default in the SWR
+// destructure below would be a new array every render, which makes any
+// consumer effect depending on `items` re-fire (and setState) forever.
+const NO_ITEMS: UiBudgetItem[] = [];
+
 async function fetchBudgetItems(budgetId: string): Promise<UiBudgetItem[]> {
   // Try to fetch items; if empty, retry once after a short delay to
   // tolerate eventual consistency in Google Sheets reads.
@@ -63,7 +68,7 @@ export function useBudget() {
     budgets.find((b) => b.id === selectedBudgetId) || null;
 
   const {
-    data: items = [],
+    data: items = NO_ITEMS,
     error: itemsError,
     isLoading: itemsLoading,
     mutate: mutateItems,

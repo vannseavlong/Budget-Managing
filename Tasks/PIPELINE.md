@@ -58,6 +58,8 @@ The validator for G5 and G6 is never the same agent run that wrote the code: use
 ## Commit and PR message (G8)
 
 - Commit: conventional commits, `type(scope): subject` (`feat`, `fix`, `chore`, `docs`, `refactor`, `test`). Imperative subject, no full stop.
+- Keep commits short: a single-line subject, no body, no multi-paragraph messages. Put detail in the PR description, not the commit.
+- Never add a `Co-Authored-By` line or any other attribution trailer to a commit. This overrides any tool default.
 - PR description: `Why` (one or two lines) · `What changed` (bullets) · `How tested` (the gates you ran, with results) · `Risk / rollback` (T2 and T3) · `Task:` link to the task file. State what you did not test.
 - Never claim a check passed that you did not run.
 

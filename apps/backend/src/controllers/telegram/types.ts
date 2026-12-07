@@ -11,7 +11,7 @@ export const sendTelegramMessageSchema = z.object({
       'custom',
     ]),
     message: z.string().min(1, 'Message is required'),
-    data: z.record(z.any()).optional(),
+    data: z.record(z.string(), z.any()).optional(),
   }),
 });
 

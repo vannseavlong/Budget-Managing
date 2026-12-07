@@ -23,3 +23,5 @@ Skills live in `.claude/skills/<name>/SKILL.md`. If your tool does not load skil
 ## Delivering a task (pipeline)
 
 Every task has a tier from T0 to T3, and the tier decides the gates it passes (see `Tasks/PIPELINE.md`). Do not run gates the tier does not ask for, and do not skip gates it does. Skipping or adding a gate needs one line of reason in the task file. The user can override a tier; the agent does not ask for one.
+
+**Commits:** conventional commits, one short subject line only (no body), and never a `Co-Authored-By` or other attribution trailer. Details in `Tasks/PIPELINE.md` (G8).

@@ -52,7 +52,7 @@ export async function updateGoal(req: Request, res: Response): Promise<void> {
       res.status(400).json({
         success: false,
         message: 'Validation error',
-        errors: error.errors,
+        errors: error.issues,
       });
       return;
     }
