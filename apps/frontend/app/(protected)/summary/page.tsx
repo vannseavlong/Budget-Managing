@@ -130,7 +130,9 @@ export default function SummaryPage() {
         <div className="flex shrink-0 items-center gap-2">
           <MonthYearPicker
             value={selected}
-            onChange={({ year, month }) => {
+            onChange={(next) => {
+              if (!next) return;
+              const { year, month } = next;
               setSelected({ year, month, label: monthLabel(year, month) });
               setCurrentPage(1);
             }}

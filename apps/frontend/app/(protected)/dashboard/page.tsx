@@ -89,9 +89,14 @@ export default function DashboardPage() {
           {/* Month/Year Picker */}
           <MonthYearPicker
             value={selected}
-            onChange={({ year, month }) =>
-              setSelected({ year, month, label: monthLabel(year, month) })
-            }
+            onChange={(next) => {
+              if (!next) return;
+              setSelected({
+                year: next.year,
+                month: next.month,
+                label: monthLabel(next.year, next.month),
+              });
+            }}
           />
         </div>
       </div>

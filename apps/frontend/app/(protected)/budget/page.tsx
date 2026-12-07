@@ -246,7 +246,7 @@ export default function BudgetPage() {
           />
           <MonthYearPicker
             value={selectedMonth}
-            onChange={setSelectedMonth}
+            onChange={(next) => next && setSelectedMonth(next)}
             className="w-full sm:w-auto"
           />
         </div>
