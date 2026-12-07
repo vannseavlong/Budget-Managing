@@ -1,6 +1,6 @@
 # Plan: spending planner calendar + plan-vs-actual chart
 
-- **Date:** 2026-12-08 · **Status:** approved by user, wave 1
+- **Date:** 2026-12-08 · **Status:** approved by user, wave 1 · decisions final
 - **Design:** user's reference screenshot (calendar with Day/Week/Month toggle), attached in the 2026-12-08 planning chat. Layout reference only; use the app's own shadcn styling and brand.
 - **Tasks:** `Backend-spending-plans` → `Frontend-planner-month` → `Frontend-planner-week-day`; `Frontend-dashboard-plan-chart` (after `Frontend-shared-period` + `Frontend-planner-month`)
 
@@ -34,7 +34,7 @@ Dashboard gets a line chart comparing actual spend with the plan across the mont
 - Plans are total spend, not per category, in v1.
 - `lib/api-config.ts` and `components/layout/Sidebar.tsx` are edited here. `api-config.ts` is also appended to by `Frontend-budget-copy`, an accepted tiny overlap (rebase).
 
-## Open questions (with recommendation)
+## Open questions: resolved 2026-12-08 (user approved every recommendation below)
 1. Should planner plans eventually replace goals? **Recommend:** keep both for now. Once the planner is in use, decide whether goals become "plans with alerts".
 2. Should the chart be cumulative or per day? **Recommend:** cumulative. It shows whether you're ahead or behind at a glance, and per-day bars are noisy.
 3. Per-category plans? **Recommend:** later (backlog), if v1 gets used.

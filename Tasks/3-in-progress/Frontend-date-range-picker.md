@@ -2,13 +2,13 @@
 
 - **Repo:** apps/frontend
 - **Owner:** SNLRLONG
-- **Claimed by:** none
-- **Started / updated:** — / 2026-12-08
+- **Claimed by:** Claude Code (main session), 2026-12-08
+- **Started / updated:** 2026-12-08 / 2026-12-08
 - **Tier:** T2 · new shared component
 - **Worktree:** `.worktrees/date-range-picker/` · **Branch:** `feat/date-range-picker`
 - **Docs:** `Tasks/_plans/Cross-period-filter.md` (design notes from the user's reference screenshot)
 - **Depends on:** none
-- **Touches:** new `components/common/DateRangePicker.tsx`, new `lib/date-range.ts` (preset math), `components/ui/calendar.tsx` (only if a style hook is missing), `lib/transaction-stats.ts` (`startOfPeriod('weekly')` → Monday, only if open question 1 is approved), new tests under `__tests__/`
+- **Touches:** new `components/common/DateRangePicker.tsx`, new `lib/date-range.ts` (preset math), `components/ui/calendar.tsx` (only if a style hook is missing), `lib/transaction-stats.ts` (`startOfPeriod('weekly')` → Monday; approved 2026-12-08), new tests under `__tests__/`
 
 ## Goal
 A reusable range picker matching the reference: preset list, two months, range highlight, summary footer, Reset / Cancel / Apply.

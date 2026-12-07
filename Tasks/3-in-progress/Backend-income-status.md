@@ -2,8 +2,8 @@
 
 - **Repo:** apps/backend
 - **Owner:** SNLRLONG
-- **Claimed by:** none
-- **Started / updated:** — / 2026-12-08
+- **Claimed by:** Claude Code (main session), 2026-12-08
+- **Started / updated:** 2026-12-08 / 2026-12-08
 - **Tier:** T3 · user-sheet schema change (`budget_incomes.status/expected_date`), changes a response shape (`/incomes/sum`)
 - **Worktree:** `.worktrees/income-status/` · **Branch:** `feat/income-status`
 - **Docs:** `Tasks/_plans/Cross-budget-income.md`

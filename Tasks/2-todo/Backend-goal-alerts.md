@@ -21,7 +21,7 @@ When a new transaction pushes a goal with `notify_telegram` past 80% or 100% of 
 ## Done when (acceptance checks)
 - [ ] Runs after the create response / bot reply is sent; failure never fails the create
 - [ ] Fires only if goal `notify_telegram` AND `settings.telegram_notifications` AND a connected chat exist
-- [ ] Period start matches the goals page exactly (port of `startOfPeriod`; week start per the open question in `Cross-period-filter.md`, Monday if approved)
+- [ ] Period start matches the goals page exactly (port of `startOfPeriod`; weeks start Monday, approved 2026-12-08)
 - [ ] Sends at most one 80% and one 100% alert per goal per period (`last_notified_at` + `last_alert_level`), resets next period; jumping straight past 100% sends only the 100% alert
 - [ ] Tests: below 80, crossing 80, crossing 100, repeat in same period, new period, disabled toggles
 - [ ] Root `CHANGELOG.md` entry added

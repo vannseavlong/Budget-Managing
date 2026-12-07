@@ -1,6 +1,6 @@
 # Plan: income status + copy last month's budget
 
-- **Date:** 2026-12-08 · **Status:** approved by user, wave 1
+- **Date:** 2026-12-08 · **Status:** approved by user, wave 1 · decisions final
 - **Tasks:** `Backend-income-status` → `Backend-budget-copy`; `Frontend-income-status` → `Frontend-budget-copy`
 
 ## Goal
@@ -30,7 +30,7 @@
 - **Bulk writes:** copying N items = N inserts. Check whether lsdb has a batch insert. If not, insert one at a time and cap at 100 items (more than any real budget).
 - `api-config.ts` is also edited by `Frontend-planner-month`. Both only append entries to the endpoint map, so whichever merges second rebases (an accepted tiny overlap).
 
-## Open questions (with recommendation)
+## Open questions: resolved 2026-12-08 (user approved every recommendation below)
 1. More statuses (e.g. "Partially received")? **Recommend:** not now. Pending/Received/Cancelled plus the derived Overdue cover the need.
 2. Should copy include incomes by default? **Recommend:** yes, checked, and copied as Pending. Salary repeats monthly and gets confirmed when it arrives.
 

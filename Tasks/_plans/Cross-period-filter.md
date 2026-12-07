@@ -1,6 +1,6 @@
 # Plan: date range picker + shared period (Tracker defaults to this month)
 
-- **Date:** 2026-12-08 · **Status:** approved by user, wave 1 (frontend only)
+- **Date:** 2026-12-08 · **Status:** approved by user, wave 1 · decisions final (frontend only)
 - **Design:** user's reference screenshot (date range picker), attached in the 2026-12-08 planning chat
 - **Tasks:** `Frontend-date-range-picker` → `Frontend-shared-period`
 
@@ -32,7 +32,7 @@ Tracker filters with a proper date range picker.
 - **Week start mismatch:** the reference is Monday-first, but `lib/transaction-stats.ts startOfPeriod('weekly')` (goals) uses Sunday. See open question 1.
 - Dates use local days. Transactions store ISO strings, and the existing month filter already compares local dates, so keep that.
 
-## Open questions (with recommendation)
+## Open questions: resolved 2026-12-08 (user approved every recommendation below)
 1. Should weeks start on Monday everywhere (picker, goals, planner, Telegram alerts)? **Recommend:** yes, one rule everywhere. `Frontend-date-range-picker` changes `startOfPeriod('weekly')` to Monday with a test, and `Backend-goal-alerts` uses Monday. If the user says no, the picker still shows Monday-first and goals stay Sunday.
 2. Should the Dashboard also get the range picker? **Recommend:** no. Its numbers are monthly (income, budget), so a month picker is the honest control.
 

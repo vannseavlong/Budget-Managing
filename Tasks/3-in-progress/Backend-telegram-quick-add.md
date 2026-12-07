@@ -2,8 +2,8 @@
 
 - **Repo:** apps/backend
 - **Owner:** SNLRLONG
-- **Claimed by:** none
-- **Started / updated:** — / 2026-12-08
+- **Claimed by:** Claude Code (main session), 2026-12-08
+- **Started / updated:** 2026-12-08 / 2026-12-08
 - **Tier:** T3 · webhook authenticity (security setting), user-sheet schema change (`transactions.source/source_id`), new public write path
 - **Worktree:** `.worktrees/telegram-quick-add/` · **Branch:** `feat/telegram-quick-add`
 - **Docs:** `Tasks/_plans/Cross-telegram-companion.md`, `docs/TELEGRAM_INTEGRATION_SETUP.md`

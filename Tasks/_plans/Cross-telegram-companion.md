@@ -1,6 +1,6 @@
 # Plan: Telegram as a daily companion (quick-add + goal alerts)
 
-- **Date:** 2026-12-08 · **Status:** approved by user, wave 1
+- **Date:** 2026-12-08 · **Status:** approved by user, wave 1 · decisions final
 - **Tasks:** `Tasks/2-todo/Backend-telegram-quick-add.md` → `Tasks/2-todo/Backend-goal-alerts.md`
 
 ## Goal
@@ -38,7 +38,7 @@ What can fail: chat not linked (reply with the connect hint, like `/summary` doe
 - **Alert trigger:** decided to run on transaction create, not on a schedule (the backend has no job runner). Deleting or editing a transaction never sends an alert.
 - **Quota:** the alert check reads `goals` + `transactions` once per create. The 60 s read cache in `adapter.ts` keeps this cheap. Run it after the HTTP response or bot reply is sent.
 
-## Open questions (with recommendation)
+## Open questions: resolved 2026-12-08 (user approved every recommendation below)
 1. Should quick-add with no `#tag` and no history ask first instead of guessing? **Recommend:** save immediately and offer [Change category]. Saving fast is the point of quick-add.
 2. Should alerts also fire at 50%? **Recommend:** no, 80/100 only. It can be added later as a per-goal setting.
 

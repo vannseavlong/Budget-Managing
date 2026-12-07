@@ -11,7 +11,7 @@
 3. **Catch-up generation (decided; there's no job runner):** on app open, the protected layout calls `POST /api/v1/recurring/run` once per session. The backend creates every due occurrence up to today with `source = recurring` and `source_id = <ruleId>:<YYYY-MM-DD>`, skipping any `source_id` that already exists (idempotent, safe to call twice), and advances `last_generated_date`. **new**
 4. Monthly rules on the 29th–31st fall back to the month's last day.
 
-**Open question:** generate on a schedule (Render cron) so it runs even when the user doesn't open the app? **Recommend:** catch-up only for v1. Nobody needs the row before they look.
+**Resolved 2026-12-08 (recommendation approved):** generate on a schedule (Render cron) so it runs even when the user doesn't open the app? **Recommend:** catch-up only for v1. Nobody needs the row before they look.
 
 ## 2. Bank CSV import
 **Goal:** import a bank statement instead of typing it.
@@ -22,7 +22,7 @@
 3. Result: "Imported 42, skipped 3 duplicates". Income rows (credits) are skipped in v1 with a note.
 
 **Decisions:** parse in the browser (nothing uploaded raw to the server); new dependency `papaparse`, so T2. Bulk insert speed depends on lsdb batch support (verify; else chunk by 50).
-**Open question:** save column mappings per bank? **Recommend:** yes, in `localStorage`, keyed by the header row. It's cheap and needs no schema.
+**Resolved 2026-12-08 (recommendation approved):** save column mappings per bank? **Recommend:** yes, in `localStorage`, keyed by the header row. It's cheap and needs no schema.
 
 ## 3. Summary trends
 **Goal:** month-over-month insight on the Summary page.

@@ -35,7 +35,7 @@ what you pay down.
 - "Count as spending" needs a category. Decision: auto-create a `Savings` / `Debt payments` category on first use if missing.
 - Savings and debt backend tasks both edit `services/sheetDb/adapter.ts` and `src/index.ts`, so they're sequenced.
 
-## Open questions (with recommendation)
+## Open questions: resolved 2026-12-08 (user approved every recommendation below)
 1. Track money **owed to you** (lending to friends) too? **Recommend:** yes, but later. Add a `direction` column then; v1 is debts you owe.
 2. Accrue interest automatically? **Recommend:** no in v1. The user edits the balance when the statement arrives, so the app stays accurate without bank data.
 3. Default for "Count as spending": **Recommend:** off for savings, on for debt payments.

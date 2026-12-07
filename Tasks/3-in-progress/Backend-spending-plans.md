@@ -2,8 +2,8 @@
 
 - **Repo:** apps/backend
 - **Owner:** SNLRLONG
-- **Claimed by:** none
-- **Started / updated:** — / 2026-12-08
+- **Claimed by:** Claude Code (main session), 2026-12-08
+- **Started / updated:** 2026-12-08 / 2026-12-08
 - **Tier:** T3 · new user-sheet table `spending_plans` (database), new endpoints
 - **Worktree:** `.worktrees/spending-plans/` · **Branch:** `feat/spending-plans`
 - **Docs:** `Tasks/_plans/Cross-spending-planner.md`
