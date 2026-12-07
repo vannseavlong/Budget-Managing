@@ -233,7 +233,7 @@ tables live in the one central admin spreadsheet.
 | `transactions` | user | `name`, `amount`, `category_id` (`ref('categories._id')`), `category_name`, `date`, `time?`, `notes?`, `receipt_url?` | No more `user_id` column — redundant, `actorSheetId` already scopes the whole table. |
 | `budgets` | user | `year`, `month`, `income` | |
 | `budget_items` | user | `budget_id` (`ref('budgets._id')`), `category_id`, `category_name`, `amount`, `spent` | `category_id` intentionally left without `ref()`, same documented reason as `backend-v1` (skip an extra API call; frontend already sends a valid id). |
-| `budget_incomes` | user | `year`, `month`, `amount`, `source?` | |
+| `budget_incomes` | user | `year`, `month`, `amount`, `source?`, `status` (`enum: pending/received/cancelled`, default received), `expected_date?` | `status`/`expected_date` added 2026-12 (`Backend-income-status`). Rows without a status read as `received`. `GET /incomes/sum` returns `{ total, received, pending }` with `total` = received. |
 | `goals` | user | `name`, `limit_amount`, `period` (`enum: daily/weekly/monthly/yearly`), `notify_telegram` (bool, default false), `last_notified_at?` | |
 | `telegram_connections` | user | `chat_id`, `telegram_username`, `status` (`enum: connected/pending/disconnected`), `connected_at` | **New table** — replaces `backend-v1`'s in-memory `TelegramConnectionStore` (its own comment already flagged it as dev-only and meant to be replaced with real storage). |
 | `telegram_messages` | user | `chat_id`, `payload` (json), `status` (`enum: pending/sent/failed`), `error?`, `telegram_message_id?`, `sent_at?` | |
