@@ -37,11 +37,53 @@ describe('DateRangePicker', () => {
     expect(onChange).toHaveBeenCalledWith(presetRange('last-7'));
   });
 
-  it('Cancel discards the draft', () => {
+  it('Cancel discards the draft, and reopening shows the applied range', () => {
     const { onChange } = setup();
     fireEvent.click(screen.getByRole('button', { name: 'Last 90 days' }));
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onChange).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: /2026/ }));
+    expect(screen.getByRole('button', { name: 'This month' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    expect(
+      screen.getByText('Dec 1 – Dec 31, 2026 · 31 days')
+    ).toBeInTheDocument();
+  });
+
+  it('Escape closes without applying', () => {
+    const { onChange } = setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Last 7 days' }));
+    fireEvent.keyDown(document.activeElement ?? document.body, {
+      key: 'Escape',
+    });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'Apply' })).toBeNull();
+  });
+
+  it('starts weeks on Monday', () => {
+    setup();
+    // December 2026's first row starts on Monday 30 November.
+    const firstWeek = within(screen.getAllByRole('grid')[0]).getAllByRole(
+      'row'
+    )[0];
+    expect(firstWeek).toHaveAccessibleName('30 1 2 3 4 5 6');
+  });
+
+  it('leaves days of the neighbouring month unselected', () => {
+    // Nov 28 – Dec 3 shown on December: Nov 30 is in range but greyed.
+    setup({
+      preset: 'custom',
+      from: new Date(2026, 10, 28),
+      to: new Date(2026, 11, 3),
+    });
+    const grid = screen.getAllByRole('grid')[0];
+    const nov30 = within(grid).getByRole('button', { name: /November 30th/ });
+    expect(nov30).toHaveAttribute('data-range-middle', 'false');
+    const dec2 = within(grid).getByRole('button', { name: /December 2nd/ });
+    expect(dec2).toHaveAttribute('data-range-middle', 'true');
   });
 
   it('Reset goes back to this month', () => {

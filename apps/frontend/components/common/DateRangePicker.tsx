@@ -45,11 +45,28 @@ const toDraft = (v: DateRangeValue): Draft => ({ ...v });
  * Module-level (not inline) so day buttons keep their identity across
  * renders and keyboard focus is not lost.
  */
-function RangeDayButton(props: ComponentProps<typeof CalendarDayButton>) {
+function RangeDayButton({
+  modifiers,
+  ...props
+}: ComponentProps<typeof CalendarDayButton>) {
+  // Days from the neighbouring month stay plain and greyed, even when they
+  // fall inside the range (as in the design).
+  const shown = modifiers.outside
+    ? {
+        ...modifiers,
+        selected: false,
+        range_start: false,
+        range_middle: false,
+        range_end: false,
+      }
+    : modifiers;
   return (
     <CalendarDayButton
       {...props}
-      className="data-[range-middle=true]:text-primary rounded-full data-[range-end=true]:rounded-full data-[range-middle=true]:bg-transparent data-[range-start=true]:rounded-full data-[selected-single=true]:rounded-full"
+      modifiers={shown}
+      // `!`: the shared calendar rounds the first/last column's selected
+      // day with a more specific rule; start/end must stay full circles.
+      className="data-[range-middle=true]:text-primary rounded-full! data-[range-middle=true]:bg-transparent"
     />
   );
 }
@@ -64,7 +81,7 @@ export function DateRangePicker({
   value,
   onChange,
   presets,
-  resetTo = 'this-month',
+  resetTo,
   align = 'end',
   className,
 }: DateRangePickerProps) {
@@ -82,6 +99,11 @@ export function DateRangePicker({
   const presetList = presets
     ? PRESETS.filter((p) => presets.includes(p.id))
     : PRESETS;
+  const resetPreset: PresetId =
+    resetTo ??
+    (presetList.some((p) => p.id === 'this-month')
+      ? 'this-month'
+      : (presetList[0]?.id ?? 'this-month'));
 
   function resetDraft(next: Draft) {
     setDraft(next);
@@ -148,13 +170,14 @@ export function DateRangePicker({
       </PopoverTrigger>
       <PopoverContent
         align={align}
-        className="w-[calc(100vw-1rem)] max-w-[calc(100vw-1rem)] p-0 md:w-auto md:max-w-none"
+        className="flex max-h-(--radix-popover-content-available-height) w-[calc(100vw-1rem)] max-w-[calc(100vw-1rem)] flex-col p-0 md:w-auto md:max-w-none"
       >
-        <div className="flex flex-col md:flex-row">
+        {/* Presets + calendar scroll; the footer below always stays visible. */}
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto md:flex-row">
           <div
             role="group"
             aria-label="Date range presets"
-            className="flex flex-wrap gap-1.5 border-b p-3 md:w-44 md:flex-col md:flex-nowrap md:gap-1 md:border-r md:border-b-0"
+            className="flex shrink-0 gap-1.5 overflow-x-auto border-b p-3 md:w-44 md:flex-col md:gap-1 md:overflow-visible md:border-r md:border-b-0"
           >
             {presetList.map((p) => {
               const active = draft.preset === p.id;
@@ -167,7 +190,7 @@ export function DateRangePicker({
                   aria-pressed={active}
                   onClick={() => choosePreset(p.id)}
                   className={cn(
-                    'justify-start rounded-full border px-3 md:rounded-md md:border-0',
+                    'shrink-0 justify-start rounded-full border px-3 md:rounded-md md:border-0',
                     active &&
                       'bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary font-semibold'
                   )}
@@ -195,13 +218,14 @@ export function DateRangePicker({
               range_start: 'bg-primary/10 rounded-l-full',
               range_middle: 'bg-primary/10',
               range_end: 'bg-primary/10 rounded-r-full',
+              outside: 'text-muted-foreground bg-transparent!',
               today: 'font-semibold',
             }}
             components={{ DayButton: RangeDayButton }}
           />
         </div>
 
-        <div className="flex flex-col gap-3 border-t p-3 md:flex-row md:items-center md:justify-between">
+        <div className="flex shrink-0 flex-col gap-3 border-t p-3 md:flex-row md:items-center md:justify-between">
           <p className="text-sm font-medium" aria-live="polite">
             {formatSummary(draft.from, draft.to)}
           </p>
@@ -210,7 +234,7 @@ export function DateRangePicker({
               type="button"
               variant="ghost"
               size="sm"
-              onClick={() => resetDraft(toDraft(presetRange(resetTo)))}
+              onClick={() => resetDraft(toDraft(presetRange(resetPreset)))}
             >
               Reset
             </Button>
