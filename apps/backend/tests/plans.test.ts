@@ -8,7 +8,11 @@ import {
 
 const rows: Record<string, any>[] = [];
 const table = {
-  findMany: jest.fn(async () => rows),
+  findMany: jest.fn(async (opts?: { where?: Record<string, unknown> }) =>
+    rows.filter((r) =>
+      Object.entries(opts?.where ?? {}).every(([k, v]) => r[k] === v)
+    )
+  ),
   findOne: jest.fn(async ({ where }: { where: Record<string, unknown> }) =>
     rows.find((r) => Object.entries(where).every(([k, v]) => r[k] === v))
   ),
@@ -77,6 +81,12 @@ describe('planDates', () => {
     );
     expect(formatDay(normalizeStartDate('day', day('2026-12-08')))).toBe(
       '2026-12-08'
+    );
+  });
+
+  it('normalises a week across the year boundary', () => {
+    expect(formatDay(normalizeStartDate('week', day('2027-01-01')))).toBe(
+      '2026-12-28'
     );
   });
 
@@ -156,6 +166,63 @@ describe('POST /plans (upsert)', () => {
       expect(res.status).toHaveBeenCalledWith(400);
     }
     expect(table.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('duplicate rows from a save race', () => {
+  it('upsert updates one row and removes the extras', async () => {
+    rows.push(
+      { _id: 'x1', period: 'day', start_date: '2026-12-01', amount: 1 },
+      { _id: 'x2', period: 'day', start_date: '2026-12-01', amount: 2 }
+    );
+    const res = mockRes();
+    await upsertPlan(
+      req({ body: { period: 'day', start_date: '2026-12-01', amount: 9 } }),
+      res
+    );
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(rows).toEqual([expect.objectContaining({ _id: 'x1', amount: 9 })]);
+  });
+
+  it('GET shows only the newest of duplicates', async () => {
+    rows.push(
+      {
+        _id: 'old',
+        period: 'day',
+        start_date: '2026-12-01',
+        amount: 1,
+        _updated_at: '2026-12-01T10:00:00Z',
+      },
+      {
+        _id: 'new',
+        period: 'day',
+        start_date: '2026-12-01',
+        amount: 2,
+        _updated_at: '2026-12-01T11:00:00Z',
+      }
+    );
+    const res = mockRes();
+    await getPlans(
+      req({ query: { from: '2026-12-01', to: '2026-12-31' } }),
+      res
+    );
+    expect(res.json.mock.calls[0][0].data.map((p: any) => p.id)).toEqual([
+      'new',
+    ]);
+  });
+
+  it('returns 404 if the row vanished between update and re-read', async () => {
+    rows.push({ _id: 'v', period: 'day', start_date: '2026-12-02', amount: 1 });
+    table.update.mockImplementationOnce(async () => {
+      rows.length = 0;
+      return 1;
+    });
+    const res = mockRes();
+    await upsertPlan(
+      req({ body: { period: 'day', start_date: '2026-12-02', amount: 3 } }),
+      res
+    );
+    expect(res.status).toHaveBeenCalledWith(404);
   });
 });
 

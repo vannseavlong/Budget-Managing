@@ -53,16 +53,32 @@ export async function getPlans(req: Request, res: Response): Promise<void> {
     );
     const records = await plansTable.findMany({});
 
-    const plans = records
-      .filter((r: any) => {
-        const start = parseDay(String(r.start_date));
-        return (
-          start !== null &&
-          overlapsRange(r.period as PlanPeriod, start, from, to)
-        );
-      })
-      .map((r: any) => toPlanResponse(r))
-      .sort((a, b) => a.start_date.localeCompare(b.start_date));
+    // Keep one plan per (period, start_date), the most recently updated,
+    // in case a save race left a duplicate (see upsertPlan.ts).
+    const latest = new Map<string, any>();
+    for (const r of records as any[]) {
+      const start = parseDay(String(r.start_date));
+      if (!start || !overlapsRange(r.period as PlanPeriod, start, from, to)) {
+        continue;
+      }
+      const key = `${r.period}|${r.start_date}`;
+      const seen = latest.get(key);
+      if (
+        !seen ||
+        String(r._updated_at ?? '') > String(seen._updated_at ?? '')
+      ) {
+        latest.set(key, r);
+      }
+    }
+
+    const order: Record<PlanPeriod, number> = { month: 0, week: 1, day: 2 };
+    const plans = [...latest.values()]
+      .map((r) => toPlanResponse(r))
+      .sort(
+        (a, b) =>
+          a.start_date.localeCompare(b.start_date) ||
+          order[a.period] - order[b.period]
+      );
 
     res.status(200).json({ success: true, data: plans });
   } catch (error) {

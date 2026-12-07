@@ -35,15 +35,25 @@ export async function upsertPlan(req: Request, res: Response): Promise<void> {
       note: validated.note ?? '',
     };
 
-    const existing = await plansTable.findOne({
+    // lsdb has no compound unique constraint, so two racing saves (double
+    // click, client retry) can both append. Heal it here: update the first
+    // row for this period and delete any extras.
+    const matches = await plansTable.findMany({
       where: { period: validated.period, start_date: start },
     });
 
-    if (existing) {
-      await plansTable.update({ where: { _id: existing._id }, data });
-      const updated = await plansTable.findOne({
-        where: { _id: existing._id },
-      });
+    if (matches.length > 0) {
+      const [keep, ...extras] = matches;
+      await plansTable.update({ where: { _id: keep._id }, data });
+      for (const extra of extras) {
+        await plansTable.delete({ where: { _id: extra._id } });
+      }
+      const updated = await plansTable.findOne({ where: { _id: keep._id } });
+      if (!updated) {
+        // Deleted by another request between the update and this read.
+        res.status(404).json({ success: false, message: 'Plan not found' });
+        return;
+      }
       res.status(200).json({
         success: true,
         data: toPlanResponse(updated as any),
