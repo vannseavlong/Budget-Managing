@@ -9,6 +9,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { usePendingAction } from '@/hooks/usePendingAction';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
@@ -29,7 +30,7 @@ interface EditCategoryDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   category: Category | null;
-  onSave: (id: string, name: string, emoji: string) => void;
+  onSave: (id: string, name: string, emoji: string) => Promise<void>;
   isLoading?: boolean;
 }
 
@@ -67,27 +68,38 @@ export function EditCategoryDialog({
   onSave,
   isLoading = false,
 }: EditCategoryDialogProps) {
-  // Initialize state with current category values
-  const [categoryName, setCategoryName] = useState<string>(
-    category?.name || ''
-  );
-  const [selectedEmoji, setSelectedEmoji] = useState<string>(
-    category?.emoji || emojiOptions[0]
-  );
+  const [categoryName, setCategoryName] = useState('');
+  const [selectedEmoji, setSelectedEmoji] = useState(emojiOptions[0]);
 
-  const handleSave = () => {
-    if (category && categoryName.trim()) {
-      onSave(category.id, categoryName.trim(), selectedEmoji);
-      onOpenChange(false);
+  // Load the category's values into the form each time the dialog opens
+  // for a (new) category, without overwriting what the user types.
+  const [syncedFor, setSyncedFor] = useState<string | null>(null);
+  const syncKey = open && category ? category.id : null;
+  if (syncKey !== syncedFor) {
+    setSyncedFor(syncKey);
+    if (category && syncKey) {
+      setCategoryName(category.name);
+      setSelectedEmoji(category.emoji || emojiOptions[0]);
     }
-  };
+  }
 
-  const handleCancel = () => {
-    onOpenChange(false);
+  const [handleSave, saving] = usePendingAction(async () => {
+    if (!category || !categoryName.trim()) return;
+    try {
+      await onSave(category.id, categoryName.trim(), selectedEmoji);
+      onOpenChange(false);
+    } catch {
+      // The page reports the error; keep the dialog open to retry
+    }
+  });
+  const busy = saving || isLoading;
+
+  const handleOpenChange = (next: boolean) => {
+    if (!busy) onOpenChange(next);
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent key={category?.id} className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="text-xl font-semibold">
@@ -140,8 +152,8 @@ export function EditCategoryDialog({
           <Button
             type="button"
             variant="outline"
-            onClick={handleCancel}
-            disabled={isLoading}
+            onClick={() => handleOpenChange(false)}
+            disabled={busy}
             className="flex-1"
           >
             Cancel
@@ -149,10 +161,11 @@ export function EditCategoryDialog({
           <Button
             type="button"
             onClick={handleSave}
-            disabled={!categoryName.trim() || isLoading}
+            loading={busy}
+            disabled={!categoryName.trim()}
             className="flex-1"
           >
-            {isLoading ? 'Updating...' : 'Update Category'}
+            {busy ? 'Updating…' : 'Update Category'}
           </Button>
         </DialogFooter>
       </DialogContent>

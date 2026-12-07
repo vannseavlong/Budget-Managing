@@ -19,6 +19,8 @@ export interface UseCategoriesReturn {
   categories: Category[];
   loading: boolean;
   error: string | null;
+  /** Set only when the first load failed (there is no data to show) */
+  loadError: string | null;
   isCreating: boolean;
   isUpdating: boolean;
   isDeleting: boolean;
@@ -39,14 +41,17 @@ export interface UseCategoriesReturn {
   isCategoryNameUnique: (name: string, excludeId?: string) => boolean;
 }
 
+// Stable "no data yet" value, so effects depending on it don't re-fire.
+const NO_CATEGORIES: Category[] = [];
+
 /**
  * Main categories hook
  */
 export function useCategories(autoFetch: boolean = true): UseCategoriesReturn {
   const {
-    data: categories = [],
+    data,
     error: fetchError,
-    isLoading,
+    isLoading: swrLoading,
     mutate,
   } = useSWR<Category[]>(
     'categories',
@@ -57,6 +62,12 @@ export function useCategories(autoFetch: boolean = true): UseCategoriesReturn {
     // refetching on every remount.
     autoFetch ? undefined : { revalidateOnMount: false }
   );
+  const categories = data ?? NO_CATEGORIES;
+  // "Loading" means "no data to show yet", not "a request is running": a
+  // background revalidation must not swap real data back to a skeleton.
+  const isLoading = autoFetch
+    ? data === undefined && !fetchError
+    : swrLoading;
 
   // Mirrors the old reducer's `error` field: cleared whenever a fetch
   // starts, set from whichever action (auto-fetch or a mutation) most
@@ -196,6 +207,12 @@ export function useCategories(autoFetch: boolean = true): UseCategoriesReturn {
     categories,
     loading: isLoading,
     error,
+    loadError:
+      data === undefined && fetchError
+        ? fetchError instanceof Error
+          ? fetchError.message
+          : 'Failed to fetch categories'
+        : null,
     isCreating,
     isUpdating,
     isDeleting,

@@ -1,9 +1,10 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,82 +12,52 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { MoreVertical, Pencil, Trash2, Plus, Check, X } from 'lucide-react';
-import BudgetsService, { BudgetIncome } from '@/lib/budgets-service';
-import { useToast } from '@/hooks/useToast';
+import type { BudgetIncome } from '@/lib/budgets-service';
+import { useMonthIncomes } from '@/hooks/useIncomes';
+import { usePendingAction, usePendingIds } from '@/hooks/usePendingAction';
+import { errorMessage, useToast } from '@/hooks/useToast';
 
 interface MonthlyIncomeCardProps {
-  selectedMonth: string; // YYYY-MM format
-  onIncomeChange?: () => void;
+  year: number;
+  month: number;
 }
 
-export function MonthlyIncomeCard({
-  selectedMonth,
-  onIncomeChange,
-}: MonthlyIncomeCardProps) {
-  const [incomes, setIncomes] = useState<BudgetIncome[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+export function MonthlyIncomeCard({ year, month }: MonthlyIncomeCardProps) {
+  const { incomes, total, loading, createIncome, updateIncome, deleteIncome } =
+    useMonthIncomes(year, month);
   const [source, setSource] = useState('');
   const [amount, setAmount] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editSource, setEditSource] = useState('');
   const [editAmount, setEditAmount] = useState('');
   const { toast } = useToast();
+  const rowActions = usePendingIds();
 
-  const [year, month] = selectedMonth.split('-').map(Number);
-
-  const loadIncomes = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const data = await BudgetsService.getIncomes({ year, month });
-      setIncomes(data);
-    } catch (error: any) {
-      console.error('Failed to load incomes:', error);
-      setIncomes([]);
-    } finally {
-      setIsLoading(false);
+  const parseAmount = (value: string) => {
+    const parsed = parseFloat(value);
+    if (isNaN(parsed) || parsed < 0) {
+      toast({ title: 'Enter a valid income amount', variant: 'destructive' });
+      return null;
     }
-  }, [year, month]);
-
-  useEffect(() => {
-    loadIncomes();
-  }, [loadIncomes]);
-
-  const total = incomes.reduce((sum, i) => sum + (Number(i.amount) || 0), 0);
-
-  const resetAddForm = () => {
-    setSource('');
-    setAmount('');
+    return parsed;
   };
 
-  const handleAdd = async () => {
-    const parsedAmount = parseFloat(amount);
-    if (isNaN(parsedAmount) || parsedAmount < 0) {
-      toast({
-        title: 'Enter a valid income amount',
-        variant: 'destructive',
-      });
-      return;
-    }
-
+  const [handleAdd, adding] = usePendingAction(async () => {
+    const parsedAmount = parseAmount(amount);
+    if (parsedAmount === null) return;
     try {
-      await BudgetsService.createIncome({
-        year,
-        month,
-        amount: parsedAmount,
-        source: source.trim(),
-      });
+      await createIncome({ amount: parsedAmount, source: source.trim() });
       toast({ title: 'Income source added' });
-      resetAddForm();
-      await loadIncomes();
-      onIncomeChange?.();
-    } catch (error: any) {
+      setSource('');
+      setAmount('');
+    } catch (error) {
       toast({
         title: 'Failed to add income',
-        description: error?.message || String(error),
+        description: errorMessage(error, 'Please try again.'),
         variant: 'destructive',
       });
     }
-  };
+  });
 
   const startEdit = (income: BudgetIncome) => {
     setEditingId(income.id);
@@ -100,54 +71,43 @@ export function MonthlyIncomeCard({
     setEditAmount('');
   };
 
-  const handleUpdate = async (id: string) => {
-    const parsedAmount = parseFloat(editAmount);
-    if (isNaN(parsedAmount) || parsedAmount < 0) {
-      toast({
-        title: 'Enter a valid income amount',
-        variant: 'destructive',
-      });
-      return;
-    }
+  const handleUpdate = (id: string) =>
+    rowActions.run(id, async () => {
+      const parsedAmount = parseAmount(editAmount);
+      if (parsedAmount === null) return;
+      try {
+        await updateIncome(id, {
+          amount: parsedAmount,
+          source: editSource.trim(),
+        });
+        toast({ title: 'Income updated' });
+        cancelEdit();
+      } catch (error) {
+        toast({
+          title: 'Failed to update income',
+          description: errorMessage(error, 'Please try again.'),
+          variant: 'destructive',
+        });
+      }
+    });
 
-    try {
-      await BudgetsService.updateIncome(id, {
-        year,
-        month,
-        amount: parsedAmount,
-        source: editSource.trim(),
-      });
-      toast({ title: 'Income updated' });
-      cancelEdit();
-      await loadIncomes();
-      onIncomeChange?.();
-    } catch (error: any) {
-      toast({
-        title: 'Failed to update income',
-        description: error?.message || String(error),
-        variant: 'destructive',
-      });
-    }
-  };
-
-  const handleDelete = async (id: string) => {
+  const handleDelete = (id: string) => {
     if (!confirm('Are you sure you want to delete this income source?')) {
       return;
     }
-
-    try {
-      await BudgetsService.deleteIncome(id);
-      toast({ title: 'Income deleted' });
-      if (editingId === id) cancelEdit();
-      await loadIncomes();
-      onIncomeChange?.();
-    } catch (error: any) {
-      toast({
-        title: 'Failed to delete income',
-        description: error?.message || String(error),
-        variant: 'destructive',
-      });
-    }
+    return rowActions.run(id, async () => {
+      try {
+        await deleteIncome(id);
+        toast({ title: 'Income deleted' });
+        if (editingId === id) cancelEdit();
+      } catch (error) {
+        toast({
+          title: 'Failed to delete income',
+          description: errorMessage(error, 'Please try again.'),
+          variant: 'destructive',
+        });
+      }
+    });
   };
 
   return (
@@ -156,12 +116,20 @@ export function MonthlyIncomeCard({
         <CardTitle className="flex items-center gap-2 text-lg">
           💰 Monthly Income
         </CardTitle>
-        <span className="text-sm font-semibold">${total.toFixed(2)}</span>
+        {loading ? (
+          <Skeleton className="h-5 w-20" />
+        ) : (
+          <span className="text-sm font-semibold tabular-nums">
+            ${total.toFixed(2)}
+          </span>
+        )}
       </CardHeader>
       <CardContent className="space-y-4">
-        {isLoading ? (
-          <div className="text-center py-4 text-muted-foreground">
-            Loading...
+        {loading ? (
+          <div className="space-y-2" aria-busy="true">
+            <Skeleton className="h-11 w-full" />
+            <Skeleton className="h-11 w-full" />
+            <Skeleton className="mt-3 h-10 w-full" />
           </div>
         ) : (
           <>
@@ -171,13 +139,18 @@ export function MonthlyIncomeCard({
               </div>
             ) : (
               <div className="space-y-2">
-                {incomes.map((income) =>
-                  editingId === income.id ? (
-                    <div key={income.id} className="flex flex-wrap items-center gap-2">
+                {incomes.map((income) => {
+                  const busy = rowActions.isPending(income.id);
+                  return editingId === income.id ? (
+                    <div
+                      key={income.id}
+                      className="flex flex-wrap items-center gap-2"
+                    >
                       <Input
                         value={editSource}
                         onChange={(e) => setEditSource(e.target.value)}
                         placeholder="Source"
+                        disabled={busy}
                         className="basis-full sm:basis-0 sm:flex-1"
                       />
                       <div className="relative min-w-0 flex-1 sm:w-28 sm:flex-none">
@@ -190,6 +163,7 @@ export function MonthlyIncomeCard({
                           value={editAmount}
                           onChange={(e) => setEditAmount(e.target.value)}
                           placeholder="0"
+                          disabled={busy}
                           className="pl-6"
                         />
                       </div>
@@ -197,6 +171,8 @@ export function MonthlyIncomeCard({
                         variant="ghost"
                         size="sm"
                         className="size-10 p-0 md:size-8"
+                        aria-label="Save income"
+                        loading={busy}
                         onClick={() => handleUpdate(income.id)}
                       >
                         <Check className="h-4 w-4" />
@@ -205,6 +181,8 @@ export function MonthlyIncomeCard({
                         variant="ghost"
                         size="sm"
                         className="size-10 p-0 md:size-8"
+                        aria-label="Cancel editing"
+                        disabled={busy}
                         onClick={cancelEdit}
                       >
                         <X className="h-4 w-4" />
@@ -213,21 +191,24 @@ export function MonthlyIncomeCard({
                   ) : (
                     <div
                       key={income.id}
-                      className="flex items-center justify-between rounded-md border px-3 py-2"
+                      aria-busy={busy || undefined}
+                      className={`flex items-center justify-between rounded-md border px-3 py-2 transition-opacity ${busy ? 'opacity-60' : ''}`}
                     >
                       <span className="text-sm font-medium">
                         {income.source || 'Income'}
                       </span>
                       <div className="flex items-center gap-1">
-                        <span className="text-sm">
+                        <span className="text-sm tabular-nums">
                           ${Number(income.amount).toFixed(2)}
                         </span>
                         <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
+                          <DropdownMenuTrigger asChild disabled={busy}>
                             <Button
                               variant="ghost"
                               size="sm"
                               className="size-10 p-0 md:size-8"
+                              aria-label="Income actions"
+                              loading={busy}
                             >
                               <MoreVertical className="h-4 w-4" />
                             </Button>
@@ -248,17 +229,24 @@ export function MonthlyIncomeCard({
                         </DropdownMenu>
                       </div>
                     </div>
-                  )
-                )}
+                  );
+                })}
               </div>
             )}
 
             {/* Add new income source */}
-            <div className="flex flex-wrap items-center gap-2 pt-3 border-t">
+            <form
+              className="flex flex-wrap items-center gap-2 pt-3 border-t"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (amount) void handleAdd();
+              }}
+            >
               <Input
                 value={source}
                 onChange={(e) => setSource(e.target.value)}
                 placeholder="Source (e.g. Salary)"
+                disabled={adding}
                 className="basis-full sm:basis-0 sm:flex-1"
               />
               <div className="relative min-w-0 flex-1 sm:w-28 sm:flex-none">
@@ -271,13 +259,21 @@ export function MonthlyIncomeCard({
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
                   placeholder="0"
+                  disabled={adding}
                   className="pl-6"
                 />
               </div>
-              <Button size="sm" className="size-10 p-0 md:size-9" onClick={handleAdd} disabled={!amount}>
+              <Button
+                type="submit"
+                size="sm"
+                className="size-10 p-0 md:size-9"
+                aria-label="Add income source"
+                loading={adding}
+                disabled={!amount}
+              >
                 <Plus className="h-4 w-4" />
               </Button>
-            </div>
+            </form>
           </>
         )}
       </CardContent>

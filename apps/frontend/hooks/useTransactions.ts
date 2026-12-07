@@ -15,6 +15,8 @@ import type {
  */
 export const ALL_TRANSACTIONS_PER_PAGE = 500;
 
+const NO_TRANSACTIONS: Transaction[] = [];
+
 export function useTransactions(filters?: TransactionFilters) {
   const perPage = filters?.per_page ?? ALL_TRANSACTIONS_PER_PAGE;
   const categoryId = filters?.category_id;
@@ -23,12 +25,7 @@ export function useTransactions(filters?: TransactionFilters) {
 
   const key = ['transactions', perPage, categoryId, dateFrom, dateTo];
 
-  const {
-    data: transactions = [],
-    error,
-    isLoading,
-    mutate,
-  } = useSWR<Transaction[]>(key, () =>
+  const { data, error, mutate } = useSWR<Transaction[]>(key, () =>
     TransactionsService.getTransactions({
       per_page: perPage,
       category_id: categoryId,
@@ -36,6 +33,10 @@ export function useTransactions(filters?: TransactionFilters) {
       date_to: dateTo,
     })
   );
+  const transactions = data ?? NO_TRANSACTIONS;
+  // Loading only until the first data (or a final error) arrives; later
+  // revalidations keep showing the data we have.
+  const loading = data === undefined && !error;
 
   const createTransaction = async (payload: CreateTransactionRequest) => {
     const created = await TransactionsService.createTransaction(payload);
@@ -63,8 +64,15 @@ export function useTransactions(filters?: TransactionFilters) {
 
   return {
     transactions,
-    loading: isLoading,
-    error: error instanceof Error ? error.message : null,
+    loading,
+    // Only a failed first load is reported; if we already have data, a
+    // failed background refresh keeps showing it.
+    error:
+      data === undefined && error
+        ? error instanceof Error
+          ? error.message
+          : 'Failed to load'
+        : null,
     refetch: () => mutate(),
     createTransaction,
     updateTransaction,

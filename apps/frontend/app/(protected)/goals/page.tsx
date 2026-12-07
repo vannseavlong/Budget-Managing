@@ -31,6 +31,9 @@ import {
 } from 'lucide-react';
 import { EditGoalDialog } from '@/components/common/EditGoalDialog';
 import { Skeleton } from '@/components/ui/skeleton';
+import { QueryError } from '@/components/common/QueryError';
+import { errorMessage, useToast } from '@/hooks/useToast';
+import { usePendingAction, usePendingIds } from '@/hooks/usePendingAction';
 
 interface UiGoal {
   id: string;
@@ -58,19 +61,26 @@ export default function GoalsPage() {
   const {
     goals: apiGoals,
     loading: goalsLoading,
-    error,
+    error: goalsError,
+    refetch: refetchGoals,
     createGoal,
     updateGoal,
     deleteGoal,
   } = useGoals();
-  const { transactions: apiTransactions, loading: transactionsLoading } =
-    useTransactions();
+  const {
+    transactions: apiTransactions,
+    loading: transactionsLoading,
+    error: transactionsError,
+    refetch: refetchTransactions,
+  } = useTransactions();
+  const { toast } = useToast();
+  const goalActions = usePendingIds();
+  const error = goalsError ?? transactionsError;
 
   const [newGoalName, setNewGoalName] = useState('');
   const [newGoalAmount, setNewGoalAmount] = useState('');
   const [newGoalPeriod, setNewGoalPeriod] = useState('Daily');
   const [showAddForm, setShowAddForm] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [editingGoal, setEditingGoal] = useState<UiGoal | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
 
@@ -100,10 +110,9 @@ export default function GoalsPage() {
     return Math.min((current / limit) * 100, 100);
   };
 
-  const handleAddGoal = async () => {
+  const [handleAddGoal, isSubmitting] = usePendingAction(async () => {
     if (!newGoalName.trim() || !newGoalAmount || !newGoalPeriod) return;
 
-    setIsSubmitting(true);
     try {
       await createGoal({
         name: newGoalName.trim(),
@@ -115,35 +124,55 @@ export default function GoalsPage() {
       setNewGoalAmount('');
       setNewGoalPeriod('Daily');
       setShowAddForm(false);
+      toast({ title: 'Goal created' });
     } catch (err) {
       console.error('Failed to create goal:', err);
-    } finally {
-      setIsSubmitting(false);
+      toast({
+        title: 'Failed to create goal',
+        description: errorMessage(err, 'Please try again.'),
+        variant: 'destructive',
+      });
     }
-  };
+  });
 
-  const toggleTelegramAlerts = async (goalId: string) => {
-    const goal = goals.find((g) => g.id === goalId);
-    if (!goal) return;
-    try {
-      await updateGoal(goalId, { notify_telegram: !goal.telegramAlertsEnabled });
-    } catch (err) {
-      console.error('Failed to update goal:', err);
-    }
-  };
+  const toggleTelegramAlerts = (goalId: string) =>
+    goalActions.run(goalId, async () => {
+      const goal = goals.find((g) => g.id === goalId);
+      if (!goal) return;
+      try {
+        await updateGoal(goalId, {
+          notify_telegram: !goal.telegramAlertsEnabled,
+        });
+      } catch (err) {
+        console.error('Failed to update goal:', err);
+        toast({
+          title: 'Failed to update alerts',
+          description: errorMessage(err, 'Please try again.'),
+          variant: 'destructive',
+        });
+      }
+    });
 
   const handleEditGoal = (goal: UiGoal) => {
     setEditingGoal(goal);
     setIsEditDialogOpen(true);
   };
 
-  const handleDeleteGoal = async (goalId: string) => {
+  const handleDeleteGoal = (goalId: string) => {
     if (!confirm('Are you sure you want to delete this goal?')) return;
-    try {
-      await deleteGoal(goalId);
-    } catch (err) {
-      console.error('Failed to delete goal:', err);
-    }
+    return goalActions.run(goalId, async () => {
+      try {
+        await deleteGoal(goalId);
+        toast({ title: 'Goal deleted' });
+      } catch (err) {
+        console.error('Failed to delete goal:', err);
+        toast({
+          title: 'Failed to delete goal',
+          description: errorMessage(err, 'Please try again.'),
+          variant: 'destructive',
+        });
+      }
+    });
   };
 
   const handleSaveEditedGoal = async (
@@ -158,11 +187,15 @@ export default function GoalsPage() {
         limit_amount: limitAmount,
         period: period.toLowerCase() as GoalPeriod,
       });
+      toast({ title: 'Goal updated' });
     } catch (err) {
       console.error('Failed to update goal:', err);
-    } finally {
-      setIsEditDialogOpen(false);
-      setEditingGoal(null);
+      toast({
+        title: 'Failed to update goal',
+        description: errorMessage(err, 'Please try again.'),
+        variant: 'destructive',
+      });
+      throw err;
     }
   };
 
@@ -182,15 +215,14 @@ export default function GoalsPage() {
         </div>
       </div>
 
-      {error && (
-        <div className="rounded-md bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 p-3 text-sm text-red-700 dark:text-red-400">
-          {error}
-        </div>
-      )}
-
       {/* Goals List */}
-      {loading ? (
-        <div className="space-y-4">
+      {error ? (
+        <QueryError
+          message={error}
+          onRetry={() => Promise.all([refetchGoals(), refetchTransactions()])}
+        />
+      ) : loading ? (
+        <div className="space-y-4" aria-busy="true">
           <Skeleton className="h-48 rounded-xl" />
           <Skeleton className="h-48 rounded-xl" />
         </div>
@@ -208,7 +240,11 @@ export default function GoalsPage() {
             const amountLeft = goal.limitAmount - goal.currentAmount;
 
             return (
-              <Card key={goal.id} className="relative">
+              <Card
+                key={goal.id}
+                aria-busy={goalActions.isPending(goal.id) || undefined}
+                className={`relative transition-opacity ${goalActions.isPending(goal.id) ? 'opacity-60' : ''}`}
+              >
                 <CardHeader className="pb-4">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex min-w-0 items-center gap-3">
@@ -241,11 +277,15 @@ export default function GoalsPage() {
 
                       {/* Dropdown Menu */}
                       <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
+                        <DropdownMenuTrigger
+                          asChild
+                          disabled={goalActions.isPending(goal.id)}
+                        >
                           <Button
                             variant="ghost"
                             size="icon-sm"
                             aria-label="Goal actions"
+                            loading={goalActions.isPending(goal.id)}
                           >
                             <MoreHorizontal className="h-4 w-4" />
                           </Button>
@@ -311,6 +351,7 @@ export default function GoalsPage() {
                     </div>
                     <Switch
                       checked={goal.telegramAlertsEnabled}
+                      disabled={goalActions.isPending(goal.id)}
                       onCheckedChange={() => toggleTelegramAlerts(goal.id)}
                     />
                   </div>
@@ -420,9 +461,10 @@ export default function GoalsPage() {
                 <Button
                   onClick={handleAddGoal}
                   className="flex-1"
-                  disabled={isSubmitting || !newGoalName.trim() || !newGoalAmount}
+                  loading={isSubmitting}
+                  disabled={!newGoalName.trim() || !newGoalAmount}
                 >
-                  Create Goal
+                  {isSubmitting ? 'Creating…' : 'Create Goal'}
                 </Button>
                 <Button
                   onClick={() => {
@@ -432,6 +474,7 @@ export default function GoalsPage() {
                     setNewGoalPeriod('Daily');
                   }}
                   variant="outline"
+                  disabled={isSubmitting}
                 >
                   Cancel
                 </Button>

@@ -19,6 +19,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { ChevronDown } from 'lucide-react';
+import { usePendingAction } from '@/hooks/usePendingAction';
 
 interface Goal {
   id: string;
@@ -47,7 +48,7 @@ interface EditGoalDialogProps {
     name: string,
     limitAmount: number,
     period: string
-  ) => void;
+  ) => Promise<void>;
 }
 
 export function EditGoalDialog({
@@ -62,32 +63,40 @@ export function EditGoalDialog({
 
   const periods = ['Daily', 'Weekly', 'Monthly'];
 
-  // Update form when goal prop changes
-  if (
-    open &&
-    goal &&
-    (goalName !== goal.name ||
-      limitAmount !== goal.limitAmount.toString() ||
-      selectedPeriod !== goal.period)
-  ) {
-    setGoalName(goal.name);
-    setLimitAmount(goal.limitAmount.toString());
-    setSelectedPeriod(goal.period);
+  // Load the goal's values into the form each time the dialog opens for a
+  // (new) goal, without overwriting what the user types.
+  const [syncedFor, setSyncedFor] = useState<string | null>(null);
+  const syncKey = open && goal ? goal.id : null;
+  if (syncKey !== syncedFor) {
+    setSyncedFor(syncKey);
+    if (goal && syncKey) {
+      setGoalName(goal.name);
+      setLimitAmount(goal.limitAmount.toString());
+      setSelectedPeriod(goal.period);
+    }
   }
 
-  const handleSave = () => {
-    if (goal && goalName.trim() && limitAmount && selectedPeriod) {
-      onSave(goal.id, goalName.trim(), parseFloat(limitAmount), selectedPeriod);
+  const [handleSave, saving] = usePendingAction(async () => {
+    if (!goal || !goalName.trim() || !limitAmount || !selectedPeriod) return;
+    try {
+      await onSave(
+        goal.id,
+        goalName.trim(),
+        parseFloat(limitAmount),
+        selectedPeriod
+      );
       onOpenChange(false);
+    } catch {
+      // The page reports the error; keep the dialog open to retry
     }
-  };
+  });
 
-  const handleCancel = () => {
-    onOpenChange(false);
+  const handleOpenChange = (next: boolean) => {
+    if (!saving) onOpenChange(next);
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle>Edit Goal</DialogTitle>
@@ -149,14 +158,19 @@ export function EditGoalDialog({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={handleCancel}>
+          <Button
+            variant="outline"
+            onClick={() => handleOpenChange(false)}
+            disabled={saving}
+          >
             Cancel
           </Button>
           <Button
             onClick={handleSave}
+            loading={saving}
             disabled={!goalName.trim() || !limitAmount || !selectedPeriod}
           >
-            Save Changes
+            {saving ? 'Saving…' : 'Save Changes'}
           </Button>
         </DialogFooter>
       </DialogContent>

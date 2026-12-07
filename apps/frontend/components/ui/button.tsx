@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { Slot } from '@radix-ui/react-slot';
 import { cva, type VariantProps } from 'class-variance-authority';
+import { Loader2 } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 
@@ -42,19 +43,53 @@ function Button({
   variant,
   size,
   asChild = false,
+  loading = false,
+  disabled,
+  children,
   ...props
 }: React.ComponentProps<'button'> &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean;
+    /**
+     * Shows a spinner in place of the button's own icon and disables it, so
+     * the user can see their click registered and can't submit twice.
+     */
+    loading?: boolean;
   }) {
-  const Comp: React.ElementType = asChild ? Slot : 'button';
+  if (asChild) {
+    return (
+      <Slot
+        data-slot="button"
+        data-loading={loading || undefined}
+        aria-busy={loading || undefined}
+        aria-disabled={disabled || loading || undefined}
+        className={cn(buttonVariants({ variant, size, className }))}
+        {...(disabled !== undefined ? { disabled } : {})}
+        {...props}
+      >
+        {children}
+      </Slot>
+    );
+  }
 
   return (
-    <Comp
+    <button
       data-slot="button"
-      className={cn(buttonVariants({ variant, size, className }))}
+      data-loading={loading || undefined}
+      aria-busy={loading || undefined}
+      disabled={disabled || loading}
+      className={cn(
+        buttonVariants({ variant, size, className }),
+        // Hide the button's own icons while the spinner takes their place
+        loading && '[&>svg:not([data-spinner])]:hidden'
+      )}
       {...props}
-    />
+    >
+      {loading && (
+        <Loader2 data-spinner aria-hidden="true" className="animate-spin" />
+      )}
+      {children}
+    </button>
   );
 }
 

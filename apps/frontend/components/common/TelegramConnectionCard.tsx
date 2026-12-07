@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { usePendingAction } from '@/hooks/usePendingAction';
+import { showToast } from '@/hooks/useToast';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -149,7 +151,7 @@ export function TelegramConnectionCard() {
     }
   };
 
-  const handleDisconnect = async () => {
+  const [handleDisconnect, disconnecting] = usePendingAction(async () => {
     if (
       confirm(
         'Are you sure you want to disconnect from Telegram? You will lose access to bot notifications.'
@@ -174,12 +176,22 @@ export function TelegramConnectionCard() {
           console.log('✅ Telegram disconnected successfully');
         } else {
           console.error('❌ Failed to disconnect from backend');
+          showToast({
+            title: 'Failed to disconnect Telegram',
+            description: 'Please try again.',
+            variant: 'destructive',
+          });
         }
       } catch (error) {
         console.error('Error disconnecting from Telegram:', error);
+        showToast({
+          title: 'Failed to disconnect Telegram',
+          description: 'Please try again.',
+          variant: 'destructive',
+        });
       }
     }
-  };
+  });
 
   const connected = connectionData?.isConnected || false;
 
@@ -251,9 +263,10 @@ export function TelegramConnectionCard() {
                 variant="outline"
                 size="sm"
                 onClick={handleDisconnect}
+                loading={disconnecting}
                 className="text-red-600 hover:text-red-700"
               >
-                Disconnect
+                {disconnecting ? 'Disconnecting…' : 'Disconnect'}
               </Button>
             </div>
           </div>

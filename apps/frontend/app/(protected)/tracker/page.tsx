@@ -23,6 +23,9 @@ import {
 import { TransactionTable } from '@/components/common/TransactionTable';
 import { EditTransactionDialog } from '@/components/common/EditTransactionDialog';
 import { Skeleton } from '@/components/ui/skeleton';
+import { QueryError } from '@/components/common/QueryError';
+import { errorMessage, useToast } from '@/hooks/useToast';
+import { usePendingAction, usePendingIds } from '@/hooks/usePendingAction';
 
 interface UiTransaction {
   id: string;
@@ -51,12 +54,17 @@ function formatTime(iso: string, fallback?: string): string {
 
 export default function TrackerPage() {
   const { user } = useAuth();
-  const { categories: apiCategories, loading: categoriesLoading } =
-    useCategories();
+  const {
+    categories: apiCategories,
+    loading: categoriesLoading,
+    loadError: categoriesError,
+    refreshCategories,
+  } = useCategories();
   const {
     transactions: apiTransactions,
     loading: transactionsLoading,
     error,
+    refetch,
     createTransaction,
     updateTransaction,
     deleteTransaction,
@@ -68,7 +76,8 @@ export default function TrackerPage() {
   const [editingTransaction, setEditingTransaction] =
     useState<UiTransaction | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { toast } = useToast();
+  const rowActions = usePendingIds();
 
   const categoryNames = useMemo(
     () => apiCategories.map((c) => c.name),
@@ -109,13 +118,12 @@ export default function TrackerPage() {
 
   const allTimeTotal = apiTransactions.reduce((sum, t) => sum + t.amount, 0);
 
-  const handleAddTransaction = async () => {
+  const [handleAddTransaction, isSubmitting] = usePendingAction(async () => {
     if (!itemName.trim() || !amount || category === 'Select Category') return;
 
     const categoryId = categoryIdByName.get(category);
     if (!categoryId) return;
 
-    setIsSubmitting(true);
     try {
       await createTransaction({
         name: itemName.trim(),
@@ -127,12 +135,16 @@ export default function TrackerPage() {
       setItemName('');
       setAmount('');
       setCategory('Select Category');
+      toast({ title: 'Transaction added' });
     } catch (err) {
       console.error('Failed to add transaction:', err);
-    } finally {
-      setIsSubmitting(false);
+      toast({
+        title: 'Failed to add transaction',
+        description: errorMessage(err, 'Please try again.'),
+        variant: 'destructive',
+      });
     }
-  };
+  });
 
   const handleEditTransaction = (id: string) => {
     const transaction = transactions.find((t) => t.id === id);
@@ -142,13 +154,20 @@ export default function TrackerPage() {
     }
   };
 
-  const handleDeleteTransaction = async (id: string) => {
-    try {
-      await deleteTransaction(id);
-    } catch (err) {
-      console.error('Failed to delete transaction:', err);
-    }
-  };
+  const handleDeleteTransaction = (id: string) =>
+    rowActions.run(id, async () => {
+      try {
+        await deleteTransaction(id);
+        toast({ title: 'Transaction deleted' });
+      } catch (err) {
+        console.error('Failed to delete transaction:', err);
+        toast({
+          title: 'Failed to delete transaction',
+          description: errorMessage(err, 'Please try again.'),
+          variant: 'destructive',
+        });
+      }
+    });
 
   const handleSaveTransaction = async (
     id: string,
@@ -164,11 +183,15 @@ export default function TrackerPage() {
         category_id: categoryId,
         category_name: newCategory,
       });
+      toast({ title: 'Transaction updated' });
     } catch (err) {
       console.error('Failed to update transaction:', err);
-    } finally {
-      setIsEditDialogOpen(false);
-      setEditingTransaction(null);
+      toast({
+        title: 'Failed to update transaction',
+        description: errorMessage(err, 'Please try again.'),
+        variant: 'destructive',
+      });
+      throw err;
     }
   };
 
@@ -188,15 +211,11 @@ export default function TrackerPage() {
         </div>
       </div>
 
-      {error && (
-        <div className="rounded-md bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 p-3 text-sm text-red-700 dark:text-red-400">
-          {error}
-        </div>
-      )}
-
       {/* Summary Cards */}
-      {loading ? (
-        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
+      {error ? (
+        <QueryError message={error} onRetry={refetch} />
+      ) : loading ? (
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4" aria-busy="true">
           <Skeleton className="col-span-2 h-24 rounded-xl lg:col-span-1 md:h-32" />
           <Skeleton className="h-24 rounded-xl md:h-32" />
           <Skeleton className="h-24 rounded-xl md:h-32" />
@@ -275,6 +294,7 @@ export default function TrackerPage() {
                 placeholder="Enter item name"
                 value={itemName}
                 onChange={(e) => setItemName(e.target.value)}
+                disabled={isSubmitting}
               />
             </div>
             <div className="space-y-2">
@@ -295,6 +315,7 @@ export default function TrackerPage() {
                   className="pl-8"
                   step="0.01"
                   min="0"
+                  disabled={isSubmitting}
                 />
               </div>
             </div>
@@ -302,13 +323,23 @@ export default function TrackerPage() {
               <label className="text-sm font-medium">Category</label>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="w-full justify-between">
-                    <span className="truncate">{category}</span>
+                  <Button
+                    variant="outline"
+                    className="w-full justify-between"
+                    disabled={isSubmitting || categoriesLoading}
+                  >
+                    <span className="truncate">
+                      {categoriesLoading ? 'Loading categories…' : category}
+                    </span>
                     <ChevronDown className="h-4 w-4" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent className="w-(--radix-dropdown-menu-trigger-width) min-w-48 max-h-72 overflow-y-auto">
-                  {categoryNames.length === 0 ? (
+                  {categoriesError ? (
+                    <DropdownMenuItem onClick={() => void refreshCategories()}>
+                      Couldn&apos;t load categories — tap to retry
+                    </DropdownMenuItem>
+                  ) : categoryNames.length === 0 ? (
                     <DropdownMenuItem disabled>
                       No categories yet — add one first
                     </DropdownMenuItem>
@@ -329,38 +360,42 @@ export default function TrackerPage() {
               <Button
                 onClick={handleAddTransaction}
                 className="w-full"
+                loading={isSubmitting}
                 disabled={
-                  isSubmitting ||
                   !itemName.trim() ||
                   !amount ||
                   category === 'Select Category'
                 }
               >
-                <Plus className="h-4 w-4 mr-2" />
-                Add Transaction
+                <Plus className="h-4 w-4" />
+                {isSubmitting ? 'Adding…' : 'Add Transaction'}
               </Button>
             </div>
           </div>
         </CardContent>
       </Card>
 
-      {/* Transaction History */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Transaction History</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <TransactionTable
-            transactions={transactions}
-            onEdit={handleEditTransaction}
-            onDelete={handleDeleteTransaction}
-            categories={categoryNames}
-            pageSize={10}
-            searchable={true}
-            filterable={true}
-          />
-        </CardContent>
-      </Card>
+      {/* Transaction History (hidden when loading failed; the error above has a retry) */}
+      {!error && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Transaction History</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <TransactionTable
+              transactions={transactions}
+              onEdit={handleEditTransaction}
+              onDelete={handleDeleteTransaction}
+              categories={categoryNames}
+              loading={transactionsLoading}
+              isPending={rowActions.isPending}
+              pageSize={10}
+              searchable={true}
+              filterable={true}
+            />
+          </CardContent>
+        </Card>
+      )}
 
       {/* Edit Transaction Dialog */}
       <EditTransactionDialog

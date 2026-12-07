@@ -19,6 +19,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { ChevronDown } from 'lucide-react';
+import { usePendingAction } from '@/hooks/usePendingAction';
 
 interface Transaction {
   id: string;
@@ -38,7 +39,7 @@ interface EditTransactionDialogProps {
     itemName: string,
     amount: number,
     category: string
-  ) => void;
+  ) => Promise<void>;
   categories: string[];
 }
 
@@ -49,49 +50,46 @@ export function EditTransactionDialog({
   onSave,
   categories,
 }: EditTransactionDialogProps) {
-  const [itemName, setItemName] = useState<string>(transaction?.itemName || '');
-  const [amount, setAmount] = useState<string>(
-    transaction?.amount.toString() || ''
-  );
-  const [selectedCategory, setSelectedCategory] = useState<string>(
-    transaction?.category || ''
-  );
+  const [itemName, setItemName] = useState('');
+  const [amount, setAmount] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('');
 
-  // Update form values when transaction changes
-  const updateFormValues = () => {
-    if (transaction) {
+  // Load the transaction's values into the form each time the dialog opens
+  // for a (new) transaction, without overwriting what the user types.
+  const [syncedFor, setSyncedFor] = useState<string | null>(null);
+  const syncKey = open && transaction ? transaction.id : null;
+  if (syncKey !== syncedFor) {
+    setSyncedFor(syncKey);
+    if (transaction && syncKey) {
       setItemName(transaction.itemName);
       setAmount(transaction.amount.toString());
       setSelectedCategory(transaction.category);
     }
-  };
-
-  // Call updateFormValues when dialog opens
-  if (
-    open &&
-    transaction &&
-    (itemName !== transaction.itemName ||
-      amount !== transaction.amount.toString() ||
-      selectedCategory !== transaction.category)
-  ) {
-    updateFormValues();
   }
 
-  const handleSave = () => {
-    if (transaction && itemName && amount && selectedCategory) {
-      onSave(transaction.id, itemName, parseFloat(amount), selectedCategory);
+  const [handleSave, saving] = usePendingAction(async () => {
+    if (!transaction || !itemName || !amount || !selectedCategory) return;
+    try {
+      await onSave(
+        transaction.id,
+        itemName,
+        parseFloat(amount),
+        selectedCategory
+      );
       onOpenChange(false);
+    } catch {
+      // The page reports the error; keep the dialog open to retry
     }
-  };
+  });
 
-  const handleCancel = () => {
-    onOpenChange(false);
+  const handleOpenChange = (next: boolean) => {
+    if (!saving) onOpenChange(next);
   };
 
   if (!transaction) return null;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle>Edit Transaction</DialogTitle>
@@ -161,15 +159,21 @@ export function EditTransactionDialog({
         </div>
 
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={handleCancel}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => handleOpenChange(false)}
+            disabled={saving}
+          >
             Cancel
           </Button>
           <Button
             type="button"
             onClick={handleSave}
+            loading={saving}
             disabled={!itemName || !amount || !selectedCategory}
           >
-            Save Changes
+            {saving ? 'Saving…' : 'Save Changes'}
           </Button>
         </DialogFooter>
       </DialogContent>
