@@ -219,10 +219,10 @@ export default function BudgetPage() {
   }, [selectedMonth]);
 
   return (
-    <div className="p-4 md:p-6 space-y-6">
+    <div className="mx-auto w-full max-w-7xl p-4 md:p-6 space-y-4 md:space-y-6">
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
+        <div className="min-w-0">
           <h1 className="text-lg md:text-xl font-semibold text-foreground">
             Hello, {user?.name || 'Demo User'} 👋
           </h1>
@@ -231,7 +231,7 @@ export default function BudgetPage() {
           </p>
         </div>
         {/* Month Selector and Send to Telegram */}
-        <div className="flex items-center gap-2">
+        <div className="grid grid-cols-2 items-center gap-2 sm:flex">
           <SendToTelegramButton
             budget={selectedBudget}
             budgetItems={items.map((it) => ({
@@ -244,12 +244,16 @@ export default function BudgetPage() {
             }))}
             incomeTotal={incomeTotal}
           />
-          <MonthYearPicker value={selectedMonth} onChange={setSelectedMonth} />
+          <MonthYearPicker
+            value={selectedMonth}
+            onChange={setSelectedMonth}
+            className="w-full sm:w-auto"
+          />
         </div>
       </div>
 
       {/* Monthly Income and Budget Allocation - Side by Side */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
         {/* Monthly Income */}
         <MonthlyIncomeCard
           selectedMonth={`${selectedMonth.year}-${String(selectedMonth.month).padStart(2, '0')}`}
@@ -259,7 +263,7 @@ export default function BudgetPage() {
         {/* Budget Allocation */}
         <Card>
           <CardHeader>
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <CardTitle>Budget Allocation</CardTitle>
               <span className="text-sm font-medium text-muted-foreground">
                 ${remainingBudget} left
@@ -268,8 +272,8 @@ export default function BudgetPage() {
           </CardHeader>
           <CardContent>
             <div className="space-y-2">
-              <div className="flex items-center justify-between text-sm">
-                <span className="font-medium">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
+                <span className="font-medium tabular-nums">
                   ${totalAllocated.toLocaleString()} / $
                   {effectiveIncome.toLocaleString()}
                 </span>
@@ -309,11 +313,13 @@ export default function BudgetPage() {
                     className="w-full justify-between mt-1"
                     id="category"
                   >
-                    {getCategoryName(selectedCategory) || 'Select category'}
+                    <span className="truncate">
+                      {getCategoryName(selectedCategory) || 'Select category'}
+                    </span>
                     <ChevronDown className="h-4 w-4" />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-56">
+                <DropdownMenuContent className="w-(--radix-dropdown-menu-trigger-width) min-w-56 max-h-72 overflow-y-auto">
                   {apiCategories.map((category) => (
                     <DropdownMenuItem
                       key={category.id}
@@ -338,6 +344,7 @@ export default function BudgetPage() {
                 <Input
                   id="cost"
                   type="number"
+                  inputMode="decimal"
                   value={expectedCost}
                   onChange={(e) => setExpectedCost(e.target.value)}
                   placeholder="0"
@@ -347,6 +354,7 @@ export default function BudgetPage() {
 
             <div className="md:col-span-2">
               <Button
+                className="w-full"
                 onClick={handleAddBudgetItem}
                 disabled={!selectedCategory || !expectedCost}
               >

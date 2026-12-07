@@ -159,7 +159,7 @@ export function SendToTelegramButton({
       disabled={isSending || !budget}
       variant="outline"
       size="sm"
-      className="gap-2"
+      className="w-full gap-2 sm:w-auto"
     >
       {isSending ? (
         <>

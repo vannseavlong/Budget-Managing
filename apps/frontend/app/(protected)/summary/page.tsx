@@ -116,18 +116,18 @@ export default function SummaryPage() {
   const loading = transactionsLoading;
 
   return (
-    <div className="p-4 md:p-6 space-y-6">
+    <div className="mx-auto w-full max-w-7xl p-4 md:p-6 space-y-4 md:space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-lg md:text-xl font-semibold text-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="truncate text-lg md:text-xl font-semibold text-foreground">
             Hello, {user?.name || 'Demo User'} 👋
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
             Detailed breakdown of your spending
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <MonthYearPicker
             value={selected}
             onChange={({ year, month }) => {
@@ -139,21 +139,21 @@ export default function SummaryPage() {
       </div>
 
       {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
           <Skeleton className="h-24 rounded-xl" />
           <Skeleton className="h-24 rounded-xl" />
           <Skeleton className="h-24 rounded-xl" />
           <Skeleton className="h-24 rounded-xl" />
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Spent</CardTitle>
+            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-0 sm:pb-2">
+              <CardTitle className="truncate text-xs sm:text-sm font-medium">Total Spent</CardTitle>
               <DollarSign className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">${totalSpent.toFixed(2)}</div>
+              <div className="truncate text-xl sm:text-2xl font-bold tabular-nums">${totalSpent.toFixed(2)}</div>
               <p className="text-xs text-muted-foreground">
                 {percentOfBudget !== null
                   ? `${percentOfBudget.toFixed(1)}% of budget`
@@ -163,13 +163,13 @@ export default function SummaryPage() {
           </Card>
 
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Remaining</CardTitle>
+            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-0 sm:pb-2">
+              <CardTitle className="truncate text-xs sm:text-sm font-medium">Remaining</CardTitle>
               <TrendingUp className="h-4 w-4 text-green-600" />
             </CardHeader>
             <CardContent>
               <div
-                className={`text-2xl font-bold ${remaining !== null && remaining < 0 ? 'text-red-600' : 'text-green-600'}`}
+                className={`truncate text-xl sm:text-2xl font-bold tabular-nums ${remaining !== null && remaining < 0 ? 'text-red-600' : 'text-green-600'}`}
               >
                 {remaining !== null ? `$${remaining.toFixed(2)}` : '—'}
               </div>
@@ -184,12 +184,12 @@ export default function SummaryPage() {
           </Card>
 
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Daily Average</CardTitle>
+            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-0 sm:pb-2">
+              <CardTitle className="truncate text-xs sm:text-sm font-medium">Daily Average</CardTitle>
               <Calendar className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">${dailyAverage.toFixed(2)}</div>
+              <div className="truncate text-xl sm:text-2xl font-bold tabular-nums">${dailyAverage.toFixed(2)}</div>
               <p className="text-xs text-muted-foreground">
                 {activeDays} active day{activeDays !== 1 ? 's' : ''}
               </p>
@@ -197,8 +197,8 @@ export default function SummaryPage() {
           </Card>
 
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">vs Last Month</CardTitle>
+            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-0 sm:pb-2">
+              <CardTitle className="truncate text-xs sm:text-sm font-medium">vs Last Month</CardTitle>
               {vsLastMonthPct >= 0 ? (
                 <TrendingUp className="h-4 w-4 text-red-600" />
               ) : (
@@ -207,7 +207,7 @@ export default function SummaryPage() {
             </CardHeader>
             <CardContent>
               <div
-                className={`text-2xl font-bold ${vsLastMonthPct >= 0 ? 'text-red-600' : 'text-green-600'}`}
+                className={`truncate text-xl sm:text-2xl font-bold tabular-nums ${vsLastMonthPct >= 0 ? 'text-red-600' : 'text-green-600'}`}
               >
                 {vsLastMonthPct >= 0 ? '↗' : '↘'} {Math.abs(vsLastMonthPct).toFixed(1)}%
               </div>
@@ -235,23 +235,25 @@ export default function SummaryPage() {
           ) : (
             categories.map((category, index) => (
               <div key={category.name} className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-2 sm:gap-3">
                     <span className="text-sm font-medium">{index + 1}.</span>
                     <div
-                      className="w-3 h-3 rounded-full"
+                      className="w-3 h-3 shrink-0 rounded-full"
                       style={{
                         backgroundColor:
                           CATEGORY_COLORS[index % CATEGORY_COLORS.length],
                       }}
                     />
-                    <span className="font-medium">{category.name}</span>
+                    <span className="truncate font-medium">
+                      {category.name}
+                    </span>
                   </div>
-                  <div className="flex items-center gap-4">
-                    <span className="text-sm font-medium">
+                  <div className="flex shrink-0 items-center gap-2 sm:gap-4">
+                    <span className="text-sm font-medium tabular-nums">
                       ${category.amount.toFixed(2)}
                     </span>
-                    <span className="text-sm text-muted-foreground">
+                    <span className="text-xs sm:text-sm text-muted-foreground tabular-nums">
                       ({category.percentage.toFixed(1)}%)
                     </span>
                   </div>
@@ -270,12 +272,12 @@ export default function SummaryPage() {
             <FileText className="h-5 w-5" />
             All Transactions ({totalTransactions})
           </CardTitle>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button
               variant="outline"
               size="sm"
               onClick={handleExport}
-              className="flex items-center gap-2"
+              className="flex flex-1 items-center gap-2 sm:flex-none"
             >
               <Download className="h-4 w-4" />
               Export
@@ -283,7 +285,7 @@ export default function SummaryPage() {
             <Button
               size="sm"
               onClick={handleSendToTelegram}
-              className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700"
+              className="flex flex-1 items-center gap-2 bg-blue-600 hover:bg-blue-700 sm:flex-none"
             >
               <Send className="h-4 w-4" />
               Send to Telegram
@@ -291,8 +293,8 @@ export default function SummaryPage() {
           </div>
         </CardHeader>
         <CardContent>
-          {/* Table Header */}
-          <div className="grid grid-cols-12 gap-4 py-3 border-b font-medium text-sm">
+          {/* Table Header (lg+) */}
+          <div className="hidden lg:grid grid-cols-12 gap-4 py-3 border-b font-medium text-sm">
             <div className="col-span-3">Item Name</div>
             <div className="col-span-2">Amount</div>
             <div className="col-span-3">Category</div>
@@ -310,24 +312,24 @@ export default function SummaryPage() {
               currentTransactions.map((transaction) => (
                 <div
                   key={transaction.id}
-                  className="grid grid-cols-12 gap-4 py-3 items-center"
+                  className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 py-3 items-center text-sm lg:grid-cols-12 lg:gap-4 lg:text-base"
                 >
-                  <div className="col-span-3 font-medium">
+                  <div className="min-w-0 truncate font-medium lg:col-span-3 lg:whitespace-normal">
                     {transaction.name}
                   </div>
-                  <div className="col-span-2 font-semibold">
+                  <div className="text-right font-semibold tabular-nums lg:col-span-2 lg:text-left">
                     ${transaction.amount.toFixed(2)}
                   </div>
-                  <div className="col-span-3 text-muted-foreground">
+                  <div className="col-span-2 min-w-0 truncate text-xs text-muted-foreground lg:col-span-3 lg:text-base">
                     {transaction.category_name || 'Uncategorized'}
                   </div>
-                  <div className="col-span-2 text-muted-foreground">
+                  <div className="hidden text-muted-foreground lg:block lg:col-span-2">
                     {new Date(transaction.date).toLocaleDateString('en-US', {
                       month: '2-digit',
                       day: '2-digit',
                     })}
                   </div>
-                  <div className="col-span-2 text-muted-foreground">
+                  <div className="hidden text-muted-foreground lg:block lg:col-span-2">
                     {transaction.time ||
                       new Date(transaction.date).toLocaleTimeString('en-US', {
                         hour: '2-digit',
@@ -341,13 +343,13 @@ export default function SummaryPage() {
 
           {/* Pagination */}
           {totalPages > 1 && (
-            <div className="flex items-center justify-between mt-4 pt-4 border-t">
-              <div className="text-sm text-muted-foreground">
+            <div className="flex flex-col gap-3 mt-4 pt-4 border-t sm:flex-row sm:items-center sm:justify-between">
+              <div className="text-sm text-muted-foreground text-center sm:text-left">
                 Showing {startIndex + 1} to{' '}
                 {Math.min(endIndex, totalTransactions)} of {totalTransactions}{' '}
                 transactions
               </div>
-              <div className="flex items-center space-x-2">
+              <div className="flex items-center justify-between gap-2 sm:justify-end">
                 <Button
                   variant="outline"
                   size="sm"

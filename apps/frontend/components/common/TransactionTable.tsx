@@ -86,7 +86,7 @@ export function TransactionTable({
   const ActionDropdown = ({ transaction }: { transaction: Transaction }) => (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm">
+        <Button variant="ghost" size="icon-sm" aria-label="Transaction actions">
           <MoreHorizontal className="h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>
@@ -117,12 +117,14 @@ export function TransactionTable({
     <div className="w-full space-y-4">
       {/* Search and Filters */}
       {(searchable || filterable) && (
-        <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
+        <div className="flex flex-col md:flex-row gap-3 md:gap-4 md:items-center justify-between">
           {searchable && (
-            <div className="relative flex-1 max-w-sm">
-              <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+            <div className="relative w-full md:max-w-sm md:flex-1">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
+                type="search"
                 placeholder="Search..."
+                aria-label="Search transactions"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-8"
@@ -131,15 +133,18 @@ export function TransactionTable({
           )}
 
           {filterable && (
-            <div className="flex gap-2">
+            <div className="grid grid-cols-2 gap-2 md:flex">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="flex items-center gap-2">
-                    {selectedCategory}
+                  <Button
+                    variant="outline"
+                    className="flex min-w-0 items-center justify-between gap-2"
+                  >
+                    <span className="truncate">{selectedCategory}</span>
                     <ChevronDown className="h-4 w-4" />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent>
+                <DropdownMenuContent className="max-h-72 overflow-y-auto">
                   <DropdownMenuItem
                     onClick={() => setSelectedCategory('All Categories')}
                   >
@@ -158,8 +163,11 @@ export function TransactionTable({
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="flex items-center gap-2">
-                    {selectedTime}
+                  <Button
+                    variant="outline"
+                    className="flex min-w-0 items-center justify-between gap-2"
+                  >
+                    <span className="truncate">{selectedTime}</span>
                     <ChevronDown className="h-4 w-4" />
                   </Button>
                 </DropdownMenuTrigger>
@@ -187,8 +195,38 @@ export function TransactionTable({
         </div>
       )}
 
+      {/* Mobile List View */}
+      <ul className="lg:hidden divide-y rounded-md border">
+        {currentTransactions.length ? (
+          currentTransactions.map((transaction) => (
+            <li
+              key={transaction.id}
+              className="flex items-center gap-3 py-2.5 pl-3 pr-1"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-medium">{transaction.itemName}</p>
+                <p className="truncate text-xs text-muted-foreground">
+                  {transaction.category}
+                  {' · '}
+                  {transaction.date}
+                  {transaction.time ? ` · ${transaction.time}` : ''}
+                </p>
+              </div>
+              <span className="shrink-0 font-semibold tabular-nums">
+                ${transaction.amount.toFixed(2)}
+              </span>
+              <ActionDropdown transaction={transaction} />
+            </li>
+          ))
+        ) : (
+          <li className="py-10 text-center text-sm text-muted-foreground">
+            No transactions found.
+          </li>
+        )}
+      </ul>
+
       {/* Desktop Table View */}
-      <div className="rounded-md border">
+      <div className="hidden lg:block rounded-md border">
         <Table>
           <TableHeader>
             <TableRow>
@@ -231,17 +269,14 @@ export function TransactionTable({
 
       {/* Pagination */}
       {filteredTransactions.length > 0 && (
-        <div className="flex items-center justify-between space-x-2 py-4">
-          <div className="text-sm text-muted-foreground">
+        <div className="flex flex-col gap-3 py-2 sm:flex-row sm:items-center sm:justify-between md:py-4">
+          <div className="text-sm text-muted-foreground text-center sm:text-left">
             Showing {startIndex + 1} to{' '}
             {Math.min(endIndex, filteredTransactions.length)} of{' '}
             {filteredTransactions.length} transactions
           </div>
           {totalPages > 1 && (
-            <div className="flex items-center space-x-2">
-              <p className="text-sm font-medium">
-                Page {currentPage} of {totalPages}
-              </p>
+            <div className="flex items-center justify-between gap-2 sm:justify-end">
               <Button
                 variant="outline"
                 size="sm"
@@ -251,6 +286,9 @@ export function TransactionTable({
                 <ChevronLeft className="h-4 w-4" />
                 Previous
               </Button>
+              <p className="shrink-0 text-sm font-medium">
+                Page {currentPage} of {totalPages}
+              </p>
               <Button
                 variant="outline"
                 size="sm"

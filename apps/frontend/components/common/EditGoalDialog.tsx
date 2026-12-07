@@ -114,6 +114,7 @@ export function EditGoalDialog({
               <Input
                 id="limitAmount"
                 type="number"
+                inputMode="decimal"
                 value={limitAmount}
                 onChange={(e) => setLimitAmount(e.target.value)}
                 placeholder="0.00"

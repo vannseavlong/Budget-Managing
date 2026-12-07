@@ -24,23 +24,25 @@ export function DashboardHeroCard({
   return (
     <Card
       className={cn(
-        'bg-linear-to-br from-slate-900 to-slate-800 text-white border-none p-6',
+        'bg-linear-to-br from-slate-900 to-slate-800 text-white border-none p-5 sm:p-6',
         className
       )}
     >
-      <div className="flex items-center justify-between">
-        <div className="flex-1">
+      <div className="flex items-center justify-between gap-4">
+        <div className="min-w-0 flex-1">
           <h3 className="text-white/80 text-sm font-medium mb-2">{title}</h3>
           <div className="space-y-1">
-            <div className="flex items-baseline gap-2">
-              <span className="text-2xl md:text-3xl font-bold">{amount}</span>
+            <div className="flex flex-wrap items-baseline gap-x-2">
+              <span className="text-2xl md:text-3xl font-bold tabular-nums">
+                {amount}
+              </span>
               <span className="text-white/60 text-sm">/ {totalBudget}</span>
             </div>
             <p className="text-white/70 text-sm">{remaining}</p>
           </div>
         </div>
 
-        <div className="ml-6">
+        <div className="shrink-0">
           <CircularProgress value={percentage} size={80} strokeWidth={6}>
             <div className="text-center">
               <span className="text-lg font-bold text-white">

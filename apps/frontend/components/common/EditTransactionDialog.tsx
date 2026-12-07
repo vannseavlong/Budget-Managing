@@ -122,6 +122,7 @@ export function EditTransactionDialog({
               <Input
                 id="amount"
                 type="number"
+                inputMode="decimal"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 placeholder="45.5"

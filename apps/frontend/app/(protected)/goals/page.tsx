@@ -169,7 +169,7 @@ export default function GoalsPage() {
   const loading = goalsLoading || transactionsLoading;
 
   return (
-    <div className="p-4 md:p-6 space-y-6">
+    <div className="mx-auto w-full max-w-7xl p-4 md:p-6 space-y-4 md:space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -199,7 +199,7 @@ export default function GoalsPage() {
           No goals yet — add one below to start tracking a spending limit.
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           {goals.map((goal) => {
             const progress = calculateProgress(
               goal.currentAmount,
@@ -210,28 +210,30 @@ export default function GoalsPage() {
             return (
               <Card key={goal.id} className="relative">
                 <CardHeader className="pb-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="h-8 w-8 bg-muted rounded-full flex items-center justify-center">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="h-8 w-8 shrink-0 bg-muted rounded-full flex items-center justify-center">
                         <Target className="h-4 w-4 text-muted-foreground" />
                       </div>
-                      <div>
-                        <CardTitle className="text-lg">{goal.name}</CardTitle>
+                      <div className="min-w-0">
+                        <CardTitle className="text-base sm:text-lg leading-snug break-words">
+                          {goal.name}
+                        </CardTitle>
                         <p className="text-sm text-muted-foreground">
                           {goal.goalType}
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex shrink-0 items-center gap-1 sm:gap-2">
                       {goal.exceeded && (
-                        <div className="flex items-center gap-1 bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-400 px-2 py-1 rounded-full text-xs font-medium">
+                        <div className="flex items-center gap-1 whitespace-nowrap bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-400 px-2 py-1 rounded-full text-xs font-medium">
                           <AlertTriangle className="h-3 w-3" />
                           Over Budget
                         </div>
                       )}
                       {!goal.exceeded && goal.status === 'On Track' && (
-                        <div className="flex items-center gap-1 bg-green-100 dark:bg-green-950/60 text-green-700 dark:text-green-400 px-2 py-1 rounded-full text-xs font-medium">
+                        <div className="flex items-center gap-1 whitespace-nowrap bg-green-100 dark:bg-green-950/60 text-green-700 dark:text-green-400 px-2 py-1 rounded-full text-xs font-medium">
                           <TrendingUp className="h-3 w-3" />
                           On Track
                         </div>
@@ -240,7 +242,11 @@ export default function GoalsPage() {
                       {/* Dropdown Menu */}
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-8 w-8">
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label="Goal actions"
+                          >
                             <MoreHorizontal className="h-4 w-4" />
                           </Button>
                         </DropdownMenuTrigger>
@@ -267,8 +273,8 @@ export default function GoalsPage() {
 
                 <CardContent className="space-y-4">
                   {/* Amount Display */}
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-2xl font-bold">
+                  <div className="flex flex-wrap items-baseline gap-x-2">
+                    <span className="text-2xl font-bold tabular-nums">
                       ${goal.currentAmount.toFixed(2)}
                     </span>
                     <span className="text-muted-foreground">
@@ -293,8 +299,8 @@ export default function GoalsPage() {
                   </div>
 
                   {/* Telegram Alerts */}
-                  <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
-                    <div className="flex items-center gap-2">
+                  <div className="flex items-center justify-between gap-3 p-3 bg-muted/50 rounded-lg">
+                    <div className="flex min-w-0 items-center gap-2">
                       <Bell className="h-4 w-4 text-muted-foreground" />
                       <div>
                         <p className="text-sm font-medium">Telegram Alerts</p>
@@ -312,7 +318,7 @@ export default function GoalsPage() {
                   {/* Exceeded Warning */}
                   {goal.exceeded && (
                     <div className="flex items-center gap-2 p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-lg">
-                      <AlertTriangle className="h-4 w-4 text-red-600 dark:text-red-400" />
+                      <AlertTriangle className="h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
                       <p className="text-sm text-red-700 dark:text-red-400">
                         You&apos;ve exceeded your {goal.period.toLowerCase()}{' '}
                         limit!
@@ -366,6 +372,7 @@ export default function GoalsPage() {
                     <Input
                       id="limitAmount"
                       type="number"
+                      inputMode="decimal"
                       placeholder="0.00"
                       value={newGoalAmount}
                       onChange={(e) => setNewGoalAmount(e.target.value)}

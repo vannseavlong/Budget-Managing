@@ -173,19 +173,20 @@ export function MonthlyIncomeCard({
               <div className="space-y-2">
                 {incomes.map((income) =>
                   editingId === income.id ? (
-                    <div key={income.id} className="flex items-center gap-2">
+                    <div key={income.id} className="flex flex-wrap items-center gap-2">
                       <Input
                         value={editSource}
                         onChange={(e) => setEditSource(e.target.value)}
                         placeholder="Source"
-                        className="flex-1"
+                        className="basis-full sm:basis-0 sm:flex-1"
                       />
-                      <div className="relative w-28">
+                      <div className="relative min-w-0 flex-1 sm:w-28 sm:flex-none">
                         <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">
                           $
                         </span>
                         <Input
                           type="number"
+                          inputMode="decimal"
                           value={editAmount}
                           onChange={(e) => setEditAmount(e.target.value)}
                           placeholder="0"
@@ -195,7 +196,7 @@ export function MonthlyIncomeCard({
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="h-8 w-8 p-0"
+                        className="size-10 p-0 md:size-8"
                         onClick={() => handleUpdate(income.id)}
                       >
                         <Check className="h-4 w-4" />
@@ -203,7 +204,7 @@ export function MonthlyIncomeCard({
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="h-8 w-8 p-0"
+                        className="size-10 p-0 md:size-8"
                         onClick={cancelEdit}
                       >
                         <X className="h-4 w-4" />
@@ -226,7 +227,7 @@ export function MonthlyIncomeCard({
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="h-8 w-8 p-0"
+                              className="size-10 p-0 md:size-8"
                             >
                               <MoreVertical className="h-4 w-4" />
                             </Button>
@@ -253,26 +254,27 @@ export function MonthlyIncomeCard({
             )}
 
             {/* Add new income source */}
-            <div className="flex items-center gap-2 pt-2 border-t">
+            <div className="flex flex-wrap items-center gap-2 pt-3 border-t">
               <Input
                 value={source}
                 onChange={(e) => setSource(e.target.value)}
                 placeholder="Source (e.g. Salary)"
-                className="flex-1"
+                className="basis-full sm:basis-0 sm:flex-1"
               />
-              <div className="relative w-28">
+              <div className="relative min-w-0 flex-1 sm:w-28 sm:flex-none">
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">
                   $
                 </span>
                 <Input
                   type="number"
+                  inputMode="decimal"
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
                   placeholder="0"
                   className="pl-6"
                 />
               </div>
-              <Button size="sm" className="h-9 w-9 p-0" onClick={handleAdd} disabled={!amount}>
+              <Button size="sm" className="size-10 p-0 md:size-9" onClick={handleAdd} disabled={!amount}>
                 <Plus className="h-4 w-4" />
               </Button>
             </div>

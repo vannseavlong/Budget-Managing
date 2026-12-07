@@ -130,10 +130,10 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="p-4 md:p-6 space-y-6">
+    <div className="mx-auto w-full max-w-3xl p-4 md:p-6 space-y-4 md:space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <div>
+        <div className="min-w-0">
           <h1 className="text-lg md:text-xl font-semibold text-foreground">
             Hello, {user?.name || 'Demo User'} 👋
           </h1>
@@ -175,14 +175,14 @@ export default function SettingsPage() {
         <CardContent className="space-y-4">
           {user?.provider === 'password' ? (
             <div className="p-4 border rounded-lg space-y-2">
-              <div className="flex items-center justify-between">
-                <div>
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
                   <h3 className="font-medium">Email &amp; Password</h3>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="truncate text-sm text-muted-foreground">
                     {userProfile?.email || user?.email || 'Loading...'}
                   </p>
                 </div>
-                <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
+                <div className="w-6 h-6 shrink-0 bg-green-500 rounded-full flex items-center justify-center">
                   <span className="text-white text-xs">✓</span>
                 </div>
               </div>
@@ -193,9 +193,9 @@ export default function SettingsPage() {
               )}
             </div>
           ) : (
-            <div className="flex items-center justify-between p-4 border rounded-lg">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full flex items-center justify-center overflow-hidden">
+            <div className="flex items-center justify-between gap-3 p-3 sm:p-4 border rounded-lg">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center overflow-hidden">
                   <Image
                     src="/icons/Google.png"
                     alt="Google"
@@ -204,14 +204,14 @@ export default function SettingsPage() {
                     className="object-contain"
                   />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h3 className="font-medium">Google</h3>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="truncate text-sm text-muted-foreground">
                     {userProfile?.email || user?.email || 'Loading...'}
                   </p>
                 </div>
               </div>
-              <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
+              <div className="w-6 h-6 shrink-0 bg-green-500 rounded-full flex items-center justify-center">
                 <span className="text-white text-xs">✓</span>
               </div>
             </div>
@@ -231,8 +231,8 @@ export default function SettingsPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="flex items-center justify-between">
-            <div>
+          <div className="flex items-center justify-between gap-4">
+            <div className="min-w-0">
               <h3 className="font-medium">Dark Mode</h3>
               <p className="text-sm text-muted-foreground">Toggle dark theme</p>
             </div>
@@ -288,8 +288,8 @@ export default function SettingsPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="flex items-center justify-between">
-            <div>
+          <div className="flex items-center justify-between gap-4">
+            <div className="min-w-0">
               <h3 className="font-medium">Telegram Notifications</h3>
               <p className="text-sm text-muted-foreground">
                 Get budget alerts via Telegram
@@ -313,8 +313,8 @@ export default function SettingsPage() {
         </CardHeader>
         <CardContent className="space-y-4">
           {/* Export Data */}
-          <div className="flex items-center justify-between">
-            <div>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
               <h3 className="font-medium">Export Data</h3>
               <p className="text-sm text-muted-foreground">
                 Download all your data as JSON/CSV backup
@@ -324,7 +324,7 @@ export default function SettingsPage() {
               variant="outline"
               size="sm"
               onClick={handleExportBackup}
-              className="flex items-center gap-2"
+              className="flex w-full items-center gap-2 sm:w-auto"
             >
               <Download className="h-4 w-4" />
               Export Backup
@@ -332,8 +332,8 @@ export default function SettingsPage() {
           </div>
 
           {/* Clear All Data */}
-          <div className="flex items-center justify-between">
-            <div>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
               <h3 className="font-medium text-red-600 dark:text-red-400">
                 Clear All Data
               </h3>
@@ -345,7 +345,7 @@ export default function SettingsPage() {
               variant="outline"
               size="sm"
               onClick={handleClearAllData}
-              className="flex items-center gap-2 text-red-600 dark:text-red-400 border-red-200 dark:border-red-900 hover:bg-red-50 dark:hover:bg-red-950/40"
+              className="flex w-full items-center gap-2 sm:w-auto text-red-600 dark:text-red-400 border-red-200 dark:border-red-900 hover:bg-red-50 dark:hover:bg-red-950/40"
             >
               <Trash2 className="h-4 w-4" />
               Clear All Data

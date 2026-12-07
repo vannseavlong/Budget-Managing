@@ -120,3 +120,34 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Mobile-first base tweaks */
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  body {
+    /* Never let a stray wide element create sideways scrolling on phones */
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* iOS Safari zooms the page when focusing a field under 16px */
+  @media (max-width: 767px) {
+    input,
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
+  }
+}
+
+/* Height of the fixed mobile bottom nav, so other fixed UI can sit above it */
+body:has([data-bottom-nav]) {
+  --bottom-nav-offset: calc(4rem + env(safe-area-inset-bottom));
+}
+@media (min-width: 768px) {
+  body:has([data-bottom-nav]) {
+    --bottom-nav-offset: 0px;
+  }
+}

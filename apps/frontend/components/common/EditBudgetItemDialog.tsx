@@ -127,6 +127,7 @@ export function EditBudgetItemDialog({
               <Input
                 id="cost"
                 type="number"
+                inputMode="decimal"
                 value={expectedCost}
                 onChange={(e) => setExpectedCost(e.target.value)}
                 placeholder="400"

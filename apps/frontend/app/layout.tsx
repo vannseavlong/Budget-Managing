@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import { SWRConfig } from 'swr';
 import { ThemeProvider } from '@/components/providers/theme-provider';
@@ -35,6 +35,18 @@ export const metadata: Metadata = {
       'Comprehensive budget management and financial tracking system',
     images: ['/images/MMS-Logo.png'],
   },
+};
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  // Lets content use the full screen on notched phones; the app shell pads
+  // with env(safe-area-inset-*) where it needs to.
+  viewportFit: 'cover',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)', color: '#0a0a0a' },
+  ],
 };
 
 export default function RootLayout({
