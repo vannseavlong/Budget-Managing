@@ -3,9 +3,9 @@
 - **Repo:** apps/backend
 - **Owner:** SNLRLONG
 - **Tier:** T3 · identity/permissions (account linking), security fix, removes public routes
-- **Claimed by:** none
+- **Claimed by:** Claude Code (main session), 2026-12-08
 - **Worktree:** `.worktrees/telegram-secure-linking/` · **Branch:** `fix/telegram-secure-linking`
-- **Started / updated:** — / 2026-12-08
+- **Started / updated:** 2026-12-08 / 2026-12-08
 - **Docs:** `Tasks/_plans/Cross-telegram-companion.md` (gap found while building quick-add), `docs/BACKEND_REBUILD_PLAN.md` §7
 - **Depends on:** none. **Blocks:** Backend-telegram-quick-add (must merge first)
 - **Touches:** `src/controllers/telegram/handleWebhook.ts` (`/start` branch only), `src/controllers/telegram/connectionStore.ts`, new `src/services/telegram/linkToken.ts`, new `src/controllers/telegram/getLinkUrl.ts`, `src/controllers/telegram/index.ts`, `src/routes/telegram.ts`, `src/controllers/telegram/{fixConnection,createTestConnection,debugNoAuth,debugConnections,debugEnv,testConnection}.ts` (delete), `src/controllers/telegram/configureWebhook.ts` (admin-only), new `tests/linkToken.test.ts`, `render.yaml` + `.env.example` (`TELEGRAM_LINK_SECRET`)
