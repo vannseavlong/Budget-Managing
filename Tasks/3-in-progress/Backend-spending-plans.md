@@ -14,8 +14,8 @@
 Store one planned amount per (period, start_date) and serve the plans overlapping a date range.
 
 ## Gates (T3: all gates)
-- [ ] G1 scope  - [ ] G2 static (`pnpm --filter ./apps/backend run type-check` + lint)  - [ ] G3 tests (new + edge cases, jest in `apps/backend/tests`)  - [ ] G4 run it
-- [ ] G5 code review (strict, fresh agent)  - [ ] G6 security (fresh agent)  - [ ] G7 docs sync (`docs/BACKEND_REBUILD_PLAN.md` §5/§7, `apps/backend/ER-DIAGRAM.md`)
+- [x] G1 scope  - [x] G2 static (type-check clean, lint 0 errors, `lsdb validate` ok)  - [x] G3 tests (new: normalisation, upsert, overlap edges, 400s, delete; 15 pass)  - [ ] G4 run it
+- [ ] G5 code review (strict, fresh agent)  - [ ] G6 security (fresh agent)  - [x] G7 docs sync (`docs/BACKEND_REBUILD_PLAN.md` §5/§7, `apps/backend/ER-DIAGRAM.md`)
 - [ ] G8 PR message  - [ ] G9 human review  - [ ] G10 release plan (new tab auto-synced to every user sheet: rollback = revert; an empty tab left behind is harmless)  - [ ] G11 changelog
 
 ## Done when (acceptance checks)
@@ -26,3 +26,7 @@ Store one planned amount per (period, start_date) and serve the plans overlappin
 - [ ] Tests: normalisation, upsert, overlap query edges (month boundary, week across months)
 - [ ] Root `CHANGELOG.md` entry added
 - [ ] Worktree and branch removed after merge
+
+## Notes (2026-12-08)
+- Built: commits `57894bb`.
+- G4 not run yet: it would add columns or tabs to real Google Sheets, so it waits for the user's go-ahead.

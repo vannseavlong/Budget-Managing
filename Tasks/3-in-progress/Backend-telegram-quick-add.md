@@ -7,15 +7,15 @@
 - **Tier:** T3 · webhook authenticity (security setting), user-sheet schema change (`transactions.source/source_id`), new public write path
 - **Worktree:** `.worktrees/telegram-quick-add/` · **Branch:** `feat/telegram-quick-add`
 - **Docs:** `Tasks/_plans/Cross-telegram-companion.md`, `docs/TELEGRAM_INTEGRATION_SETUP.md`
-- **Depends on:** none
+- **Depends on:** **Backend-telegram-secure-linking + Frontend-telegram-secure-linking must merge first** (found 2026-12-08: chats can be linked to any email, so quick-add would allow writing into another user's Sheet)
 - **Touches:** `src/controllers/telegram/handleWebhook.ts`, `src/controllers/telegram/configureWebhook.ts`, `src/routes/telegram.ts`, `src/controllers/transactions/createTransaction.ts`, `src/controllers/transactions/types.ts`, `src/services/sheetDb/schemas/user/transactions.ts`, new `src/services/transactions/createTransactionRecord.ts`, new `src/services/telegram/parseQuickAdd.ts`, new `tests/parseQuickAdd.test.ts`, `render.yaml` (env var only), `.env.example`
 
 ## Goal
 Texting `coffee 3.5` / `3.5 coffee #food` / `/add 12 lunch #food` to the bot saves a transaction and replies with [Undo] [Change category]. The webhook rejects requests that aren't from Telegram.
 
 ## Gates (T3: all gates)
-- [ ] G1 scope  - [ ] G2 static (`pnpm --filter ./apps/backend run type-check` + lint)  - [ ] G3 tests (new + edge cases, jest in `apps/backend/tests`)  - [ ] G4 run it
-- [ ] G5 code review (strict, fresh agent)  - [ ] G6 security (fresh agent)  - [ ] G7 docs sync (`docs/BACKEND_REBUILD_PLAN.md` §5/§7, `apps/backend/ER-DIAGRAM.md`)
+- [x] G1 scope  - [x] G2 static (type-check clean; lint 0 errors, only the repo's existing warning style)  - [x] G3 tests (36 pass: parser, category resolver, secret check, create/undo/change-category flows, ownership, rate limit)  - [ ] G4 run it
+- [ ] G5 code review (strict, fresh agent)  - [ ] G6 security (fresh agent)  - [x] G7 docs sync (`docs/BACKEND_REBUILD_PLAN.md` §5/§7, `apps/backend/ER-DIAGRAM.md`)
 - [ ] G8 PR message  - [ ] G9 human review  - [ ] G10 release plan (schema auto-sync to every user sheet: rollback = revert; new columns are additive and stay harmless)  - [ ] G11 changelog
 
 ## Done when (acceptance checks)
@@ -29,3 +29,9 @@ Texting `coffee 3.5` / `3.5 coffee #food` / `/add 12 lunch #food` to the bot sav
 - [ ] `/help` lists the quick-add examples
 - [ ] Root `CHANGELOG.md` entry added
 - [ ] Worktree and branch removed after merge
+
+## Notes (2026-12-08)
+- Built on `feat/telegram-quick-add` (commits `30dedeb`, `8fd287c`).
+- Also found: any logged-in user can call `POST /telegram/configure` and re-point the bot webhook. That fix is in Backend-telegram-secure-linking.
+- Inbox: after Backend-income-status merges, switch `/summary` to received-only income (`Tasks/_inbox/Backend-telegram-quick-add/`).
+- G4 not run yet: needs a real bot, ngrok and a linked test account. It also adds columns to real Sheets, so it waits for the user's go-ahead.

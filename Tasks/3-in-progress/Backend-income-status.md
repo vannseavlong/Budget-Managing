@@ -14,8 +14,8 @@
 Each income has a status and an optional expected date; the sum endpoint separates received from pending without changing today's totals.
 
 ## Gates (T3: all gates)
-- [ ] G1 scope  - [ ] G2 static (`pnpm --filter ./apps/backend run type-check` + lint)  - [ ] G3 tests (new + edge cases, jest in `apps/backend/tests`)  - [ ] G4 run it
-- [ ] G5 code review (strict, fresh agent)  - [ ] G6 security (fresh agent)  - [ ] G7 docs sync (`docs/BACKEND_REBUILD_PLAN.md` §5/§7, `apps/backend/ER-DIAGRAM.md`)
+- [x] G1 scope  - [x] G2 static (type-check clean, lint 0 errors, `lsdb validate` ok)  - [x] G3 tests (new: legacy rows read as received, sums, validation; 12 pass)  - [ ] G4 run it
+- [ ] G5 code review (strict, fresh agent)  - [ ] G6 security (fresh agent)  - [x] G7 docs sync (`docs/BACKEND_REBUILD_PLAN.md` §5/§7, `apps/backend/ER-DIAGRAM.md`)
 - [ ] G8 PR message  - [ ] G9 human review  - [ ] G10 release plan (schema auto-sync to every user sheet: rollback = revert; new columns are additive and stay harmless)  - [ ] G11 changelog
 
 ## Done when (acceptance checks)
@@ -25,3 +25,7 @@ Each income has a status and an optional expected date; the sum endpoint separat
 - [ ] Telegram `/summary` still reports the same income figure (it reads the same data)
 - [ ] Root `CHANGELOG.md` entry added
 - [ ] Worktree and branch removed after merge
+
+## Notes (2026-12-08)
+- Built: commits `ae93a4a`, `97bd50d`.
+- G4 not run yet: it would add columns or tabs to real Google Sheets, so it waits for the user's go-ahead.
