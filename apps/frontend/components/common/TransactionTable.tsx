@@ -1,8 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import {
+  MonthYearPicker,
+  type MonthYearValue,
+} from '@/components/common/MonthYearPicker';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -58,7 +62,15 @@ export function TransactionTable({
   const [currentPage, setCurrentPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All Categories');
-  const [selectedTime, setSelectedTime] = useState('All Time');
+  // null = All Time; otherwise the month/year chosen with the shared picker
+  const [selectedMonth, setSelectedMonth] = useState<MonthYearValue | null>(
+    null
+  );
+
+  // Jump back to the first page whenever a filter changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, selectedCategory, selectedMonth]);
 
   // Filter transactions
   const filteredTransactions = transactions.filter((transaction) => {
@@ -71,7 +83,13 @@ export function TransactionTable({
       selectedCategory === 'All Categories' ||
       transaction.category === selectedCategory;
 
-    return matchesSearch && matchesCategory;
+    const matchesMonth =
+      selectedMonth === null ||
+      transaction.date.startsWith(
+        `${selectedMonth.year}-${String(selectedMonth.month).padStart(2, '0')}`
+      );
+
+    return matchesSearch && matchesCategory && matchesMonth;
   });
 
   const totalPages = Math.ceil(filteredTransactions.length / pageSize);
@@ -161,35 +179,12 @@ export function TransactionTable({
                 </DropdownMenuContent>
               </DropdownMenu>
 
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="outline"
-                    className="flex min-w-0 items-center justify-between gap-2"
-                  >
-                    <span className="truncate">{selectedTime}</span>
-                    <ChevronDown className="h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent>
-                  <DropdownMenuItem onClick={() => setSelectedTime('All Time')}>
-                    All Time
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setSelectedTime('Today')}>
-                    Today
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={() => setSelectedTime('This Week')}
-                  >
-                    This Week
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={() => setSelectedTime('This Month')}
-                  >
-                    This Month
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <MonthYearPicker
+                value={selectedMonth}
+                onChange={setSelectedMonth}
+                allLabel="All Time"
+                className="min-w-0 justify-between"
+              />
             </div>
           )}
         </div>
