@@ -71,9 +71,23 @@ describe('income request validation', () => {
     expect(() =>
       createIncomeSchema.parse({ ...base, expected_date: '25/12/2026' })
     ).toThrow();
-    expect(() =>
-      createIncomeSchema.parse({ ...base, expected_date: '2026-13-45' })
-    ).toThrow();
+    for (const bad of [
+      '2026-13-45',
+      '2026-02-30',
+      '2026-04-31',
+      '0000-01-01',
+    ]) {
+      expect(() =>
+        createIncomeSchema.parse({ ...base, expected_date: bad })
+      ).toThrow();
+    }
+    expect(
+      createIncomeSchema.parse({ ...base, expected_date: '2028-02-29' })
+        .expected_date
+    ).toBe('2028-02-29');
+    expect(
+      createIncomeSchema.parse({ ...base, expected_date: null }).expected_date
+    ).toBeNull();
   });
 
   it('leaves status untouched on update when omitted, and allows clearing the date', () => {
