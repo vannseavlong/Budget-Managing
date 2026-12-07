@@ -10,6 +10,7 @@ import { logger } from './utils/logger';
 import { errorHandler } from './middleware/errorHandler';
 import { notFoundHandler } from './middleware/notFoundHandler';
 import { securityMiddleware } from './middleware/security';
+import { checkAdminTokens } from './services/sheetDb/adminTokenCheck';
 
 // Import routes
 import authRoutes from './routes/auth';
@@ -146,6 +147,7 @@ process.on('SIGINT', () => {
 app.listen(Number(PORT), '0.0.0.0', () => {
   logger.info(`Server is running on port ${PORT}`);
   logger.info(`Environment: ${process.env.NODE_ENV || 'development'}`);
+  void checkAdminTokens();
 });
 
 export default app;

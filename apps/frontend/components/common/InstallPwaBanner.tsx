@@ -1,10 +1,28 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Download, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 const DISMISS_KEY = 'pwa-install-dismissed';
+
+// localStorage can throw (private mode, blocked storage) — treat a failure
+// as "not dismissed" on read and best-effort on write.
+function readDismissed(): boolean {
+  try {
+    return localStorage.getItem(DISMISS_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+function writeDismissed(): void {
+  try {
+    localStorage.setItem(DISMISS_KEY, 'true');
+  } catch {
+    /* ignore */
+  }
+}
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -15,6 +33,11 @@ export function InstallPwaBanner() {
   const [installEvent, setInstallEvent] =
     useState<BeforeInstallPromptEvent | null>(null);
   const [visible, setVisible] = useState(false);
+  // Survives re-renders and is checked inside the event handler: the
+  // browser can fire `beforeinstallprompt` again after the user closed the
+  // banner (e.g. on navigation), and a handler that only checked storage at
+  // mount time would pop the banner right back up.
+  const dismissedRef = useRef(false);
 
   useEffect(() => {
     if ('serviceWorker' in navigator) {
@@ -24,23 +47,32 @@ export function InstallPwaBanner() {
     const isStandalone = window.matchMedia(
       '(display-mode: standalone)'
     ).matches;
-    const dismissed = localStorage.getItem(DISMISS_KEY) === 'true';
+    dismissedRef.current = readDismissed();
 
-    if (isStandalone || dismissed) return;
+    if (isStandalone || dismissedRef.current) return;
 
     const handler = (event: Event) => {
       event.preventDefault();
       setInstallEvent(event as BeforeInstallPromptEvent);
-      setVisible(true);
+      if (!dismissedRef.current) setVisible(true);
+    };
+    const installed = () => {
+      dismissedRef.current = true;
+      setVisible(false);
     };
 
     window.addEventListener('beforeinstallprompt', handler);
-    return () => window.removeEventListener('beforeinstallprompt', handler);
+    window.addEventListener('appinstalled', installed);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handler);
+      window.removeEventListener('appinstalled', installed);
+    };
   }, []);
 
   const dismiss = () => {
+    dismissedRef.current = true;
     setVisible(false);
-    localStorage.setItem(DISMISS_KEY, 'true');
+    writeDismissed();
   };
 
   const install = async () => {
@@ -48,6 +80,7 @@ export function InstallPwaBanner() {
     await installEvent.prompt();
     const { outcome } = await installEvent.userChoice;
     if (outcome === 'accepted') {
+      dismissedRef.current = true;
       setVisible(false);
     } else {
       dismiss();

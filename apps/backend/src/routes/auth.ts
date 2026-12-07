@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { authenticateToken } from '../middleware/auth';
+import { warmCache } from '../middleware/warmCache';
 import {
   googleAuth,
   googleCallback,
@@ -22,7 +23,7 @@ router.post('/refresh', refresh);
 router.post('/verify-email', verifyEmail);
 
 // Protected routes
-router.get('/profile', authenticateToken, getProfile);
+router.get('/profile', authenticateToken, warmCache, getProfile);
 router.post('/logout', authenticateToken, logout);
 
 export default router;

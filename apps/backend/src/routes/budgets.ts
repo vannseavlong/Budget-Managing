@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { authenticateToken } from '../middleware/auth';
+import { warmCache } from '../middleware/warmCache';
 import {
   getBudgets,
   createBudget,
@@ -20,7 +21,7 @@ import {
 // router per the rebuild plan (docs/BACKEND_REBUILD_PLAN.md).
 const router: Router = Router();
 
-router.use(authenticateToken);
+router.use(authenticateToken, warmCache);
 
 // ---------------------------------------------------------------------------
 // IMPORTANT: /items/* and /incomes/* routes MUST come before /:id routes,

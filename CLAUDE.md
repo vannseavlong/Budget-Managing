@@ -227,3 +227,9 @@ rebuild has no equivalent legacy layer at all — see `docs/BACKEND_REBUILD_PLAN
   `docs/PROJECT_OVERVIEW.md` and `README.md`'s architecture sections describe an even
   earlier/aspirational state (npm workspaces, MFA, a different directory layout) that doesn't
   match any version of the code — treat both as unreliable for architecture questions.
+
+## Agent rules
+
+Shared rules for every agent live in `AGENTS.md` and apply here too:
+
+@AGENTS.md

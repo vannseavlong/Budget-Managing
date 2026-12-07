@@ -6,6 +6,7 @@ import {
 } from '../../services/sheetDb/adminStats';
 import { comparePassword } from '../../services/auth/password';
 import { signAccessToken, signRefreshToken } from '../../services/auth/jwt';
+import { warmUserCache } from '../../services/sheetDb/userContext';
 import { isAdminEmail } from '../../utils/adminRole';
 import { loginSchema } from './types';
 import { logger } from '../../utils/logger';
@@ -41,6 +42,9 @@ export async function login(req: Request, res: Response): Promise<void> {
     const role = isAdminEmail(email) ? 'admin' : 'user';
     await recordLogin(email);
 
+    // First-load warm-up — see googleCallback.ts.
+    void warmUserCache(email, existing.actor_sheet_id as string);
+
     const token = signAccessToken({
       email,
       name: existing.name as string,
@@ -61,7 +65,7 @@ export async function login(req: Request, res: Response): Promise<void> {
       res.status(400).json({
         success: false,
         message: 'Validation error',
-        errors: error.errors,
+        errors: error.issues,
       });
       return;
     }
