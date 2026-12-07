@@ -16,16 +16,10 @@ export const sendTelegramMessageSchema = z.object({
 });
 
 export const configureWebhookSchema = z.object({
-  webhook_url: z.string().url('Valid webhook URL is required'),
-  bot_token: z.string().min(1, 'Bot token is required').optional(),
-});
-
-export const connectTelegramSchema = z.object({
-  telegram_data: z.object({
-    id: z.union([z.string(), z.number()]),
-    username: z.string().optional(),
-    first_name: z.string().optional(),
-  }),
+  webhook_url: z
+    .string()
+    .url('Valid webhook URL is required')
+    .refine((u) => u.startsWith('https://'), 'Webhook URL must use https'),
 });
 
 export const setupNotificationsSchema = z.object({
@@ -41,7 +35,6 @@ export const setupNotificationsSchema = z.object({
 // Type definitions
 export type SendTelegramMessageData = z.infer<typeof sendTelegramMessageSchema>;
 export type ConfigureWebhookData = z.infer<typeof configureWebhookSchema>;
-export type ConnectTelegramData = z.infer<typeof connectTelegramSchema>;
 export type SetupNotificationsData = z.infer<typeof setupNotificationsSchema>;
 
 // Get bot token from environment variable

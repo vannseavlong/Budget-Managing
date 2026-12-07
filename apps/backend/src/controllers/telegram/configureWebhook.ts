@@ -20,13 +20,14 @@ export async function configureWebhook(
 ): Promise<void> {
   try {
     const validatedData = configureWebhookSchema.parse(req.body);
-    const botToken = getBotToken() || validatedData.bot_token;
+    // Admin-only route (see routes/telegram.ts). Only the server's own bot
+    // token is used; a token in the request body is ignored.
+    const botToken = getBotToken();
 
     if (!botToken) {
-      res.status(400).json({
+      res.status(503).json({
         success: false,
-        message:
-          'Bot token is required. Provide it in request body or set TELEGRAM_BOT_TOKEN environment variable.',
+        message: 'TELEGRAM_BOT_TOKEN is not configured on the server.',
       });
       return;
     }
@@ -71,15 +72,25 @@ export async function configureWebhook(
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             commands: [
-              { command: 'start', description: 'Start the bot / connect your account' },
+              {
+                command: 'start',
+                description: 'Start the bot / connect your account',
+              },
               { command: 'help', description: 'Show available commands' },
-              { command: 'status', description: 'Check your connection status' },
-              { command: 'summary', description: "This month's income/expense summary" },
+              {
+                command: 'status',
+                description: 'Check your connection status',
+              },
+              {
+                command: 'summary',
+                description: "This month's income/expense summary",
+              },
             ],
           }),
         }
       );
-      const commandsData = (await commandsResponse.json()) as TelegramApiResponse;
+      const commandsData =
+        (await commandsResponse.json()) as TelegramApiResponse;
       if (!commandsResponse.ok || !commandsData.ok) {
         logger.error('Telegram setMyCommands call failed:', commandsData);
       }
@@ -93,7 +104,8 @@ export async function configureWebhook(
         webhook_url: validatedData.webhook_url,
         bot_configured: true,
       },
-      message: telegramData.description || 'Telegram webhook configured successfully',
+      message:
+        telegramData.description || 'Telegram webhook configured successfully',
     });
   } catch (error) {
     if (error instanceof z.ZodError) {

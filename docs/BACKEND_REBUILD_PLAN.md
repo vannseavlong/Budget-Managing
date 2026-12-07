@@ -322,7 +322,7 @@ from `api-config.ts` alone).
 | `POST /api/v1/telegram/disconnect` | `TelegramConnectionCard.tsx` |
 | `POST /api/v1/telegram/send` | `SendToTelegramButton.tsx` |
 | `POST /api/v1/telegram/webhook` | Telegram's servers, not the frontend |
-| `POST /api/v1/telegram/connect`, `configure`, `setup-notifications`, debug/test routes | `backend-v1` had these; no live frontend call site found for most (`connect` is used by the Telegram bot's deep-link flow server-side, not by frontend JS). Carry forward the ones the bot integration needs; drop the `debug-*`/`test-*`/`fix-connection` routes — those were manual-testing scaffolding, not product surface (see `docs/TELEGRAM_INTEGRATION_SETUP.md` for what the bot side actually needs). |
+| `GET /api/v1/telegram/link` | **New 2026-12** (`Backend-telegram-secure-linking`): returns a signed, 15-minute `https://t.me/<bot>?start=c_<token>` connect link for the signed-in user. It replaces the forgeable `connect_<email>` deep link and `POST /telegram/connect` (both removed). `POST /telegram/configure` is admin-only and uses only the server's bot token. `POST /telegram/send` only sends to the caller's own linked chat. The `debug-*`, `test-*` and `fix-connection` routes were removed. |
 | `GET /api/v1/sheets/connect`, `/sync`, `/disconnect` | Defined in `api-config.ts`; **no live frontend call site found**. Confirm before building — may be entirely vestigial. |
 | `GET /api/v1/admin/stats?activeWindowDays=` | `admin-service.ts` |
 

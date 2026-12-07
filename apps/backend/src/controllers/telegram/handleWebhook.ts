@@ -6,6 +6,11 @@ import {
 } from './connectionStore';
 import { getUserTable } from '../../services/sheetDb/userContext';
 import { getBotToken } from './types';
+import { getAdminUsersTable } from '../../services/sheetDb/adminStats';
+import {
+  LINK_PREFIX,
+  verifyLinkToken,
+} from '../../services/telegram/linkToken';
 
 // Telegram Bot API update shapes — only the fields this handler reads.
 interface TelegramUser {
@@ -86,51 +91,70 @@ async function handleMessage(message: TelegramInboundMessage): Promise<void> {
   if (text && text.startsWith('/start')) {
     const startParam = text.split(' ')[1]; // parameter after /start
 
+    // The start parameter can be a live connect token: never log it.
     logger.info('Processing /start command:', {
-      fullText: text,
-      startParam,
+      hasParam: Boolean(startParam),
+      paramKind: startParam?.slice(0, 2),
       chatId,
-      username,
     });
 
     if (startParam && startParam.startsWith('connect_')) {
-      // Deep-link email encoding scheme (ported verbatim from
-      // backend-v1's handleWebhook.ts): the app builds the link as
-      // `/start connect_<email with '@' -> '_at_' and '.' -> '_dot_'>`,
-      // so decoding is the exact inverse of those two replacements.
-      const emailEncoded = startParam.replace('connect_', '');
-      const email = emailEncoded.replace(/_at_/g, '@').replace(/_dot_/g, '.');
-
-      logger.info('Email decoding process:', {
-        originalParam: startParam,
-        emailEncoded,
-        decodedEmail: email,
-      });
+      // Old unsigned links (`connect_<email>`) could be forged to link any
+      // account, so they no longer link anything.
+      await sendTelegramMessage(
+        chatId,
+        `⚠️ This connect link is out of date.\n\n` +
+          `Open Budget Manager → Settings and press *Connect to Telegram* ` +
+          `again to get a new one.`
+      );
+    } else if (startParam && startParam.startsWith(LINK_PREFIX)) {
+      const verified = verifyLinkToken(startParam);
+      if (!verified.ok) {
+        logger.warn('Rejected Telegram connect link', {
+          reason: verified.error,
+          chatId,
+        });
+        await sendTelegramMessage(
+          chatId,
+          verified.error === 'expired'
+            ? `⌛ This connect link has expired (links last 15 minutes).\n\n` +
+                `Press *Connect to Telegram* in your Budget Manager settings again.`
+            : `❌ This connect link isn't valid.\n\n` +
+                `Press *Connect to Telegram* in your Budget Manager settings to get a new one.`
+        );
+        return;
+      }
 
       try {
-        const result = await upsertTelegramConnectionByEmail(email, {
-          chatId: chatId.toString(),
-          telegramUsername: username,
-          status: 'connected',
+        const usersTable = await getAdminUsersTable();
+        const account = await usersTable.findOne({
+          where: { _id: verified.rowId },
         });
-
-        if (!result) {
+        if (!account) {
           await sendTelegramMessage(
             chatId,
-            `❌ *Connection Failed*\n\n` +
-              `No Budget Manager account was found for \`${email}\`.\n\n` +
-              `Please make sure you're using the Connect link from your ` +
-              `Budget Manager app settings.`
+            `❌ *Connection Failed*\n\nThat Budget Manager account no longer exists.`
           );
           return;
         }
+        const email = String(account.email);
+        await upsertTelegramConnectionByEmail(
+          email,
+          {
+            chatId: chatId.toString(),
+            telegramUsername: username,
+            status: 'connected',
+          },
+          String(account.actor_sheet_id)
+        );
 
         await sendTelegramMessage(
           chatId,
           `🎉 *Connection Successful!*\n\n` +
             `Your Telegram account has been linked to:\n` +
             `📧 Email: \`${email}\`\n` +
-            `👤 Telegram: @${username || 'Unknown'}\n` +
+            // Usernames often contain `_`, which Markdown reads as italics.
+            `👤 Telegram: @${(username || 'Unknown').replace(/_/g, '\\_')}\n` +
             `🆔 Chat ID: \`${chatId}\`\n\n` +
             `✅ *What's enabled:*\n` +
             `• Budget alerts and notifications\n` +

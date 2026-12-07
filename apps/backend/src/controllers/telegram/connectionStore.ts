@@ -8,10 +8,11 @@ import { logger } from '../../utils/logger';
  * restarts or multi-instance deployment) with real persistence in each
  * user's own `telegram_connections` sheet.
  *
- * Both write paths — the authenticated `POST /telegram/connect` route and
- * the public `/start connect_<email>` webhook deep-link handler — funnel
- * through `upsertTelegramConnectionByEmail` below so the persistence logic
- * only exists once.
+ * The only write path is the bot's `/start c_<token>` handler, where the
+ * token is a signed, expiring link issued to the signed-in user by
+ * GET /telegram/link (services/telegram/linkToken.ts). The old
+ * `/start connect_<email>` link and `POST /telegram/connect` trusted
+ * whatever email or chat id they were given and were removed.
  */
 
 export type TelegramConnectionStatus = 'connected' | 'pending' | 'disconnected';
@@ -29,10 +30,7 @@ export interface UpsertConnectionResult {
 
 /**
  * Resolves a user's email to their actor sheet id via the admin `users`
- * registry. This lookup is unavoidable for the webhook path (Telegram's
- * webhook carries no JWT, only whatever email we decode out of the
- * `/start connect_<email>` payload) and is skipped for already-authenticated
- * callers that pass `actorSheetIdHint`.
+ * registry. Skipped for callers that pass `actorSheetIdHint`.
  */
 export async function resolveActorSheetId(
   email: string
@@ -46,7 +44,7 @@ export async function resolveActorSheetId(
  * Reverse lookup for bot commands that only ever have a chat_id (no JWT,
  * no email) — e.g. `/summary`. Relies on `chat_id` being stamped onto the
  * admin `users` row by `upsertTelegramConnectionByEmail` below, so this
- * only resolves once a user has completed the `/start connect_<email>`
+ * only resolves once a user has completed the `/start c_<token>`
  * flow at least once.
  */
 export async function resolveUserByChatId(
@@ -105,9 +103,25 @@ export async function upsertTelegramConnectionByEmail(
   // Also stamp chat_id onto the admin registry so resolveUserByChatId()
   // can look this account up from a bare chat_id later (bot commands like
   // /summary have no JWT/email to go on, only the chat_id Telegram gives
-  // us). Best-effort: never blocks the connection itself.
+  // us). One chat belongs to one account: clear it from any other account
+  // first, otherwise resolveUserByChatId() could keep answering with the
+  // old one. Best-effort: never blocks the connection itself.
   try {
     const usersTable = await getAdminUsersTable();
+    const all = await usersTable.findMany({});
+    for (const other of all as Record<string, unknown>[]) {
+      if (
+        other.email !== email &&
+        other.chat_id != null &&
+        String(other.chat_id) === input.chatId
+      ) {
+        await usersTable.update({
+          where: { email: other.email as string },
+          data: { chat_id: null },
+        });
+        logger.info('Moved Telegram chat to another account');
+      }
+    }
     await usersTable.update({
       where: { email },
       data: { chat_id: input.chatId },

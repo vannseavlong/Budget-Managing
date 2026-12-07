@@ -18,7 +18,7 @@ export default defineTable({
     google_sub: string(),
     name: string().required(),
     last_login_at: date(),
-    // Populated on `/start connect_<email>` (see connectionStore.ts) so
+    // Populated on `/start c_<token>` (see connectionStore.ts) so
     // the Telegram webhook — which only ever has a chat_id, never a JWT —
     // can resolve straight back to an account without scanning every
     // user's sheet.
