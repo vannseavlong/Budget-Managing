@@ -89,3 +89,5 @@ newrelic_agent.log
 
 # longcelot-sheet-db CLI (OAuth token cache from `lsdb sync`/etc — never commit)
 .lsdb-tokens.json
+# Agent-SetUp: task worktrees (one per task, removed after merge)
+/.worktrees/
