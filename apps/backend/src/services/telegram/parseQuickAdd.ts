@@ -71,10 +71,10 @@ export function parseQuickAdd(input: string): QuickAddResult {
     return { ok: false, error: 'bad-amount' };
   }
 
-  const name = words
-    .filter((_, i) => i !== amountIndex)
-    .join(' ')
+  // Cut by code point so an emoji at the limit is not split in half.
+  const name = Array.from(words.filter((_, i) => i !== amountIndex).join(' '))
     .slice(0, MAX_NAME_LENGTH)
+    .join('')
     .trim();
   if (!name) return { ok: false, error: 'no-name' };
 

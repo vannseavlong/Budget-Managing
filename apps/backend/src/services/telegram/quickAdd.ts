@@ -15,18 +15,28 @@ export const UNDO_WINDOW_MS = 15 * 60 * 1000;
 const RATE_LIMIT = 20; // quick-adds per chat per minute
 const MAX_CATEGORY_BUTTONS = 24;
 
+type ChatType = 'private' | 'group' | 'supergroup' | 'channel';
+
 export interface InboundMessage {
   message_id: number;
   date?: number; // unix seconds
-  chat: { id: number };
+  chat: { id: number; type?: ChatType };
   text?: string;
 }
 
 export interface CallbackQuery {
   id: string;
   data?: string;
-  message?: { message_id: number; chat: { id: number } };
+  from?: { id: number };
+  message?: { message_id: number; chat: { id: number; type?: ChatType } };
 }
+
+const PRIVATE_ONLY =
+  '🔒 For privacy, Budget Manager only works in a private chat with the bot.';
+
+/** Quick-add only runs in a private chat: in a group anyone could use it. */
+const isPrivate = (chat: { type?: ChatType }) =>
+  chat.type === undefined || chat.type === 'private';
 
 const HELP_EXAMPLES =
   'Log a spend by sending, for example:\n' +
@@ -118,7 +128,9 @@ function categoryKeyboard(
       if (i % 3 === 0) rows.push([]);
       rows[rows.length - 1].push({
         text: categoryLabel(c),
-        callback_data: `s:${txId}:${i}`,
+        // The category id, not its position: the list can change between
+        // showing the buttons and the tap.
+        callback_data: `s:${txId}:${c._id}`,
       });
     });
   rows.push([{ text: '« Back', callback_data: `b:${txId}` }]);
@@ -143,43 +155,76 @@ const NOT_LINKED =
 
 export async function handleQuickAdd(message: InboundMessage): Promise<void> {
   const chatId = message.chat.id;
+  if (!isPrivate(message.chat)) {
+    await sendText(chatId, PRIVATE_ONLY);
+    return;
+  }
   const parsed = parseQuickAdd(message.text ?? '');
 
-  const user = await resolveUserByChatId(String(chatId));
-  if (!user) {
-    await sendText(chatId, NOT_LINKED);
-    return;
-  }
-  if (!parsed.ok) {
-    await sendText(chatId, ERROR_TEXT[parsed.error]);
-    return;
-  }
-  if (!allowQuickAdd(String(chatId))) {
-    await sendText(
-      chatId,
-      '⏳ Too many entries at once. Try again in a minute.'
-    );
-    return;
-  }
-
-  const { amount, name, tag } = parsed.value;
-  const ctx = { email: user.email, spreadsheetId: user.actorSheetId };
-
   try {
-    const [categories, transactions, currency] = await Promise.all([
+    const user = await resolveUserByChatId(String(chatId));
+    if (!user) {
+      await sendText(chatId, NOT_LINKED);
+      return;
+    }
+    if (!parsed.ok) {
+      await sendText(chatId, ERROR_TEXT[parsed.error]);
+      return;
+    }
+    if (!allowQuickAdd(String(chatId))) {
+      await sendText(
+        chatId,
+        '⏳ Too many entries at once. Try again in a minute.'
+      );
+      return;
+    }
+
+    const { amount, name, tag } = parsed.value;
+    const ctx = { email: user.email, spreadsheetId: user.actorSheetId };
+    const sourceId = `${chatId}:${message.message_id}`;
+
+    const [categories, allTransactions, currency] = await Promise.all([
       getUserTable(ctx.email, ctx.spreadsheetId, 'categories').then((t) =>
         t.findMany({})
       ),
       getUserTable(ctx.email, ctx.spreadsheetId, 'transactions').then((t) =>
-        t.findMany({})
+        t.findMany({ includeDeleted: true })
       ),
       userCurrency(ctx.email, ctx.spreadsheetId),
     ]);
 
+    // Telegram re-delivers an update when our reply was slow or the
+    // process restarted mid-request: never save the same message twice.
+    const already = (allTransactions as Record<string, unknown>[]).find(
+      (t) => t.source === 'telegram' && t.source_id === sourceId
+    );
+    if (already) {
+      if (!already._deleted_at) {
+        await sendText(
+          chatId,
+          savedText({
+            amount: Number(already.amount),
+            name: String(already.name),
+            categoryLabel: categoryLabel(
+              (categories as unknown as CategoryRow[]).find(
+                (c) => String(c._id) === String(already.category_id)
+              ) ?? { name: already.category_name }
+            ),
+            currency,
+          }),
+          savedKeyboard(String(already._id))
+        );
+      }
+      return;
+    }
+
+    const transactions = (allTransactions as Record<string, unknown>[]).filter(
+      (t) => !t._deleted_at
+    );
     const resolved = resolveCategory(
       { name, tag },
       categories as unknown as CategoryRow[],
-      transactions as Record<string, unknown>[]
+      transactions
     );
     if (!resolved) {
       await sendText(
@@ -197,7 +242,7 @@ export async function handleQuickAdd(message: InboundMessage): Promise<void> {
       category_name: String(resolved.category.name),
       date: when.toISOString(),
       source: 'telegram',
-      source_id: `${chatId}:${message.message_id}`,
+      source_id: sourceId,
     });
 
     let text = savedText({
@@ -223,18 +268,20 @@ export async function handleQuickAdd(message: InboundMessage): Promise<void> {
 
 type CallbackAction =
   | { kind: 'undo' | 'categories' | 'back'; txId: string }
-  | { kind: 'set'; txId: string; index: number };
+  | { kind: 'set'; txId: string; categoryId: string };
 
 export function parseCallbackData(data: string): CallbackAction | null {
-  const m = /^([ucbs]):([A-Za-z0-9_-]{1,50})(?::(\d{1,2}))?$/.exec(data);
+  // lsdb ids are 21-char nanoids; 30 leaves room while keeping the whole
+  // string within Telegram's 64-byte callback_data limit.
+  const m = /^([ucbs]):([A-Za-z0-9_-]{1,30})(?::([A-Za-z0-9_-]{1,30}))?$/.exec(
+    data
+  );
   if (!m) return null;
-  const [, code, txId, index] = m;
+  const [, code, txId, categoryId] = m;
   if (code === 's') {
-    return index === undefined
-      ? null
-      : { kind: 'set', txId, index: Number(index) };
+    return categoryId === undefined ? null : { kind: 'set', txId, categoryId };
   }
-  if (index !== undefined) return null;
+  if (categoryId !== undefined) return null;
   return {
     kind: code === 'u' ? 'undo' : code === 'c' ? 'categories' : 'back',
     txId,
@@ -267,10 +314,22 @@ export async function handleQuickAddCallback(
   query: CallbackQuery
 ): Promise<boolean> {
   const action = query.data ? parseCallbackData(query.data) : null;
-  if (!action || !query.message) return false; // not ours
+  if (!action) return false; // not ours
+  if (!query.message) {
+    // Too old for Telegram to include the message: just stop the spinner.
+    await answerCallback(query.id, 'This button has expired.');
+    return true;
+  }
 
   const chatId = query.message.chat.id;
   const messageId = query.message.message_id;
+  if (
+    !isPrivate(query.message.chat) ||
+    (query.from && query.from.id !== chatId)
+  ) {
+    await answerCallback(query.id, PRIVATE_ONLY);
+    return true;
+  }
 
   try {
     const user = await resolveUserByChatId(String(chatId));
@@ -344,14 +403,14 @@ export async function handleQuickAddCallback(
         return true;
       }
       case 'set': {
-        const categories = sortCategories(
-          (await (
-            await getUserTable(ctx.email, ctx.spreadsheetId, 'categories')
-          ).findMany({})) as unknown as CategoryRow[]
-        ).slice(0, MAX_CATEGORY_BUTTONS);
-        const category = categories[action.index];
+        const categories = (await (
+          await getUserTable(ctx.email, ctx.spreadsheetId, 'categories')
+        ).findMany({})) as unknown as CategoryRow[];
+        const category = categories.find(
+          (c) => String(c._id) === action.categoryId
+        );
         if (!category) {
-          await answerCallback(query.id, 'Categories changed, try again.');
+          await answerCallback(query.id, 'That category no longer exists.');
           return true;
         }
         await txTable.update({

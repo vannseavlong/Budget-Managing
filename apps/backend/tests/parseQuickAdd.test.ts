@@ -74,8 +74,11 @@ describe('parseQuickAdd', () => {
     expect(err('   ')).toBe('empty');
   });
 
-  it('caps very long names', () => {
+  it('caps very long names without splitting an emoji', () => {
     expect(ok(`${'x'.repeat(300)} 5`).name).toHaveLength(100);
+    const name = ok(`${'x'.repeat(99)}😀😀 5`).name;
+    expect(Array.from(name)).toHaveLength(100);
+    expect(name.endsWith('😀')).toBe(true);
   });
 });
 

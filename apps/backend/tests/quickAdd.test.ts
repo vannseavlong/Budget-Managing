@@ -5,7 +5,9 @@ jest.mock('longcelot-sheet-db', () => ({
 
 const tables: Record<string, any[]> = {};
 const makeTable = (name: string) => ({
-  findMany: jest.fn(async () => tables[name] ?? []),
+  findMany: jest.fn(async (opts?: { includeDeleted?: boolean }) =>
+    (tables[name] ?? []).filter((r) => opts?.includeDeleted || !r._deleted_at)
+  ),
   findOne: jest.fn(async ({ where }: any) =>
     (tables[name] ?? []).find((r) => r._id === where._id && !r._deleted_at)
   ),
@@ -164,6 +166,37 @@ describe('handleQuickAdd', () => {
     expect(lastText()).toContain("Couldn't save");
   });
 
+  it('does not save a re-delivered update twice', async () => {
+    await handleQuickAdd(msg('coffee 3.5', 42));
+    await handleQuickAdd(msg('coffee 3.5', 42));
+    expect(tables.transactions).toHaveLength(1);
+    expect(lastText()).toBe('✅ Saved $3.50 · coffee → 🍔 Food');
+  });
+
+  it('does not bring back an undone entry on re-delivery', async () => {
+    await handleQuickAdd(msg('coffee 3.5', 42));
+    tables.transactions[0]._deleted_at = 'now';
+    fetchMock.mockClear();
+    await handleQuickAdd(msg('coffee 3.5', 42));
+    expect(tables.transactions).toHaveLength(1);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('refuses group chats', async () => {
+    await handleQuickAdd({
+      ...msg('coffee 3'),
+      chat: { id: CHAT, type: 'group' },
+    });
+    expect(lastText()).toContain('private chat');
+    expect(tables.transactions).toBeUndefined();
+  });
+
+  it('replies instead of throwing when the account lookup fails', async () => {
+    resolveUserByChatId.mockRejectedValueOnce(new Error('admin sheet down'));
+    await expect(handleQuickAdd(msg('coffee 3'))).resolves.toBeUndefined();
+    expect(lastText()).toContain("Couldn't save");
+  });
+
   it('rate-limits a flood from one chat', () => {
     const now = Date.now();
     for (let i = 0; i < 20; i++) expect(allowQuickAdd('9', now)).toBe(true);
@@ -188,10 +221,10 @@ describe('callbacks', () => {
 
   it('parses only well-formed callback data', () => {
     expect(parseCallbackData('u:t1')).toEqual({ kind: 'undo', txId: 't1' });
-    expect(parseCallbackData('s:t1:3')).toEqual({
+    expect(parseCallbackData('s:t1:c3')).toEqual({
       kind: 'set',
       txId: 't1',
-      index: 3,
+      categoryId: 'c3',
     });
     expect(parseCallbackData('s:t1')).toBeNull();
     expect(parseCallbackData('u:t1:2')).toBeNull();
@@ -242,11 +275,11 @@ describe('callbacks', () => {
     const keyboard = botCalls().find(([m]) => m === 'editMessageText')![1]
       .reply_markup.inline_keyboard;
     expect(keyboard[0].map((b: any) => b.callback_data)).toEqual([
-      's:t1:0',
-      's:t1:1',
+      's:t1:c1',
+      's:t1:c2',
     ]);
 
-    await press('s:t1:1');
+    await press('s:t1:c2');
     expect(tables.transactions[0]).toMatchObject({
       category_id: 'c2',
       category_name: 'Transport',
@@ -254,9 +287,33 @@ describe('callbacks', () => {
     expect(lastText()).toBe('✅ Saved $3.50 · coffee → 🚌 Transport');
   });
 
-  it('copes with a stale category index', async () => {
-    await press('s:t1:9');
-    expect(tables.transactions[0].category_id).toBe('c1');
+  it('picks the tapped category by id even if the list changed', async () => {
+    // A category added after the keyboard was shown shifts every position.
+    tables.categories.unshift({ _id: 'c0', name: 'Aaa' });
+    await press('s:t1:c2');
+    expect(tables.transactions[0].category_id).toBe('c2');
+    await press('s:t1:gone');
+    expect(tables.transactions[0].category_id).toBe('c2');
+  });
+
+  it('refuses taps in group chats or from another person', async () => {
+    await handleQuickAddCallback({
+      id: 'q2',
+      data: 'u:t1',
+      from: { id: 777 },
+      message: { message_id: 7, chat: { id: CHAT } },
+    });
+    await handleQuickAddCallback({
+      id: 'q3',
+      data: 'u:t1',
+      message: { message_id: 7, chat: { id: CHAT, type: 'group' } },
+    });
+    expect(tables.transactions[0]._deleted_at).toBeUndefined();
+  });
+
+  it('answers taps on buttons too old to carry their message', async () => {
+    expect(await handleQuickAddCallback({ id: 'q4', data: 'u:t1' })).toBe(true);
+    expect(botCalls()[0][0]).toBe('answerCallbackQuery');
   });
 
   it('ignores callback data that is not ours', async () => {
@@ -265,8 +322,8 @@ describe('callbacks', () => {
   });
 
   it('keeps every callback_data within 64 bytes for long lsdb ids', async () => {
-    const id = 'a'.repeat(50);
-    for (const data of [`u:${id}`, `c:${id}`, `b:${id}`, `s:${id}:23`]) {
+    const id = 'V1StGXR8_Z5jdHi6B-myT'; // lsdb nanoid, 21 chars
+    for (const data of [`u:${id}`, `c:${id}`, `b:${id}`, `s:${id}:${id}`]) {
       expect(Buffer.byteLength(data)).toBeLessThanOrEqual(64);
       expect(parseCallbackData(data)).not.toBeNull();
     }
