@@ -46,7 +46,7 @@ export async function createTransaction(
       res.status(400).json({
         success: false,
         message: 'Validation error',
-        errors: error.errors,
+        errors: error.issues,
       });
       return;
     }
