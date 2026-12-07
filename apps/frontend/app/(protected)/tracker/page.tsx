@@ -175,10 +175,10 @@ export default function TrackerPage() {
   const loading = transactionsLoading || categoriesLoading;
 
   return (
-    <div className="p-4 md:p-6 space-y-6">
+    <div className="mx-auto w-full max-w-7xl p-4 md:p-6 space-y-4 md:space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <div>
+        <div className="min-w-0">
           <h1 className="text-lg md:text-xl font-semibold text-foreground">
             Hello, {user?.name || 'Demo User'} 👋
           </h1>
@@ -196,24 +196,24 @@ export default function TrackerPage() {
 
       {/* Summary Cards */}
       {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Skeleton className="h-32 rounded-xl" />
-          <Skeleton className="h-32 rounded-xl" />
-          <Skeleton className="h-32 rounded-xl" />
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
+          <Skeleton className="col-span-2 h-24 rounded-xl lg:col-span-1 md:h-32" />
+          <Skeleton className="h-24 rounded-xl md:h-32" />
+          <Skeleton className="h-24 rounded-xl md:h-32" />
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Card className="relative overflow-hidden">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
+          <Card className="relative col-span-2 overflow-hidden lg:col-span-1">
+            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-0 sm:pb-2">
+              <CardTitle className="truncate text-xs sm:text-sm font-medium">
                 Today&apos;s Total
               </CardTitle>
-              <div className="h-8 w-8 bg-blue-100 dark:bg-blue-950/60 rounded-full flex items-center justify-center">
+              <div className="h-8 w-8 shrink-0 bg-blue-100 dark:bg-blue-950/60 rounded-full flex items-center justify-center">
                 <DollarSign className="h-4 w-4 text-blue-600 dark:text-blue-400" />
               </div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">${todayTotal.toFixed(2)}</div>
+              <div className="truncate text-xl sm:text-2xl font-bold tabular-nums">${todayTotal.toFixed(2)}</div>
               <div className="text-xs text-muted-foreground mt-1">
                 {todayCount} transaction{todayCount !== 1 ? 's' : ''} today
               </div>
@@ -221,14 +221,14 @@ export default function TrackerPage() {
           </Card>
 
           <Card className="relative overflow-hidden">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">This Week</CardTitle>
-              <div className="h-8 w-8 bg-green-100 dark:bg-green-950/60 rounded-full flex items-center justify-center">
+            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-0 sm:pb-2">
+              <CardTitle className="truncate text-xs sm:text-sm font-medium">This Week</CardTitle>
+              <div className="h-8 w-8 shrink-0 bg-green-100 dark:bg-green-950/60 rounded-full flex items-center justify-center">
                 <TrendingUp className="h-4 w-4 text-green-600 dark:text-green-400" />
               </div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <div className="truncate text-xl sm:text-2xl font-bold tabular-nums">
                 ${thisWeekTotal.toFixed(2)}
               </div>
               <div className="text-xs text-muted-foreground mt-1">
@@ -239,14 +239,14 @@ export default function TrackerPage() {
           </Card>
 
           <Card className="relative overflow-hidden">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">All Time</CardTitle>
-              <div className="h-8 w-8 bg-purple-100 dark:bg-purple-950/60 rounded-full flex items-center justify-center">
+            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-0 sm:pb-2">
+              <CardTitle className="truncate text-xs sm:text-sm font-medium">All Time</CardTitle>
+              <div className="h-8 w-8 shrink-0 bg-purple-100 dark:bg-purple-950/60 rounded-full flex items-center justify-center">
                 <DollarSign className="h-4 w-4 text-purple-600 dark:text-purple-400" />
               </div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">${allTimeTotal.toFixed(2)}</div>
+              <div className="truncate text-xl sm:text-2xl font-bold tabular-nums">${allTimeTotal.toFixed(2)}</div>
               <div className="text-xs text-muted-foreground mt-1">
                 {apiTransactions.length} total transaction
                 {apiTransactions.length !== 1 ? 's' : ''}
@@ -265,7 +265,7 @@ export default function TrackerPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="space-y-2">
               <label htmlFor="itemName" className="text-sm font-medium">
                 Item Name
@@ -288,6 +288,7 @@ export default function TrackerPage() {
                 <Input
                   id="amount"
                   type="number"
+                  inputMode="decimal"
                   placeholder="0.00"
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
@@ -302,11 +303,11 @@ export default function TrackerPage() {
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="outline" className="w-full justify-between">
-                    {category}
+                    <span className="truncate">{category}</span>
                     <ChevronDown className="h-4 w-4" />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-full">
+                <DropdownMenuContent className="w-(--radix-dropdown-menu-trigger-width) min-w-48 max-h-72 overflow-y-auto">
                   {categoryNames.length === 0 ? (
                     <DropdownMenuItem disabled>
                       No categories yet — add one first

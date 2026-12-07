@@ -60,7 +60,7 @@ export function MonthYearPicker({
           <Button
             variant="ghost"
             size="icon"
-            className="h-7 w-7"
+            className="size-9 md:size-7"
             onClick={() => setViewYear((y) => y - 1)}
             aria-label="Previous year"
           >
@@ -70,7 +70,7 @@ export function MonthYearPicker({
           <Button
             variant="ghost"
             size="icon"
-            className="h-7 w-7"
+            className="size-9 md:size-7"
             onClick={() => setViewYear((y) => y + 1)}
             aria-label="Next year"
           >

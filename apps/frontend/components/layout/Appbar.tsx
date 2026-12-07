@@ -1,7 +1,6 @@
 'use client';
 
 import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
 import { Home, Calendar, Wallet, FileText, Settings } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -43,42 +42,39 @@ export function Appbar({ className }: AppbarProps) {
 
   return (
     <div
+      data-bottom-nav
       className={cn(
-        'fixed bottom-0 left-0 right-0 z-50 bg-card border-t border-border md:hidden',
+        'fixed bottom-0 left-0 right-0 z-50 bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80 border-t border-border pb-[env(safe-area-inset-bottom)] md:hidden',
         className
       )}
     >
-      <nav className="flex items-center justify-around px-2 py-2">
+      <nav
+        aria-label="Primary"
+        className="mx-auto flex max-w-lg items-stretch justify-around gap-1 px-2 py-1.5"
+      >
         {navigationItems.map((item) => {
           const isActive = pathname === item.href;
           return (
-            <Link key={item.name} href={item.href} className="flex-1">
-              <Button
-                variant="ghost"
+            <Link
+              key={item.name}
+              href={item.href}
+              aria-current={isActive ? 'page' : undefined}
+              className={cn(
+                'flex h-[52px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97]',
+                isActive
+                  ? 'bg-accent text-foreground'
+                  : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+              )}
+            >
+              <item.icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+              <span
                 className={cn(
-                  'w-full h-12 flex flex-col items-center justify-center gap-1 px-2 py-1',
-                  isActive
-                    ? 'text-foreground bg-accent'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+                  'max-w-full truncate text-xs leading-tight',
+                  isActive ? 'font-bold' : 'font-medium'
                 )}
               >
-                <item.icon
-                  className={cn(
-                    'h-5 w-5',
-                    isActive ? 'text-foreground' : 'text-muted-foreground'
-                  )}
-                />
-                <span
-                  className={cn(
-                    'text-xs',
-                    isActive
-                      ? 'text-foreground font-bold'
-                      : 'text-muted-foreground font-medium'
-                  )}
-                >
-                  {item.name}
-                </span>
-              </Button>
+                {item.name}
+              </span>
             </Link>
           );
         })}

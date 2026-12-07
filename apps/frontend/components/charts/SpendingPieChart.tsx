@@ -16,15 +16,15 @@ interface SpendingPieChartProps {
 
 export function SpendingPieChart({ data }: SpendingPieChartProps) {
   return (
-    <div className="w-full h-[280px] md:h-80">
+    <div className="w-full h-[300px] md:h-80">
       <ResponsiveContainer width="100%" height="100%">
         <PieChart>
           <Pie
             data={data}
             cx="50%"
             cy="50%"
-            innerRadius={60}
-            outerRadius={100}
+            innerRadius="50%"
+            outerRadius="78%"
             paddingAngle={2}
             dataKey="value"
           >
@@ -34,12 +34,12 @@ export function SpendingPieChart({ data }: SpendingPieChartProps) {
           </Pie>
           <Legend
             verticalAlign="bottom"
-            height={36}
+            wrapperStyle={{ paddingTop: 8, lineHeight: '20px' }}
             formatter={(value: string | number) => {
               // Find the data entry that matches this legend item
               const dataEntry = data.find((item) => item.name === value);
               return (
-                <span className="text-sm text-muted-foreground">
+                <span className="text-xs sm:text-sm text-muted-foreground">
                   {value}{' '}
                   {dataEntry?.percentage !== undefined
                     ? `${dataEntry.percentage}%`

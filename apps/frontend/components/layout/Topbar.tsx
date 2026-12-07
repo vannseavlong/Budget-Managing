@@ -39,41 +39,55 @@ export function Topbar({ className, title }: TopbarProps) {
   return (
     <header
       className={cn(
-        'sticky top-0 z-40 w-full bg-card border-b border-border md:hidden',
+        'sticky top-0 z-40 w-full bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80 border-b border-border pt-[env(safe-area-inset-top)] md:hidden',
         className
       )}
     >
-      <div className="flex items-center justify-between px-4 py-3">
+      <div className="flex h-14 items-center justify-between gap-2 px-4">
         {/* Left side - Logo and Title */}
-        <div className="flex items-center space-x-3">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary">
             <Wallet className="h-5 w-5 text-primary-foreground" />
           </div>
-          <div>
-            <h1 className="text-lg font-semibold text-foreground">
+          <div className="min-w-0">
+            <h1 className="truncate text-lg font-semibold text-foreground">
               {title || 'Money Manager'}
             </h1>
           </div>
         </div>
 
         {/* Right side - Actions and Profile */}
-        <div className="flex items-center space-x-2">
+        <div className="flex shrink-0 items-center gap-1">
           {/* Search Button */}
-          <Button variant="ghost" size="sm" className="h-9 w-9 p-0">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-10 w-10 p-0"
+            aria-label="Search"
+          >
             <Search className="h-4 w-4 text-muted-foreground" />
           </Button>
 
           {/* Notifications Button */}
-          <Button variant="ghost" size="sm" className="h-9 w-9 p-0 relative">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="relative h-10 w-10 p-0"
+            aria-label="Notifications"
+          >
             <Bell className="h-4 w-4 text-muted-foreground" />
             {/* Notification dot */}
-            <span className="absolute -top-1 -right-1 h-2 w-2 bg-red-500 rounded-full"></span>
+            <span className="absolute top-2 right-2 h-2 w-2 bg-red-500 rounded-full"></span>
           </Button>
 
           {/* Profile Dropdown */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="h-9 w-9 p-0 rounded-full">
+              <Button
+                variant="ghost"
+                className="h-10 w-10 p-0 rounded-full"
+                aria-label="Account menu"
+              >
                 <Avatar className="h-8 w-8">
                   <AvatarImage src={user?.picture} alt={user?.name || 'User'} />
                   <AvatarFallback className="bg-muted text-foreground text-xs">
@@ -88,13 +102,16 @@ export function Topbar({ className, title }: TopbarProps) {
                 </Avatar>
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuContent
+              align="end"
+              className="w-64 max-w-[calc(100vw-1rem)]"
+            >
               <div className="flex items-center justify-start gap-2 p-2">
-                <div className="flex flex-col space-y-1 leading-none">
+                <div className="flex min-w-0 flex-col space-y-1 leading-none">
                   <p className="font-medium text-sm">
                     {user?.name || 'Demo User'}
                   </p>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="truncate text-xs text-muted-foreground">
                     {user?.email || 'demo@example.com'}
                   </p>
                 </div>

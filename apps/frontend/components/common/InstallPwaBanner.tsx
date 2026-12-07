@@ -90,10 +90,10 @@ export function InstallPwaBanner() {
   if (!visible) return null;
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-50 flex items-center justify-between gap-3 border-t bg-background px-4 py-3 shadow-lg sm:bottom-4 sm:left-1/2 sm:right-auto sm:w-full sm:max-w-md sm:-translate-x-1/2 sm:rounded-lg sm:border">
-      <div className="flex items-center gap-3">
+    <div className="fixed inset-x-3 bottom-[calc(var(--bottom-nav-offset,env(safe-area-inset-bottom))+0.75rem)] z-[60] flex items-center justify-between gap-3 rounded-lg border bg-background px-4 py-3 shadow-lg sm:bottom-4 sm:left-1/2 sm:right-auto sm:w-full sm:max-w-md sm:-translate-x-1/2">
+      <div className="flex min-w-0 items-center gap-3">
         <img src="/icons/icon-192.png" alt="" className="size-9 rounded-md" />
-        <div className="text-sm">
+        <div className="min-w-0 text-sm">
           <p className="font-medium">Install Budget Manager</p>
           <p className="text-muted-foreground">
             Add it to your home screen for quick access.

@@ -3,7 +3,7 @@ import { LoginCard } from '@/components/common/login-card';
 
 export default function LoginPage() {
   return (
-    <div className="min-h-screen flex">
+    <div className="min-h-dvh flex">
       {/* Left side - Background with logo and text - Hidden on mobile/tablet */}
       <div className="hidden lg:flex flex-1 relative bg-slate-900">
         {/* Background image */}
@@ -41,7 +41,7 @@ export default function LoginPage() {
       </div>
 
       {/* Right side - Login form - Full width on mobile/tablet */}
-      <div className="flex-1 lg:flex-1 bg-background flex items-center justify-center p-4 lg:p-8">
+      <div className="flex-1 lg:flex-1 bg-background flex items-center justify-center px-4 py-8 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] lg:p-8">
         <LoginCard />
       </div>
     </div>

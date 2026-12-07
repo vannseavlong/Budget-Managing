@@ -199,10 +199,10 @@ export function TelegramConnectionCard() {
   }
 
   return (
-    <div className="p-4 border rounded-lg space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full flex items-center justify-center overflow-hidden">
+    <div className="p-3 sm:p-4 border rounded-lg space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center overflow-hidden">
               <Image
                 src="/icons/Telegram.png"
                 alt="Telegram"
@@ -211,7 +211,7 @@ export function TelegramConnectionCard() {
                 className="object-contain"
               />
             </div>
-            <div>
+            <div className="min-w-0">
               <h3 className="font-medium">Telegram</h3>
               <p className="text-sm text-muted-foreground">
                 Receive budget notifications and interact with your data via
@@ -219,7 +219,7 @@ export function TelegramConnectionCard() {
               </p>
             </div>
           </div>
-          <Switch checked={connected} disabled />
+          <Switch checked={connected} disabled className="shrink-0" />
         </div>
 
         <Separator />
@@ -239,7 +239,7 @@ export function TelegramConnectionCard() {
               )}
             </div>
 
-            <div className="flex gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:flex">
               <Button
                 variant="outline"
                 size="sm"

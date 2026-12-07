@@ -97,7 +97,7 @@ export function Sidebar({ className }: SidebarProps) {
   return (
     <div
       className={cn(
-        'flex h-full w-64 flex-col bg-card border-r',
+        'flex h-full w-56 lg:w-64 flex-col bg-card border-r',
         className
       )}
     >

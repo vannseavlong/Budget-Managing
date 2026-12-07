@@ -62,7 +62,7 @@ export function BudgetTable({
   const ActionDropdown = ({ item }: { item: BudgetItem }) => (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm">
+        <Button variant="ghost" size="icon-sm" aria-label="Item actions">
           <MoreHorizontal className="h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>
@@ -101,28 +101,32 @@ export function BudgetTable({
       {/* Mobile View */}
       <div className="md:hidden space-y-3">
         {currentItems.map((item) => (
-          <div key={item.id} className="border rounded-lg p-4 space-y-2">
-            <div className="flex items-center justify-between">
-              <h3 className="font-medium">{item.name}</h3>
+          <div key={item.id} className="border rounded-lg p-3">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="min-w-0 truncate font-medium">{item.name}</h3>
               <ActionDropdown item={item} />
             </div>
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-lg font-semibold">${item.cost}</span>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => onToggleStatus(item.id)}
-                  className={`text-xs px-3 py-1 ${
-                    item.status === 'Spent'
-                      ? 'bg-foreground text-background hover:bg-foreground/90'
-                      : 'bg-muted text-foreground hover:bg-muted/70'
-                  }`}
-                >
-                  {item.status}
-                </Button>
+            <div className="mt-1 flex items-end justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-lg font-semibold tabular-nums">
+                  ${item.cost}
+                </div>
+                <div className="text-sm text-muted-foreground tabular-nums">
+                  Spent: ${item.spent}
+                </div>
               </div>
-              <div className="text-sm text-muted-foreground">Spent: ${item.spent}</div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onToggleStatus(item.id)}
+                className={`shrink-0 text-xs px-3 ${
+                  item.status === 'Spent'
+                    ? 'bg-foreground text-background hover:bg-foreground/90'
+                    : 'bg-muted text-foreground hover:bg-muted/70'
+                }`}
+              >
+                {item.status}
+              </Button>
             </div>
           </div>
         ))}

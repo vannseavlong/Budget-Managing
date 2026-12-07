@@ -215,7 +215,7 @@ export default function CategoriesPage() {
   const ActionDropdown = ({ category }: { category: Category }) => (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm">
+        <Button variant="ghost" size="icon-sm" aria-label="Category actions">
           <MoreHorizontal className="h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>
@@ -240,10 +240,10 @@ export default function CategoriesPage() {
   );
 
   return (
-    <div className="p-4 md:p-6 space-y-6">
+    <div className="mx-auto w-full max-w-7xl p-4 md:p-6 space-y-4 md:space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
           <h1 className="text-lg md:text-xl font-semibold text-foreground">
             Hello, {user?.name || 'Demo User'} 👋
           </h1>
@@ -251,7 +251,10 @@ export default function CategoriesPage() {
             Manage your spending categories
           </p>
         </div>
-        <Button onClick={() => setIsAddDialogOpen(true)}>
+        <Button
+          className="w-full sm:w-auto"
+          onClick={() => setIsAddDialogOpen(true)}
+        >
           <Plus className="h-4 w-4 mr-2" />
           Add Category
         </Button>
@@ -268,7 +271,7 @@ export default function CategoriesPage() {
         <CardContent>
           <div className="overflow-hidden rounded-lg border">
             {/* Table Header */}
-            <div className="grid grid-cols-12 gap-4 p-4 bg-muted/50 border-b font-medium text-sm">
+            <div className="hidden md:grid grid-cols-12 gap-4 p-4 bg-muted/50 border-b font-medium text-sm">
               <div className="col-span-5">Name</div>
               <div className="col-span-2">Created</div>
               <div className="col-span-3">Usage</div>
@@ -299,21 +302,28 @@ export default function CategoriesPage() {
                 currentCategories.map((category) => (
                   <div
                     key={category.id}
-                    className="grid grid-cols-12 gap-4 p-4 items-center hover:bg-accent/50"
+                    className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 py-3 pl-3 pr-1 items-center hover:bg-accent/50 md:grid-cols-12 md:gap-4 md:p-4"
                   >
-                    {/* Name with Emoji */}
-                    <div className="col-span-5 flex items-center gap-3">
-                      <span className="text-lg">{category.emoji}</span>
-                      <span className="font-medium">{category.name}</span>
+                    {/* Name with Emoji (+ meta line on mobile) */}
+                    <div className="flex min-w-0 items-center gap-3 md:col-span-5">
+                      <span className="text-lg shrink-0">{category.emoji}</span>
+                      <div className="min-w-0">
+                        <span className="block truncate font-medium md:whitespace-normal">
+                          {category.name}
+                        </span>
+                        <span className="block truncate text-xs text-muted-foreground md:hidden">
+                          {category.usage} · {category.created}
+                        </span>
+                      </div>
                     </div>
 
                     {/* Created Date */}
-                    <div className="col-span-2 text-sm text-muted-foreground">
+                    <div className="hidden md:block col-span-2 text-sm text-muted-foreground">
                       {category.created}
                     </div>
 
                     {/* Usage */}
-                    <div className="col-span-3">
+                    <div className="hidden md:block col-span-3">
                       <span
                         className={`text-sm ${
                           category.transactionCount > 0
@@ -326,7 +336,7 @@ export default function CategoriesPage() {
                     </div>
 
                     {/* Actions */}
-                    <div className="col-span-2 flex justify-end">
+                    <div className="flex justify-end md:col-span-2">
                       <ActionDropdown category={category} />
                     </div>
                   </div>
@@ -337,13 +347,13 @@ export default function CategoriesPage() {
 
           {/* Pagination */}
           {totalPages > 1 && (
-            <div className="flex items-center justify-between mt-4 pt-4 border-t">
-              <div className="text-sm text-muted-foreground">
+            <div className="flex flex-col gap-3 mt-4 pt-4 border-t sm:flex-row sm:items-center sm:justify-between">
+              <div className="text-sm text-muted-foreground text-center sm:text-left">
                 Showing {startIndex + 1} to{' '}
                 {Math.min(endIndex, categories.length)} of {categories.length}{' '}
                 categories
               </div>
-              <div className="flex items-center space-x-2">
+              <div className="flex items-center justify-between gap-2 sm:justify-end">
                 <Button
                   variant="outline"
                   size="sm"

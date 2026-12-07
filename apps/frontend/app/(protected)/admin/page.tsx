@@ -60,7 +60,7 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="p-4 md:p-6 space-y-6">
+    <div className="mx-auto w-full max-w-7xl p-4 md:p-6 space-y-4 md:space-y-6">
       <div>
         <h1 className="text-lg md:text-xl font-semibold text-foreground">
           Admin

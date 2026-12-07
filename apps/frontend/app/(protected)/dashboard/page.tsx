@@ -77,15 +77,15 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="p-4 md:p-6 space-y-6">
+    <div className="mx-auto w-full max-w-7xl p-4 md:p-6 space-y-4 md:space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-lg md:text-xl font-semibold text-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="truncate text-lg md:text-xl font-semibold text-foreground">
             Hello, {user?.name || 'Demo User'} 👋
           </h1>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex shrink-0 items-center gap-4">
           {/* Month/Year Picker */}
           <MonthYearPicker
             value={selected}
@@ -111,7 +111,7 @@ export default function DashboardPage() {
       />
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
         <DashboardStatCard
           title="Daily Average"
           value={`$${dailyAverage.toFixed(0)}`}
@@ -126,11 +126,12 @@ export default function DashboardPage() {
           title="Top Category"
           value={breakdown[0]?.name || 'None yet'}
           icon={TrendingUp}
+          className="col-span-2 lg:col-span-1"
         />
       </div>
 
       {/* Charts Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
         {/* Spending by Category */}
         <DashboardChartCard title="Spending by Category">
           {spendingData.length === 0 ? (

@@ -58,7 +58,7 @@ export function SignupCard() {
   };
 
   return (
-    <div className="w-full max-w-[400px] space-y-6 border border-border p-8 rounded-lg shadow-lg bg-card">
+    <div className="w-full max-w-[400px] space-y-5 sm:space-y-6 bg-background px-1 py-2 sm:border sm:border-border sm:bg-card sm:p-8 sm:rounded-lg sm:shadow-lg">
       {/* Header */}
       <div className="text-center space-y-3">
         <div className="flex justify-center">
@@ -67,10 +67,11 @@ export function SignupCard() {
             alt="MMS Logo"
             width={500}
             height={500}
-            className="object-contain"
+            priority
+            className="h-36 w-auto object-contain sm:h-auto sm:w-full"
           />
         </div>
-        <h1 className="text-2xl font-bold text-foreground">
+        <h1 className="text-xl sm:text-2xl font-bold text-foreground text-balance">
           Create Your Account
         </h1>
         <p className="text-muted-foreground">Start managing your budget today</p>
