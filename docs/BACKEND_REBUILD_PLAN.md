@@ -238,6 +238,7 @@ tables live in the one central admin spreadsheet.
 | `telegram_connections` | user | `chat_id`, `telegram_username`, `status` (`enum: connected/pending/disconnected`), `connected_at` | **New table** — replaces `backend-v1`'s in-memory `TelegramConnectionStore` (its own comment already flagged it as dev-only and meant to be replaced with real storage). |
 | `telegram_messages` | user | `chat_id`, `payload` (json), `status` (`enum: pending/sent/failed`), `error?`, `telegram_message_id?`, `sent_at?` | |
 | `settings` | user | `currency`, `language`, `dark_mode` (bool), `telegram_notifications` (bool), `onboarding_complete` (bool, default false) | **New** — `backend-v1` left this as a pure placeholder that never touched Sheets at all, even though the frontend settings page really does call `GET`/`PUT /api/v1/settings`. Implementing it for real this time. |
+| `spending_plans` | user | `period` (`enum: day/week/month`), `start_date` (`YYYY-MM-DD` string, normalised to the day / Monday / 1st of month), `amount`, `note?` | **New 2026-12** (`Backend-spending-plans`): Planner calendar. One row per (period, start_date); POST upserts. |
 | `user_stats` | admin | *(dropped — folded into `admin.users`)* | `last_login_at` already lives on `users`; a separate stats table added nothing `users` doesn't already have. Aggregate stats are computed by querying `admin.users` directly. |
 
 ## 6. Auth flow specs
@@ -324,6 +325,7 @@ from `api-config.ts` alone).
 | `POST /api/v1/telegram/webhook` | Telegram's servers, not the frontend |
 | `POST /api/v1/telegram/connect`, `configure`, `setup-notifications`, debug/test routes | `backend-v1` had these; no live frontend call site found for most (`connect` is used by the Telegram bot's deep-link flow server-side, not by frontend JS). Carry forward the ones the bot integration needs; drop the `debug-*`/`test-*`/`fix-connection` routes — those were manual-testing scaffolding, not product surface (see `docs/TELEGRAM_INTEGRATION_SETUP.md` for what the bot side actually needs). |
 | `GET /api/v1/sheets/connect`, `/sync`, `/disconnect` | Defined in `api-config.ts`; **no live frontend call site found**. Confirm before building — may be entirely vestigial. |
+| `GET /api/v1/plans?from&to`, `POST /api/v1/plans` (upsert), `DELETE /api/v1/plans/:id` | **New 2026-12**: Planner page + Dashboard plan-vs-actual chart (`Frontend-planner-month`, `Frontend-dashboard-plan-chart`) |
 | `GET /api/v1/admin/stats?activeWindowDays=` | `admin-service.ts` |
 
 **Frontend issues found during this audit, not backend problems** (flagging
