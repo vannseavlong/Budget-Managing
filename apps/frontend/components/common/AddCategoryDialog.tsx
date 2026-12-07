@@ -9,13 +9,14 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { usePendingAction } from '@/hooks/usePendingAction';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 interface AddCategoryDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onAdd: (name: string, emoji: string) => void;
+  onAdd: (name: string, emoji: string) => Promise<void>;
   isLoading?: boolean;
 }
 
@@ -55,23 +56,31 @@ export function AddCategoryDialog({
   const [categoryName, setCategoryName] = useState<string>('');
   const [selectedEmoji, setSelectedEmoji] = useState<string>(emojiOptions[0]);
 
-  const handleAdd = () => {
-    if (categoryName.trim()) {
-      onAdd(categoryName.trim(), selectedEmoji);
-      setCategoryName('');
-      setSelectedEmoji(emojiOptions[0]);
-      onOpenChange(false);
-    }
-  };
-
-  const handleCancel = () => {
+  const reset = () => {
     setCategoryName('');
     setSelectedEmoji(emojiOptions[0]);
-    onOpenChange(false);
+  };
+
+  const [handleAdd, adding] = usePendingAction(async () => {
+    if (!categoryName.trim()) return;
+    try {
+      await onAdd(categoryName.trim(), selectedEmoji);
+      reset();
+      onOpenChange(false);
+    } catch {
+      // The page reports the error; keep the dialog open to retry
+    }
+  });
+  const busy = adding || isLoading;
+
+  const handleOpenChange = (next: boolean) => {
+    if (busy) return;
+    if (!next) reset();
+    onOpenChange(next);
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="text-xl font-semibold">
@@ -124,8 +133,8 @@ export function AddCategoryDialog({
           <Button
             type="button"
             variant="outline"
-            onClick={handleCancel}
-            disabled={isLoading}
+            onClick={() => handleOpenChange(false)}
+            disabled={busy}
             className="flex-1"
           >
             Cancel
@@ -133,10 +142,11 @@ export function AddCategoryDialog({
           <Button
             type="button"
             onClick={handleAdd}
-            disabled={!categoryName.trim() || isLoading}
+            loading={busy}
+            disabled={!categoryName.trim()}
             className="flex-1"
           >
-            {isLoading ? 'Creating...' : 'Add Category'}
+            {busy ? 'Creating…' : 'Add Category'}
           </Button>
         </DialogFooter>
       </DialogContent>

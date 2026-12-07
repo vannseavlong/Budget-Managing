@@ -1,7 +1,6 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import useSWR from 'swr';
 import { useAuth } from '@/hooks/useAuth';
 import { useProtectedRoute } from '@/hooks/useProtectedRoute';
 import { useTransactions } from '@/hooks/useTransactions';
@@ -13,7 +12,8 @@ import {
   monthLabel,
   currentMonthOption,
 } from '@/lib/transaction-stats';
-import BudgetsService from '@/lib/budgets-service';
+import { useIncomeSum } from '@/hooks/useIncomes';
+import { QueryError } from '@/components/common/QueryError';
 import { DashboardHeroCard } from '@/components/common/DashboardHeroCard';
 import { DashboardSkeleton } from '@/components/common/DashboardSkeleton';
 import { DashboardStatCard } from '@/components/common/DashboardStatCard';
@@ -33,15 +33,22 @@ const CATEGORY_COLORS = [
 
 export default function DashboardPage() {
   const { user } = useAuth();
-  const { isLoading } = useProtectedRoute();
-  const { transactions, loading: transactionsLoading } = useTransactions();
+  useProtectedRoute();
+  const {
+    transactions,
+    loading: transactionsLoading,
+    error: transactionsError,
+    refetch: refetchTransactions,
+  } = useTransactions();
 
   const [selected, setSelected] = useState(() => currentMonthOption());
 
-  const { data: incomeSum = null } = useSWR(
-    ['income-sum', selected.year, selected.month],
-    () => BudgetsService.getIncomeSum(selected.year, selected.month)
-  );
+  const {
+    total: incomeSum,
+    loading: incomeLoading,
+    error: incomeError,
+    refetch: refetchIncome,
+  } = useIncomeSum(selected.year, selected.month);
 
   const monthTransactions = useMemo(
     () => transactionsInMonth(transactions, selected.year, selected.month),
@@ -64,17 +71,16 @@ export default function DashboardPage() {
 
   const monthlyData = monthlyTrend(transactions, 4);
 
-  const hasBudget = incomeSum !== null && incomeSum > 0;
+  const hasBudget = incomeSum !== undefined && incomeSum > 0;
   const remaining = hasBudget ? (incomeSum as number) - totalSpent : null;
   const percentage = hasBudget
     ? Math.min((totalSpent / (incomeSum as number)) * 100, 100)
     : 0;
 
-  // Show a layout-shaped skeleton while checking authentication instead of
-  // a blank spinner — avoids a jarring blank-then-content flash.
-  if (isLoading || transactionsLoading) {
-    return <DashboardSkeleton />;
-  }
+  // Wait for both spending and income before showing numbers, so the
+  // hero card never shows "Not set" / $0 and then jumps to the real values.
+  const loading = transactionsLoading || incomeLoading;
+  const loadError = transactionsError ?? incomeError;
 
   return (
     <div className="mx-auto w-full max-w-7xl p-4 md:p-6 space-y-4 md:space-y-6">
@@ -101,58 +107,71 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Hero Card */}
-      <DashboardHeroCard
-        title="Monthly Budget"
-        amount={`$${totalSpent.toFixed(2)}`}
-        totalBudget={hasBudget ? `$${(incomeSum as number).toFixed(0)}` : 'Not set'}
-        remaining={
-          remaining !== null
-            ? `$${Math.abs(remaining).toFixed(2)} ${remaining < 0 ? 'over' : 'remaining'}`
-            : 'Set an income for this month to track this'
-        }
-        percentage={Math.round(percentage)}
-        className="col-span-full"
-      />
-
-      {/* Stats Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
-        <DashboardStatCard
-          title="Daily Average"
-          value={`$${dailyAverage.toFixed(0)}`}
-          icon={DollarSign}
+      {loading ? (
+        <DashboardSkeleton />
+      ) : loadError ? (
+        <QueryError
+          message={loadError}
+          onRetry={() => Promise.all([refetchTransactions(), refetchIncome()])}
         />
-        <DashboardStatCard
-          title="Transactions"
-          value={monthTransactions.length}
-          icon={Receipt}
-        />
-        <DashboardStatCard
-          title="Top Category"
-          value={breakdown[0]?.name || 'None yet'}
-          icon={TrendingUp}
-          className="col-span-2 lg:col-span-1"
-        />
-      </div>
+      ) : (
+        <div className="space-y-4 md:space-y-6">
+          {/* Hero Card */}
+          <DashboardHeroCard
+            title="Monthly Budget"
+            amount={`$${totalSpent.toFixed(2)}`}
+            totalBudget={
+              hasBudget ? `$${(incomeSum as number).toFixed(0)}` : 'Not set'
+            }
+            remaining={
+              remaining !== null
+                ? `$${Math.abs(remaining).toFixed(2)} ${remaining < 0 ? 'over' : 'remaining'}`
+                : 'Set an income for this month to track this'
+            }
+            percentage={Math.round(percentage)}
+            className="col-span-full"
+          />
 
-      {/* Charts Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
-        {/* Spending by Category */}
-        <DashboardChartCard title="Spending by Category">
-          {spendingData.length === 0 ? (
-            <div className="h-70 md:h-80 flex items-center justify-center text-sm text-muted-foreground">
-              No spending recorded for {selected.label}.
-            </div>
-          ) : (
-            <SpendingPieChart data={spendingData} />
-          )}
-        </DashboardChartCard>
+          {/* Stats Grid */}
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
+            <DashboardStatCard
+              title="Daily Average"
+              value={`$${dailyAverage.toFixed(0)}`}
+              icon={DollarSign}
+            />
+            <DashboardStatCard
+              title="Transactions"
+              value={monthTransactions.length}
+              icon={Receipt}
+            />
+            <DashboardStatCard
+              title="Top Category"
+              value={breakdown[0]?.name || 'None yet'}
+              icon={TrendingUp}
+              className="col-span-2 lg:col-span-1"
+            />
+          </div>
 
-        {/* Monthly Trend */}
-        <DashboardChartCard title="Monthly Trend">
-          <MonthlyTrendChart data={monthlyData} />
-        </DashboardChartCard>
-      </div>
+          {/* Charts Grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
+            {/* Spending by Category */}
+            <DashboardChartCard title="Spending by Category">
+              {spendingData.length === 0 ? (
+                <div className="h-70 md:h-80 flex items-center justify-center text-sm text-muted-foreground">
+                  No spending recorded for {selected.label}.
+                </div>
+              ) : (
+                <SpendingPieChart data={spendingData} />
+              )}
+            </DashboardChartCard>
+
+            {/* Monthly Trend */}
+            <DashboardChartCard title="Monthly Trend">
+              <MonthlyTrendChart data={monthlyData} />
+            </DashboardChartCard>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

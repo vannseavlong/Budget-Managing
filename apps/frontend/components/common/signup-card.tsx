@@ -128,9 +128,10 @@ export function SignupCard() {
         <Button
           type="submit"
           className="w-full"
-          disabled={isLoading || isSubmitting}
+          loading={isSubmitting}
+          disabled={isLoading}
         >
-          {isSubmitting ? 'Creating account...' : 'Create account'}
+          {isSubmitting ? 'Creating account…' : 'Create account'}
         </Button>
       </form>
 

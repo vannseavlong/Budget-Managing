@@ -39,6 +39,8 @@ interface BudgetTableProps {
   onEdit?: (id: string) => void;
   onDelete?: (id: string) => void;
   pageSize?: number;
+  /** True while an action (toggle, delete…) is running for that item */
+  isPending?: (id: string) => boolean;
 }
 
 export function BudgetTable({
@@ -47,6 +49,7 @@ export function BudgetTable({
   onEdit,
   onDelete,
   pageSize = 5,
+  isPending = () => false,
 }: BudgetTableProps) {
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -61,8 +64,13 @@ export function BudgetTable({
 
   const ActionDropdown = ({ item }: { item: BudgetItem }) => (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-sm" aria-label="Item actions">
+      <DropdownMenuTrigger asChild disabled={isPending(item.id)}>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Item actions"
+          loading={isPending(item.id)}
+        >
           <MoreHorizontal className="h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>
@@ -101,7 +109,11 @@ export function BudgetTable({
       {/* Mobile View */}
       <div className="md:hidden space-y-3">
         {currentItems.map((item) => (
-          <div key={item.id} className="border rounded-lg p-3">
+          <div
+            key={item.id}
+            aria-busy={isPending(item.id) || undefined}
+            className={`border rounded-lg p-3 transition-opacity ${isPending(item.id) ? 'opacity-60' : ''}`}
+          >
             <div className="flex items-center justify-between gap-2">
               <h3 className="min-w-0 truncate font-medium">{item.name}</h3>
               <ActionDropdown item={item} />
@@ -119,6 +131,7 @@ export function BudgetTable({
                 variant="outline"
                 size="sm"
                 onClick={() => onToggleStatus(item.id)}
+                disabled={isPending(item.id)}
                 className={`shrink-0 text-xs px-3 ${
                   item.status === 'Spent'
                     ? 'bg-foreground text-background hover:bg-foreground/90'
@@ -148,7 +161,11 @@ export function BudgetTable({
             <TableBody>
               {currentItems.length ? (
                 currentItems.map((item) => (
-                  <TableRow key={item.id}>
+                  <TableRow
+                    key={item.id}
+                    aria-busy={isPending(item.id) || undefined}
+                    className={`transition-opacity ${isPending(item.id) ? 'opacity-60' : ''}`}
+                  >
                     <TableCell className="font-medium">{item.name}</TableCell>
                     <TableCell>${item.cost}</TableCell>
                     <TableCell>${item.spent}</TableCell>
@@ -157,6 +174,7 @@ export function BudgetTable({
                         variant="outline"
                         size="sm"
                         onClick={() => onToggleStatus(item.id)}
+                        disabled={isPending(item.id)}
                         className={`text-xs px-3 py-1 ${
                           item.status === 'Spent'
                             ? 'bg-foreground text-background hover:bg-foreground/90'

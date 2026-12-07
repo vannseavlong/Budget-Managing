@@ -4,6 +4,7 @@ import { SWRConfig } from 'swr';
 import { ThemeProvider } from '@/components/providers/theme-provider';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { InstallPwaBanner } from '@/components/common/InstallPwaBanner';
+import { Toaster } from '@/components/ui/toaster';
 import './globals.css';
 
 const geistSans = Geist({
@@ -71,10 +72,14 @@ export default function RootLayout({
               // (e.g. navigating between pages that share a resource).
               revalidateOnFocus: false,
               dedupingInterval: 30_000,
+              // GETs already retry transient failures inside the HTTP
+              // client; cap SWR's own background retries on top of that.
+              errorRetryCount: 2,
             }}
           >
             <AuthProvider>{children}</AuthProvider>
             <InstallPwaBanner />
+            <Toaster />
           </SWRConfig>
         </ThemeProvider>
       </body>

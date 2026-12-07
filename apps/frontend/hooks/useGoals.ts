@@ -4,13 +4,16 @@ import type { Goal, CreateGoalRequest, UpdateGoalRequest } from '@/types/goals';
 
 const GOALS_KEY = 'goals';
 
+const NO_GOALS: Goal[] = [];
+
 export function useGoals() {
-  const {
-    data: goals = [],
-    error,
-    isLoading,
-    mutate,
-  } = useSWR<Goal[]>(GOALS_KEY, () => GoalsService.getGoals());
+  const { data, error, mutate } = useSWR<Goal[]>(GOALS_KEY, () =>
+    GoalsService.getGoals()
+  );
+  const goals = data ?? NO_GOALS;
+  // Loading only until the first data (or a final error) arrives; later
+  // revalidations keep showing the data we have.
+  const loading = data === undefined && !error;
 
   const createGoal = async (payload: CreateGoalRequest) => {
     const created = await GoalsService.createGoal(payload);
@@ -35,8 +38,15 @@ export function useGoals() {
 
   return {
     goals,
-    loading: isLoading,
-    error: error instanceof Error ? error.message : null,
+    loading,
+    // Only a failed first load is reported; if we already have data, a
+    // failed background refresh keeps showing it.
+    error:
+      data === undefined && error
+        ? error instanceof Error
+          ? error.message
+          : 'Failed to load'
+        : null,
     refetch: () => mutate(),
     createGoal,
     updateGoal,

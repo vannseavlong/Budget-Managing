@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
   MonthYearPicker,
   type MonthYearValue,
@@ -48,6 +49,10 @@ interface TransactionTableProps {
   searchable?: boolean;
   filterable?: boolean;
   categories?: string[];
+  /** Show placeholder rows until the first data has loaded */
+  loading?: boolean;
+  /** True while an action (delete…) is running for that transaction */
+  isPending?: (id: string) => boolean;
 }
 
 export function TransactionTable({
@@ -58,6 +63,8 @@ export function TransactionTable({
   searchable = true,
   filterable = true,
   categories = [],
+  loading = false,
+  isPending = () => false,
 }: TransactionTableProps) {
   const [currentPage, setCurrentPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState('');
@@ -103,8 +110,13 @@ export function TransactionTable({
 
   const ActionDropdown = ({ transaction }: { transaction: Transaction }) => (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-sm" aria-label="Transaction actions">
+      <DropdownMenuTrigger asChild disabled={isPending(transaction.id)}>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Transaction actions"
+          loading={isPending(transaction.id)}
+        >
           <MoreHorizontal className="h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>
@@ -191,12 +203,26 @@ export function TransactionTable({
       )}
 
       {/* Mobile List View */}
-      <ul className="lg:hidden divide-y rounded-md border">
-        {currentTransactions.length ? (
+      <ul
+        className="lg:hidden divide-y rounded-md border"
+        aria-busy={loading || undefined}
+      >
+        {loading ? (
+          Array.from({ length: 5 }, (_, i) => (
+            <li key={i} className="flex items-center gap-3 py-3 pl-3 pr-3">
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <Skeleton className="h-4 w-2/5" />
+                <Skeleton className="h-3 w-3/5" />
+              </div>
+              <Skeleton className="h-4 w-14" />
+            </li>
+          ))
+        ) : currentTransactions.length ? (
           currentTransactions.map((transaction) => (
             <li
               key={transaction.id}
-              className="flex items-center gap-3 py-2.5 pl-3 pr-1"
+              aria-busy={isPending(transaction.id) || undefined}
+              className={`flex items-center gap-3 py-2.5 pl-3 pr-1 transition-opacity ${isPending(transaction.id) ? 'opacity-60' : ''}`}
             >
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{transaction.itemName}</p>
@@ -233,10 +259,27 @@ export function TransactionTable({
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody>
-            {currentTransactions.length ? (
+          <TableBody aria-busy={loading || undefined}>
+            {loading ? (
+              Array.from({ length: 5 }, (_, i) => (
+                <TableRow key={i}>
+                  {[32, 24, 20, 16, 16, 8].map((w, j) => (
+                    <TableCell key={j}>
+                      <Skeleton
+                        className={`h-4 ${j >= 4 ? 'ml-auto' : ''}`}
+                        style={{ width: `${w * 4}px` }}
+                      />
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
+            ) : currentTransactions.length ? (
               currentTransactions.map((transaction) => (
-                <TableRow key={transaction.id}>
+                <TableRow
+                  key={transaction.id}
+                  aria-busy={isPending(transaction.id) || undefined}
+                  className={`transition-opacity ${isPending(transaction.id) ? 'opacity-60' : ''}`}
+                >
                   <TableCell className="font-medium">
                     {transaction.itemName}
                   </TableCell>
@@ -263,7 +306,7 @@ export function TransactionTable({
       </div>
 
       {/* Pagination */}
-      {filteredTransactions.length > 0 && (
+      {!loading && filteredTransactions.length > 0 && (
         <div className="flex flex-col gap-3 py-2 sm:flex-row sm:items-center sm:justify-between md:py-4">
           <div className="text-sm text-muted-foreground text-center sm:text-left">
             Showing {startIndex + 1} to{' '}

@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
-import useSWR from 'swr';
+import useSWR, { mutate as globalMutate } from 'swr';
 import BudgetsService, { Budget } from '@/lib/budgets-service';
 
 type UiBudgetItem = {
@@ -24,193 +23,167 @@ async function fetchBudgetItems(budgetId: string): Promise<UiBudgetItem[]> {
     resp = await BudgetsService.getBudgetItems(budgetId);
   }
 
-  return (resp || []).map(
-    (it) =>
-      ({
-        id: it.id,
-        name: it.category_name,
-        cost: Number(it.amount) || 0,
-        spent: Number(it.spent) || 0,
-        status:
-          Number(it.spent) && Number(it.spent) > 0 ? 'Spent' : 'Not Yet',
-      }) as UiBudgetItem
-  );
+  return (resp || []).map(toUiItem);
 }
 
-export function useBudget() {
+function toUiItem(it: {
+  id: string;
+  category_name: string;
+  amount: number | string;
+  spent?: number | string;
+}): UiBudgetItem {
+  const spent = Number(it.spent) || 0;
+  return {
+    id: it.id,
+    name: it.category_name,
+    cost: Number(it.amount) || 0,
+    spent,
+    status: spent > 0 ? 'Spent' : 'Not Yet',
+  };
+}
+
+/** Applies a saved update to an item without refetching the list. */
+function applyUpdate(
+  item: UiBudgetItem,
+  payload: { category_name?: string; amount?: number; spent?: number }
+): UiBudgetItem {
+  return toUiItem({
+    id: item.id,
+    category_name: payload.category_name ?? item.name,
+    amount: payload.amount ?? item.cost,
+    spent: payload.spent ?? item.spent,
+  });
+}
+
+/**
+ * The budget for one month and its allocated items.
+ *
+ * `loading` stays true from the first render until both the month's budget
+ * and (if it has one) its items have loaded, so the page shows one skeleton
+ * and never a "0 items / $0" state in between. Switching months shows the
+ * skeleton again for months not loaded before; saved changes refresh in the
+ * background without bringing it back.
+ */
+export function useBudget({ year, month }: { year: number; month: number }) {
+  const budgetsKey = ['budgets', year, month] as const;
   const {
-    data: budgets = [],
+    data: budgets,
     error: budgetsError,
-    isLoading: budgetsLoading,
     mutate: mutateBudgets,
-  } = useSWR<Budget[]>('budgets', () => BudgetsService.getBudgets());
-
-  const [selectedBudgetId, setSelectedBudgetId] = useState<string | null>(
-    null
+  } = useSWR<Budget[]>(budgetsKey, () =>
+    BudgetsService.getBudgets({ year, month })
   );
-  const [mutationError, setMutationError] = useState<string | null>(null);
 
-  // Select the latest budget once, on first load only. This must not
-  // re-fire every time selectedBudgetId goes back to null (e.g. a caller
-  // explicitly clearing selection because the current month has no
-  // budget yet) — otherwise it would immediately re-select some other
-  // month's budget and its items would keep showing up as "leftover"
-  // records on months that don't actually have a budget.
-  const hasAutoSelected = useRef(false);
-  useEffect(() => {
-    if (budgets.length > 0 && !hasAutoSelected.current) {
-      setSelectedBudgetId(budgets[0].id);
-      hasAutoSelected.current = true;
-    }
-  }, [budgets]);
-
-  const selectedBudget =
-    budgets.find((b) => b.id === selectedBudgetId) || null;
+  const budget = budgets?.[0] ?? null;
+  const itemsKey = budget ? (['budget-items', budget.id] as const) : null;
 
   const {
-    data: items = NO_ITEMS,
+    data: itemsData,
     error: itemsError,
-    isLoading: itemsLoading,
     mutate: mutateItems,
-  } = useSWR<UiBudgetItem[]>(
-    selectedBudgetId ? ['budget-items', selectedBudgetId] : null,
-    () => fetchBudgetItems(selectedBudgetId as string)
-  );
+  } = useSWR<UiBudgetItem[]>(itemsKey, () => fetchBudgetItems(budget!.id));
 
+  const items = itemsData ?? NO_ITEMS;
+  const budgetsLoading = budgets === undefined && !budgetsError;
+  const itemsLoading =
+    budget !== null && itemsData === undefined && !itemsError;
   const loading = budgetsLoading || itemsLoading;
-  const fetchErrorMessage =
-    (budgetsError instanceof Error && budgetsError.message) ||
-    (itemsError instanceof Error && itemsError.message) ||
+
+  // Only a failed first load is reported; a failed background refresh
+  // keeps showing the data we already have.
+  const fetchError =
+    (budgets === undefined && budgetsError) ||
+    (budget !== null && itemsData === undefined && itemsError) ||
     null;
-  const error = mutationError ?? fetchErrorMessage;
+  const error = fetchError
+    ? fetchError instanceof Error
+      ? fetchError.message
+      : 'Failed to load budget'
+    : null;
 
-  const loadBudgets = async (filters?: { year?: number; month?: number }) => {
-    try {
-      if (filters) {
-        const resp = await BudgetsService.getBudgets(filters);
-        await mutateBudgets(resp, { revalidate: false });
-      } else {
-        await mutateBudgets();
-      }
-      setMutationError(null);
-    } catch (err) {
-      setMutationError(
-        err instanceof Error ? err.message : 'Failed to load budgets'
-      );
-    }
+  const refetch = async () => {
+    await mutateBudgets();
+    if (budget) await mutateItems();
   };
 
-  const loadBudgetItems = async (budgetId?: string) => {
-    const id = budgetId || selectedBudgetId;
-    if (!id) return;
-    try {
-      if (id === selectedBudgetId) {
-        await mutateItems();
-      } else {
-        await mutateItems(fetchBudgetItems(id));
-      }
-      setMutationError(null);
-    } catch (err) {
-      setMutationError(
-        err instanceof Error ? err.message : 'Failed to load budget items'
-      );
-    }
-  };
-
-  const selectBudget = (id: string | null) => {
-    setSelectedBudgetId(id);
+  /** Returns this month's budget, creating an empty one if there is none. */
+  const ensureBudget = async (): Promise<Budget> => {
+    if (budget) return budget;
+    const created = await BudgetsService.createBudget({
+      year,
+      month,
+      income: 0,
+    });
+    // Seed its (empty) items so the list doesn't flash a skeleton
+    await globalMutate(['budget-items', created.id], NO_ITEMS, {
+      revalidate: false,
+    });
+    // Keys are captured for the month this action started in: the bound
+    // `mutate` from useSWR follows the *current* key, which would be wrong
+    // if the user switched months while the request was in flight.
+    await globalMutate(budgetsKey, [created], { revalidate: false });
+    return created;
   };
 
   const createBudgetItem = async (payload: {
-    budget_id: string;
     category_id: string;
     category_name: string;
     amount: number;
   }) => {
-    try {
-      const created = await BudgetsService.createBudgetItem(payload);
-
-      // Ensure selectedBudget is the budget we just added an item to, and
-      // refresh budgets (in case a new budget was just created elsewhere).
-      const fresh = await BudgetsService.getBudgets();
-      await mutateBudgets(fresh, { revalidate: false });
-      if (fresh.some((b) => b.id === payload.budget_id)) {
-        setSelectedBudgetId(payload.budget_id);
-      }
-
-      await mutateItems(fetchBudgetItems(payload.budget_id));
-      setMutationError(null);
-      return created;
-    } catch (err) {
-      setMutationError(
-        err instanceof Error ? err.message : 'Failed to create budget item'
-      );
-      throw err;
-    }
+    const target = await ensureBudget();
+    const created = await BudgetsService.createBudgetItem({
+      budget_id: target.id,
+      ...payload,
+    });
+    // Add it locally: the item is saved, so a failed refetch here must not
+    // be reported as a failed add (the user would retry and duplicate it).
+    await globalMutate<UiBudgetItem[]>(
+      ['budget-items', target.id],
+      (prev = []) => [...prev, toUiItem({ ...payload, ...created })],
+      { revalidate: false }
+    );
+    return created;
   };
 
-  const updateBudgetItem = async (id: string, payload: any) => {
-    try {
-      const updated = await BudgetsService.updateBudgetItem(id, payload);
-      if (selectedBudgetId) await mutateItems();
-      setMutationError(null);
-      return updated;
-    } catch (err) {
-      setMutationError(
-        err instanceof Error ? err.message : 'Failed to update budget item'
+  const updateBudgetItem = async (
+    id: string,
+    payload: { category_name?: string; amount?: number; spent?: number }
+  ) => {
+    const key = itemsKey;
+    const updated = await BudgetsService.updateBudgetItem(id, payload);
+    if (key) {
+      await globalMutate<UiBudgetItem[]>(
+        key,
+        (prev = []) =>
+          prev.map((it) => (it.id === id ? applyUpdate(it, payload) : it)),
+        { revalidate: false }
       );
-      throw err;
     }
+    return updated;
   };
 
   const deleteBudgetItem = async (id: string) => {
-    try {
-      await BudgetsService.deleteBudgetItem(id);
-      if (selectedBudgetId) await mutateItems();
-      setMutationError(null);
-      return true;
-    } catch (err) {
-      setMutationError(
-        err instanceof Error ? err.message : 'Failed to delete budget item'
+    const key = itemsKey;
+    await BudgetsService.deleteBudgetItem(id);
+    if (key) {
+      await globalMutate<UiBudgetItem[]>(
+        key,
+        (prev = []) => prev.filter((it) => it.id !== id),
+        { revalidate: false }
       );
-      throw err;
     }
-  };
-
-  const createBudget = async (payload: {
-    year: number;
-    month: number;
-    income: number;
-  }) => {
-    try {
-      const created = await BudgetsService.createBudget(payload);
-      await mutateBudgets((prev = []) => [...prev, created], {
-        revalidate: false,
-      });
-      setSelectedBudgetId(created.id);
-      setMutationError(null);
-      return created;
-    } catch (err) {
-      setMutationError(
-        err instanceof Error ? err.message : 'Failed to create budget'
-      );
-      throw err;
-    }
+    return true;
   };
 
   return {
-    budgets,
-    selectedBudget,
+    budget,
     items,
     loading,
     error,
-    loadBudgets,
-    selectBudget,
-    loadBudgetItems,
+    refetch,
     createBudgetItem,
     updateBudgetItem,
     deleteBudgetItem,
-    createBudget,
   };
 }
 

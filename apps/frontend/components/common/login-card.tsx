@@ -101,9 +101,10 @@ export function LoginCard() {
         <Button
           type="submit"
           className="w-full"
-          disabled={isLoading || isSubmitting}
+          loading={isSubmitting}
+          disabled={isLoading}
         >
-          {isSubmitting ? 'Logging in...' : 'Log in'}
+          {isSubmitting ? 'Logging in…' : 'Log in'}
         </Button>
       </form>
 

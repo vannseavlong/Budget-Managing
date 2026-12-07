@@ -3,9 +3,9 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { Send, Loader2 } from 'lucide-react';
-import { useToast } from '@/hooks/useToast';
-import httpClient from '@/lib/http-client';
+import { Send } from 'lucide-react';
+import { errorMessage, useToast } from '@/hooks/useToast';
+import { sendTelegramReport } from '@/lib/telegram-report';
 
 interface Budget {
   id: string;
@@ -83,6 +83,7 @@ export function SendToTelegramButton({
   };
 
   const handleSendToTelegram = async () => {
+    if (isSending) return;
     // Check if budget exists first
     if (!budget) {
       toast({
@@ -96,56 +97,35 @@ export function SendToTelegramButton({
     setIsSending(true);
 
     try {
-      // Check connection status from backend
-      const statusResponse = await httpClient.get('/api/v1/telegram/status');
+      const message = formatBudgetMessage(budget, budgetItems, incomeTotal);
+      const result = await sendTelegramReport(message, {
+        budget_id: budget.id,
+        month: budget.month,
+        year: budget.year,
+      });
 
-      if (
-        !statusResponse.data.success ||
-        !statusResponse.data.data.is_connected
-      ) {
+      if (result === 'not_connected') {
         toast({
           title: 'Telegram Not Connected',
           description: 'Please connect your Telegram account first.',
           variant: 'destructive',
         });
         router.push('/settings');
-        setIsSending(false);
         return;
       }
 
-      const chatId = statusResponse.data.data.chat_id;
-      if (!chatId) {
-        throw new Error('No Telegram chat ID found');
-      }
-
-      const message = formatBudgetMessage(budget, budgetItems, incomeTotal);
-
-      // Send to backend API
-      await httpClient.post('/api/v1/telegram/send', {
-        chat_id: chatId,
-        payload: {
-          type: 'budget_alert',
-          message: message,
-          data: {
-            budget_id: budget.id,
-            month: budget.month,
-            year: budget.year,
-          },
-        },
-      });
-
       toast({
-        title: '✅ Sent to Telegram',
+        title: 'Sent to Telegram',
         description: 'Your budget summary has been sent successfully!',
       });
     } catch (error) {
       console.error('Failed to send to Telegram:', error);
       toast({
         title: 'Failed to Send',
-        description:
-          error instanceof Error
-            ? error.message
-            : 'Could not send budget to Telegram. Please try again.',
+        description: errorMessage(
+          error,
+          'Could not send budget to Telegram. Please try again.'
+        ),
         variant: 'destructive',
       });
     } finally {
@@ -156,22 +136,14 @@ export function SendToTelegramButton({
   return (
     <Button
       onClick={handleSendToTelegram}
-      disabled={isSending || !budget}
+      loading={isSending}
+      disabled={!budget}
       variant="outline"
       size="sm"
       className="w-full gap-2 sm:w-auto"
     >
-      {isSending ? (
-        <>
-          <Loader2 className="h-4 w-4 animate-spin" />
-          Sending...
-        </>
-      ) : (
-        <>
-          <Send className="h-4 w-4" />
-          Send to Telegram
-        </>
-      )}
+      <Send className="h-4 w-4" />
+      {isSending ? 'Sending…' : 'Send to Telegram'}
     </Button>
   );
 }

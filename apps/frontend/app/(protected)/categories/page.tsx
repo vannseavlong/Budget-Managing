@@ -1,9 +1,12 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useCategories } from '@/hooks/useCategories';
-import { useToast } from '@/hooks/useToast';
+import { errorMessage, useToast } from '@/hooks/useToast';
+import { usePendingIds } from '@/hooks/usePendingAction';
+import { QueryError } from '@/components/common/QueryError';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -101,15 +104,15 @@ export default function CategoriesPage() {
   const {
     categories: apiCategories,
     loading,
-    error,
+    loadError,
     isCreating,
     isUpdating,
-    // isDeleting, // Commented out as not needed in this UI
     createCategory,
     updateCategory,
     deleteCategory,
-    resetError,
+    refreshCategories,
   } = useCategories();
+  const rowActions = usePendingIds();
 
   // Convert API categories to UI format
   const categories = apiCategories.map(mapApiCategoryToUI);
@@ -119,18 +122,6 @@ export default function CategoriesPage() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 10;
-
-  // Show error messages via toast
-  useEffect(() => {
-    if (error) {
-      toast({
-        title: 'Error',
-        description: error,
-        variant: 'destructive',
-      });
-      resetError();
-    }
-  }, [error, toast, resetError]);
 
   // Pagination logic
   const totalPages = Math.ceil(categories.length / pageSize);
@@ -147,21 +138,19 @@ export default function CategoriesPage() {
     setIsEditDialogOpen(true);
   };
 
-  const handleDeleteCategory = async (categoryId: string) => {
-    try {
-      await deleteCategory(categoryId);
-      toast({
-        title: 'Success',
-        description: 'Category deleted successfully',
-      });
-    } catch {
-      toast({
-        title: 'Error',
-        description: 'Failed to delete category',
-        variant: 'destructive',
-      });
-    }
-  };
+  const handleDeleteCategory = (categoryId: string) =>
+    rowActions.run(categoryId, async () => {
+      try {
+        await deleteCategory(categoryId);
+        toast({ title: 'Category deleted' });
+      } catch (err) {
+        toast({
+          title: 'Failed to delete category',
+          description: errorMessage(err, 'Please try again.'),
+          variant: 'destructive',
+        });
+      }
+    });
 
   const handleSaveCategory = async (
     id: string,
@@ -174,20 +163,14 @@ export default function CategoriesPage() {
         emoji,
         color: getColorFromEmoji(emoji), // Add color for backward compatibility
       });
-
-      setIsEditDialogOpen(false);
-      setEditingCategory(null);
-
+      toast({ title: 'Category updated' });
+    } catch (err) {
       toast({
-        title: 'Success',
-        description: 'Category updated successfully',
-      });
-    } catch {
-      toast({
-        title: 'Error',
-        description: 'Failed to update category',
+        title: 'Failed to update category',
+        description: errorMessage(err, 'Please try again.'),
         variant: 'destructive',
       });
+      throw err;
     }
   };
 
@@ -198,24 +181,26 @@ export default function CategoriesPage() {
         emoji,
         color: getColorFromEmoji(emoji), // Add color for backward compatibility
       });
-
+      toast({ title: 'Category created' });
+    } catch (err) {
       toast({
-        title: 'Success',
-        description: 'Category created successfully',
-      });
-    } catch {
-      toast({
-        title: 'Error',
-        description: 'Failed to create category',
+        title: 'Failed to create category',
+        description: errorMessage(err, 'Please try again.'),
         variant: 'destructive',
       });
+      throw err;
     }
   };
 
   const ActionDropdown = ({ category }: { category: Category }) => (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-sm" aria-label="Category actions">
+      <DropdownMenuTrigger asChild disabled={rowActions.isPending(category.id)}>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Category actions"
+          loading={rowActions.isPending(category.id)}
+        >
           <MoreHorizontal className="h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>
@@ -281,11 +266,23 @@ export default function CategoriesPage() {
             {/* Table Body */}
             <div className="divide-y">
               {loading ? (
-                <div className="p-8 text-center">
-                  <div className="inline-flex items-center gap-2 text-sm text-muted-foreground">
-                    <div className="w-4 h-4 border-2 border-border border-t-blue-600 rounded-full animate-spin"></div>
-                    Loading categories...
+                Array.from({ length: 5 }, (_, i) => (
+                  <div
+                    key={i}
+                    aria-busy="true"
+                    className="flex items-center gap-3 p-3 md:p-4"
+                  >
+                    <Skeleton className="h-7 w-7 shrink-0 rounded-full" />
+                    <div className="flex-1 space-y-1.5">
+                      <Skeleton className="h-4 w-1/3" />
+                      <Skeleton className="h-3 w-1/4 md:hidden" />
+                    </div>
+                    <Skeleton className="h-8 w-8" />
                   </div>
+                ))
+              ) : loadError ? (
+                <div className="p-3 md:p-4">
+                  <QueryError message={loadError} onRetry={refreshCategories} />
                 </div>
               ) : currentCategories.length === 0 ? (
                 <div className="p-8 text-center">
@@ -302,7 +299,8 @@ export default function CategoriesPage() {
                 currentCategories.map((category) => (
                   <div
                     key={category.id}
-                    className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 py-3 pl-3 pr-1 items-center hover:bg-accent/50 md:grid-cols-12 md:gap-4 md:p-4"
+                    aria-busy={rowActions.isPending(category.id) || undefined}
+                    className={`grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 py-3 pl-3 pr-1 items-center hover:bg-accent/50 md:grid-cols-12 md:gap-4 md:p-4 transition-opacity ${rowActions.isPending(category.id) ? 'opacity-60' : ''}`}
                   >
                     {/* Name with Emoji (+ meta line on mobile) */}
                     <div className="flex min-w-0 items-center gap-3 md:col-span-5">
@@ -346,7 +344,7 @@ export default function CategoriesPage() {
           </div>
 
           {/* Pagination */}
-          {totalPages > 1 && (
+          {!loading && totalPages > 1 && (
             <div className="flex flex-col gap-3 mt-4 pt-4 border-t sm:flex-row sm:items-center sm:justify-between">
               <div className="text-sm text-muted-foreground text-center sm:text-left">
                 Showing {startIndex + 1} to{' '}

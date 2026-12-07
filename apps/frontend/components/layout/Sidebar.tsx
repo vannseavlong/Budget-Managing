@@ -2,6 +2,7 @@
 
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
+import { usePendingAction } from '@/hooks/usePendingAction';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -81,7 +82,7 @@ export function Sidebar({ className }: SidebarProps) {
         ]
       : navigationItems;
 
-  const handleLogout = async () => {
+  const [handleLogout, loggingOut] = usePendingAction(async () => {
     try {
       await logout();
       // Force redirect to home page after logout
@@ -92,7 +93,7 @@ export function Sidebar({ className }: SidebarProps) {
       localStorage.clear();
       window.location.href = '/';
     }
-  };
+  });
 
   return (
     <div
@@ -169,6 +170,7 @@ export function Sidebar({ className }: SidebarProps) {
           variant="ghost"
           size="sm"
           onClick={handleLogout}
+          loading={loggingOut}
           className="w-full mt-3 justify-start gap-2 text-muted-foreground hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50"
         >
           <LogOut className="h-4 w-4" />

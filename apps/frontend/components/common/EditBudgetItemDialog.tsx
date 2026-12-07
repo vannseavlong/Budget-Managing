@@ -19,6 +19,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { ChevronDown } from 'lucide-react';
+import { usePendingAction } from '@/hooks/usePendingAction';
 
 interface BudgetItem {
   id: string;
@@ -31,7 +32,7 @@ interface EditBudgetItemDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   item: BudgetItem | null;
-  onSave: (id: string, category: string, cost: number) => void;
+  onSave: (id: string, category: string, cost: number) => Promise<void>;
   categories: string[];
 }
 
@@ -42,45 +43,39 @@ export function EditBudgetItemDialog({
   onSave,
   categories,
 }: EditBudgetItemDialogProps) {
-  const [selectedCategory, setSelectedCategory] = useState<string>(
-    item?.name || ''
-  );
-  const [expectedCost, setExpectedCost] = useState<string>(
-    item?.cost.toString() || ''
-  );
+  const [selectedCategory, setSelectedCategory] = useState('');
+  const [expectedCost, setExpectedCost] = useState('');
 
-  // Update form values when item changes
-  const updateFormValues = () => {
-    if (item) {
+  // Load the item's values into the form each time the dialog opens for a
+  // (new) item, without overwriting what the user types.
+  const [syncedFor, setSyncedFor] = useState<string | null>(null);
+  const syncKey = open && item ? item.id : null;
+  if (syncKey !== syncedFor) {
+    setSyncedFor(syncKey);
+    if (item && syncKey) {
       setSelectedCategory(item.name);
       setExpectedCost(item.cost.toString());
     }
-  };
-
-  // Call updateFormValues when dialog opens
-  if (
-    open &&
-    item &&
-    (selectedCategory !== item.name || expectedCost !== item.cost.toString())
-  ) {
-    updateFormValues();
   }
 
-  const handleSave = () => {
-    if (item && selectedCategory && expectedCost) {
-      onSave(item.id, selectedCategory, parseFloat(expectedCost));
+  const [handleSave, saving] = usePendingAction(async () => {
+    if (!item || !selectedCategory || !expectedCost) return;
+    try {
+      await onSave(item.id, selectedCategory, parseFloat(expectedCost));
       onOpenChange(false);
+    } catch {
+      // The page reports the error; keep the dialog open to retry
     }
-  };
+  });
 
-  const handleCancel = () => {
-    onOpenChange(false);
+  const handleOpenChange = (next: boolean) => {
+    if (!saving) onOpenChange(next);
   };
 
   if (!item) return null;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle>Edit Budget Item</DialogTitle>
@@ -138,15 +133,21 @@ export function EditBudgetItemDialog({
         </div>
 
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={handleCancel}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => handleOpenChange(false)}
+            disabled={saving}
+          >
             Cancel
           </Button>
           <Button
             type="button"
             onClick={handleSave}
+            loading={saving}
             disabled={!selectedCategory || !expectedCost}
           >
-            Save Changes
+            {saving ? 'Saving…' : 'Save Changes'}
           </Button>
         </DialogFooter>
       </DialogContent>

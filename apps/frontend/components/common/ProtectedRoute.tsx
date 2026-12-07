@@ -18,16 +18,12 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
     }
   }, [isAuthenticated, isLoading, router]);
 
-  // Show loading spinner while checking authentication
+  // Auth state comes from localStorage, so this only lasts until the first
+  // client render. Show a blank page rather than a spinner: a spinner here
+  // flashed right before each page's own skeleton, which read as the page
+  // loading twice.
   if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="text-center">
-          <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-muted-foreground">Loading...</p>
-        </div>
-      </div>
-    );
+    return <div className="min-h-dvh bg-background" aria-busy="true" />;
   }
 
   // Don't render children if not authenticated
