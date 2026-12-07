@@ -159,5 +159,13 @@ export async function disconnectAllTelegramConnections(
     await table.delete({ where: { chat_id: row.chat_id as string } });
     removed += 1;
   }
+
+  // The bot finds accounts through admin.users.chat_id (see
+  // resolveUserByChatId), so it must be cleared too, or a disconnected chat
+  // could keep reading and writing this account. Not best-effort: if this
+  // fails the caller must report the disconnect as failed.
+  const usersTable = await getAdminUsersTable();
+  await usersTable.update({ where: { email }, data: { chat_id: null } });
+
   return removed;
 }

@@ -21,6 +21,7 @@ interface TelegramUser {
 
 interface TelegramChat {
   id: number;
+  type?: 'private' | 'group' | 'supergroup' | 'channel';
 }
 
 interface TelegramInboundMessage {
@@ -87,6 +88,21 @@ async function handleMessage(message: TelegramInboundMessage): Promise<void> {
   const chatId = message.chat.id;
   const text = message.text;
   const username = message.from.username;
+
+  // Accounts link to one person's private chat only: in a group, every
+  // member would act on the owner's budget.
+  if (
+    text &&
+    text.startsWith('/start') &&
+    message.chat.type &&
+    message.chat.type !== 'private'
+  ) {
+    await sendTelegramMessage(
+      chatId,
+      `🔒 For privacy, Budget Manager only works in a private chat with the bot.`
+    );
+    return;
+  }
 
   if (text && text.startsWith('/start')) {
     const startParam = text.split(' ')[1]; // parameter after /start
