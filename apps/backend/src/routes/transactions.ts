@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { authenticateToken } from '../middleware/auth';
+import { warmCache } from '../middleware/warmCache';
 import {
   getTransactions,
   getTransaction,
@@ -11,7 +12,7 @@ import {
 
 const router: Router = Router();
 
-router.use(authenticateToken);
+router.use(authenticateToken, warmCache);
 
 router.get('/', getTransactions);
 router.post('/', createTransaction);

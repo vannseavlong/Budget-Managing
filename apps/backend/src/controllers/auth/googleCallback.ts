@@ -9,6 +9,7 @@ import {
 import { signAccessToken } from '../../services/auth/jwt';
 import { isAdminEmail } from '../../utils/adminRole';
 import { authCallbackSchema } from './types';
+import { warmUserCache } from '../../services/sheetDb/userContext';
 import { logger } from '../../utils/logger';
 
 /**
@@ -106,6 +107,13 @@ export async function googleCallback(
     });
 
     logger.info(`User authenticated via Google: ${profile.email}`);
+
+    // First-load warm-up: start loading the user's tables into lsdb's read
+    // cache now (one batched Sheets request) so the dashboard's burst of
+    // parallel requests right after this redirect all hit cache. Not
+    // awaited — the redirect shouldn't wait on it, and warmUserCache never
+    // rejects.
+    void warmUserCache(profile.email, actorSheetId);
 
     res.redirect(
       `${frontendUrl}/auth/callback?token=${encodeURIComponent(accessToken)}`

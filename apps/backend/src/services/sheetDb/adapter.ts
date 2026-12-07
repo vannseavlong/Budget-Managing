@@ -26,9 +26,14 @@ export interface AdminOAuthTokens {
  * captures at runtime: run any lsdb CLI command once locally (e.g. `npx
  * lsdb doctor` from apps/backend/) to complete the interactive Google OAuth
  * login — it writes apps/backend/.lsdb-tokens.json — then copy that file's
- * contents into GOOGLE_ADMIN_TOKENS as a single-line JSON string. Google
- * refresh tokens don't expire on their own, so this only needs doing once
- * (redo it only if the token is revoked).
+ * contents into GOOGLE_ADMIN_TOKENS as a single-line JSON string.
+ *
+ * Caveat: while the Google Cloud OAuth consent screen is in "Testing"
+ * publishing status, Google expires refresh tokens after 7 days
+ * (`refresh_token_expires_in: 604799` in the token JSON is the tell) and
+ * every Sheets call then fails with `invalid_grant`. Publish the app to
+ * "In production" for a refresh token that lasts until revoked.
+ * See services/sheetDb/adminTokenCheck.ts for the boot-time probe.
  */
 function loadAdminTokens(): AdminOAuthTokens | null {
   const raw = process.env.GOOGLE_ADMIN_TOKENS;
@@ -41,6 +46,25 @@ function loadAdminTokens(): AdminOAuthTokens | null {
         'exact contents of apps/backend/.lsdb-tokens.json as a single line.'
     );
   }
+}
+
+/**
+ * lsdb's read cache defaults to a 2s TTL, which only de-duplicates
+ * concurrent reads — a user clicking between pages re-reads every tab each
+ * time, and Google's default quota is 60 reads/min per OAuth identity (and
+ * every request here runs under the one shared admin grant). Every write
+ * goes through this process and invalidates the tab it touched, so a long
+ * TTL only risks staleness for edits made directly in the Sheet UI or by
+ * another server instance — bounded by this value. Override with
+ * SHEETS_CACHE_TTL_MS (set 0 to fall back to lsdb's own default).
+ */
+const DEFAULT_CACHE_TTL_MS = 60_000;
+
+export function getCacheTtlMs(): number {
+  const raw = process.env.SHEETS_CACHE_TTL_MS;
+  if (raw === undefined || raw === '') return DEFAULT_CACHE_TTL_MS;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 2_000;
 }
 
 let adapterPromise: Promise<SheetAdapter> | null = null;
@@ -77,6 +101,7 @@ export async function getAdapter(): Promise<SheetAdapter> {
       // 'auto-sync': missing tabs/columns on a user's sheet get created
       // automatically instead of just logging a warning.
       onSchemaMismatch: 'auto-sync',
+      cache: { enabled: true, ttlMs: getCacheTtlMs() },
     });
 
     adapter.registerSchema(usersSchema);
