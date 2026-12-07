@@ -23,6 +23,10 @@ export async function createIncome(req: Request, res: Response): Promise<void> {
       month: validated.month,
       amount: validated.amount,
       source: validated.source || '',
+      status: validated.status,
+      ...(validated.expected_date
+        ? { expected_date: validated.expected_date }
+        : {}),
     });
 
     res.status(201).json({

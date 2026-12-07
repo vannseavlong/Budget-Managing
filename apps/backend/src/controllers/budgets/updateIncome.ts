@@ -29,12 +29,16 @@ export async function updateIncome(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    const data = {
+    const data: Record<string, unknown> = {
       year: validated.year,
       month: validated.month,
       amount: validated.amount,
       source: validated.source || '',
     };
+    if (validated.status !== undefined) data.status = validated.status;
+    if (validated.expected_date !== undefined) {
+      data.expected_date = validated.expected_date; // null clears the cell
+    }
 
     await incomesTable.update({ where: { _id: id }, data });
 

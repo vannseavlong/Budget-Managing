@@ -1,10 +1,15 @@
 import { Request, Response } from 'express';
 import { AuthenticatedRequest } from '../../middleware/auth';
 import { getUserTable } from '../../services/sheetDb/userContext';
+import { sumIncomes } from './mappers';
 import { logger } from '../../utils/logger';
 
 /**
  * GET /api/v1/budgets/incomes/sum?year&month
+ *
+ * Returns `{ total, received, pending }`: `total` equals `received`
+ * (cancelled counts toward neither), so callers that only read `total`
+ * keep seeing money actually in.
  *
  * lsdb's `where` is exact-match only, so both year and month are required
  * to build the filter — the sum itself is computed in application code
@@ -32,14 +37,9 @@ export async function getIncomeSum(req: Request, res: Response): Promise<void> {
 
     const records = await incomesTable.findMany({ where: { year, month } });
 
-    const total = records.reduce((sum: number, r: any) => {
-      const amount = parseFloat(String(r.amount ?? 0)) || 0;
-      return sum + amount;
-    }, 0);
-
     res.status(200).json({
       success: true,
-      data: { total },
+      data: sumIncomes(records as Record<string, unknown>[]),
     });
   } catch (error) {
     logger.error('Error getting income sum:', error);

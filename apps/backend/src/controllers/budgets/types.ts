@@ -66,11 +66,22 @@ export interface BudgetItemResponse {
 // Budget incomes
 // ---------------------------------------------------------------------------
 
+export const INCOME_STATUSES = ['pending', 'received', 'cancelled'] as const;
+export type IncomeStatus = (typeof INCOME_STATUSES)[number];
+
+// YYYY-MM-DD (date only); null clears it on update.
+const expectedDateSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'expected_date must be YYYY-MM-DD')
+  .refine((v) => !Number.isNaN(Date.parse(v)), 'expected_date is not a date');
+
 export const createIncomeSchema = z.object({
   year: z.number().int().min(2000).max(3000),
   month: z.number().int().min(1).max(12),
   amount: z.number().nonnegative('Amount must be non-negative'),
   source: z.string().optional(),
+  status: z.enum(INCOME_STATUSES).default('received'),
+  expected_date: expectedDateSchema.optional(),
 });
 
 export const updateIncomeSchema = z.object({
@@ -78,6 +89,9 @@ export const updateIncomeSchema = z.object({
   month: z.number().int().min(1).max(12),
   amount: z.number().nonnegative('Amount must be non-negative'),
   source: z.string().optional(),
+  // Omitted = keep the stored value.
+  status: z.enum(INCOME_STATUSES).optional(),
+  expected_date: expectedDateSchema.nullable().optional(),
 });
 
 export type CreateIncomeRequest = z.infer<typeof createIncomeSchema>;
@@ -89,9 +103,18 @@ export interface BudgetIncomeResponse {
   month: number;
   amount: number;
   source: string;
+  status: IncomeStatus;
+  expected_date: string | null;
   user_id: string;
   created_at: string | undefined;
   updated_at: string | undefined;
+}
+
+export interface IncomeSum {
+  /** Same as `received`, kept so existing callers see unchanged numbers. */
+  total: number;
+  received: number;
+  pending: number;
 }
 
 export interface BudgetQueryParams {
