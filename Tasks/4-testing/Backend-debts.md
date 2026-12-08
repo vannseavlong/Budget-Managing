@@ -16,7 +16,7 @@ Backend for debts per the plan: `debts` and `debt_payments` tables, CRUD for deb
 ## Gates (T3)
 - [x] G1 scope  - [x] G2 static (`npx tsc --noEmit`, `npx lsdb validate`)  - [x] G3 tests (new + edge cases, jest: 324 pass)  - [x] G4 run it (in-process only, see Notes)
 - [x] G5 code review (fresh agent, strict; no must-fix, 2 should-fix applied)  - [x] G6 security review (fresh agent; no must-fix, 2 should-fix applied)  - [x] G7 docs sync (API contract)
-- [x] G8 commits  - [ ] G9 human review  - [x] G10 release plan (drafted below, awaiting approval)  - [ ] G11 changelog
+- [x] G8 commits  - [x] G9 human review (user: "merge all three to main and push", 2026-12-08)  - [x] G10 release plan (approved with G9)  - [x] G11 changelog
 
 ## Done when (acceptance checks)
 - [x] Tables: `debts` (`name` unique per user case-insensitive, `kind` enum `loan|credit_card|personal|other`, `original_amount`, `opening_balance`, `apr?`, `min_payment?`, `due_day?` 1–31, `status` `active|paid_off|archived`), `debt_payments` (`debt_id` ref, `amount` > 0, `date`, `note?`, `transaction_id?`); both `softDelete: true`
@@ -31,8 +31,8 @@ Backend for debts per the plan: `debts` and `debt_payments` tables, CRUD for deb
 - [x] Error logs carry only message/code/status (no OAuth tokens or row data)
 - [x] Tests: calc (payoff with and without APR, never-pays-off case, rounding), routes (each 409, 404 cross-user ids, rollback)
 - [x] Contract documented in `docs/BACKEND_REBUILD_PLAN.md`
-- [ ] Root `CHANGELOG.md` entry added
-- [ ] Worktree and branch removed after merge
+- [x] Root `CHANGELOG.md` entry added
+- [x] Worktree and branch removed after merge (merged locally to main 2026-12-08)
 
 ## Notes
 - v1 does not accrue interest (plan, resolved Q2). The balance is derived from `opening_balance` − Σpayments, so "edit the balance when the statement arrives" means: `PUT` accepts a `balance` field and the server sets `opening_balance = balance + Σpayments`. Document this in the contract.
@@ -45,7 +45,7 @@ Backend for debts per the plan: `debts` and `debt_payments` tables, CRUD for deb
 - Accepted limits (same as savings): check-then-write races (two parallel payments can overpay, duplicate names, cap overshoot) because Sheets has no transactions; a lost response after the payment row is written can duplicate on retry; soft-deleted rows don't count toward caps; payment edits/deletes are allowed on archived debts (only new payments are blocked); payoff month counts from the current UTC month and ignores `due_day`.
 - Not done (out of lane): `DEBT_LINKED_MESSAGE` lives in `controllers/debts/types.ts`, not next to `SAVINGS_LINKED_MESSAGE` in `controllers/transactions/types.ts` (that file belongs to Backend-transactions-import right now); `utils/money.ts` imports `parseDay` from `controllers/plans/planDates` (moving it touches plans); the `WARM_USER_TABLES` comment in `userContext.ts` still names only Savings. `apps/backend/ER-DIAGRAM.md` not regenerated.
 
-## Release plan (G10, draft: needs user approval)
+## Release plan (G10, approved 2026-12-08)
 - **What ships:** the `/api/v1/debts` endpoints, two new user-sheet tabs (`debts`, `debt_payments`), a 409 on Tracker edits/deletes of debt-linked expenses, and the shared money/linked-expense modules (savings behaviour unchanged).
 - **Who sees it:** nobody yet. No screen calls these endpoints until Frontend-debts ships, and no debt-linked expenses exist, so the new 409 can't trigger.
 - **Data changes:** none to existing tabs or the admin sheet, so no `npx lsdb sync`. The two tabs are created in a user's own sheet on their first debts request (lsdb auto-sync). Not added to the warm-cache prefetch.

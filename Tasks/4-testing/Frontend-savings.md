@@ -16,7 +16,7 @@
 ## Gates (T2)
 - [x] G1 scope (diff = Touches only, plus `components/savings/format.ts` display helper)  - [x] G2 static (type-check clean; prettier clean)  - [x] G3 tests (35 suites / 291 tests pass, 4 new suites)  - [ ] G4 run it: **G4 not run**: needs a real Google login against a backend with a user sheet; the agent cannot drive that. Only a compile smoke was done (`next dev`, `GET /savings` 200)
 - [x] G5 code review (fresh agent; no must-fix, should-fix items fixed, G2/G3 re-run)  - [x] G7 docs sync: nothing to update (no contract change; §7 row already names this task as the frontend)
-- [x] G8 commits (conventional, one line, no trailer; PR message is the user's call)  - [ ] G11 changelog (on merge, per AGENTS.md)
+- [x] G8 commits (conventional, one line, no trailer; PR message is the user's call)  - [x] G11 changelog
 - G6 not required: only calls existing validated endpoints, no new auth or data handling. G9 optional. G10 not required for T2.
 
 ## Done when (acceptance checks)
@@ -32,8 +32,8 @@
 - [ ] Loading skeleton and error-with-retry match the existing pages; money formatted like the rest of the app
 - [ ] `'Savings Goal'` removed from the Goals type unions (it has no backend type and no option in the picker)
 - [ ] Tests: service (happy path + 409 mapping), monthly-needed / progress display helper, entry dialog toggling "Count as spending" off for withdrawals
-- [ ] Root `CHANGELOG.md` entry added
-- [ ] Worktree and branch removed after merge
+- [x] Root `CHANGELOG.md` entry added
+- [x] Worktree and branch removed after merge (merged locally to main 2026-12-08)
 
 ## Notes
 - **Built (feat/savings-ui):** `f88635d` feature, `34f3f7e` review fixes. Status filter is toggle buttons (`aria-pressed`). Pot delete uses `confirm()` like Goals. Money is `$12` / `$12.50` (cents only when present), via a savings-local `formatMoney`.

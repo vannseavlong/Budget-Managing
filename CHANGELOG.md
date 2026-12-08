@@ -2,6 +2,27 @@
 
 Merges to `develop` across all projects, newest first. Tags: `[Backend]`/`[Frontend]`, plus `[Cross]` for work that spans projects. Format and rules: `Tasks/README.md`.
 
+## 2026-12-08 · [Backend] feat(backend): bulk transactions import
+- Owner: SNLRLONG
+- Task: Tasks/4-testing/Backend-transactions-import.md
+- Branch/PR: feat/transactions-import · merged locally to main
+- What changed: `POST /api/v1/transactions/import` takes up to 500 expense rows, checks category ownership server-side, skips duplicates (same date, amount and description, also within one request), writes in chunks of 50 so a retry is safe, and reports imported vs skipped; 10 imports per user per minute, one at a time
+- Needs: keep the backend on a single Render instance (the in-flight guard and limit are per process); try a 3-row and a 500-row import on a test account. Dark until Frontend-csv-import ships
+
+## 2026-12-08 · [Backend] feat(backend): debts API
+- Owner: SNLRLONG
+- Task: Tasks/4-testing/Backend-debts.md
+- Branch/PR: feat/debts · merged locally to main
+- What changed: `/api/v1/debts` debts and payments in two new user-sheet tabs, with derived balance, paid-off status and a payoff estimate at the minimum payment (APR-aware); payments create a linked "Debt payments" expense by default; Tracker edits of debt-linked expenses return 409; savings and debts now share their money, linked-expense and error-logging helpers
+- Needs: nothing to run (user tabs auto-create). Check Savings still loads after deploy. Dark until Frontend-debts ships
+
+## 2026-12-08 · [Frontend] feat(frontend): savings page
+- Owner: SNLRLONG
+- Task: Tasks/4-testing/Frontend-savings.md
+- Branch/PR: feat/savings-ui · merged locally to main
+- What changed: New Savings page (sidebar, after Goals): create, edit, archive and delete pots; add deposits and withdrawals with optional "Count as spending"; balance, progress ring and "Save $X/month to reach it"; status tabs for active, achieved and archived
+- Needs: first check with a real login (desktop + 360 px, light + dark); no mobile bottom-bar link yet
+
 ## 2026-12-08 · [Backend] feat(backend): savings goals API
 - Owner: SNLRLONG
 - Task: Tasks/4-testing/Backend-savings.md

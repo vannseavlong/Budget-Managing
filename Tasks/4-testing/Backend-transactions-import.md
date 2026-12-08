@@ -3,7 +3,7 @@
 - **Repo:** apps/backend
 - **Owner:** SNLRLONG
 - **Tier:** T3 · bulk user-input writes into users' sheets
-- **Claimed by:** Claude Code (parallel agent), 2026-12-08
+- **Claimed by:** (released 2026-12-08)
 - **Worktree:** `.worktrees/transactions-import/` · **Branch:** `feat/transactions-import`
 - **Started / updated:** 2026-12-08 / 2026-12-08 (moved to 4-testing)
 - **Docs:** `Tasks/_plans/Cross-recurring-import-trends.md` §2 (Bank CSV import)
@@ -16,7 +16,7 @@
 ## Gates (T3)
 - [x] G1 scope  - [x] G2 static (`npx tsc --noEmit`)  - [x] G3 tests (new + edge cases, jest)  - [x] G4 run it (in-process only, see Notes)
 - [x] G5 code review (fresh agent, strict)  - [x] G6 security review (fresh agent)  - [x] G7 docs sync (API contract)
-- [x] G8 commits  - [ ] G9 human review  - [x] G10 release plan (drafted, awaiting approval)  - [ ] G11 changelog (after merge)
+- [x] G8 commits  - [x] G9 human review (user: "merge all three to main and push", 2026-12-08)  - [x] G10 release plan (approved with G9)  - [x] G11 changelog
 
 ## Done when (acceptance checks)
 - [x] Body: `{ rows: [{ date: 'YYYY-MM-DD', name, amount, category_id, notes? }] }`, 1–500 rows, Zod-validated with the existing transaction money/name rules; any invalid row → 400 with per-row errors and nothing written
@@ -28,8 +28,8 @@
 - [x] Rate limit: reuse the app limiter; body size stays under the existing 10 MB JSON limit
 - [x] Tests: dedupe across sheet and within request, 500-row cap, foreign `category_id`, chunk failure mid-way, idempotent retry
 - [x] Contract documented in `docs/BACKEND_REBUILD_PLAN.md`
-- [ ] Root `CHANGELOG.md` entry added
-- [ ] Worktree and branch removed after merge
+- [x] Root `CHANGELOG.md` entry added
+- [x] Worktree and branch removed after merge (merged locally to main 2026-12-08)
 
 ## Notes
 - Gap closed during planning: the plan said "verify lsdb batch support"; `createMany` exists. G4 must still check how it behaves against a real sheet (one append call vs. many).
@@ -53,7 +53,7 @@
   - `trust proxy` isn't set in `src/index.ts` (pre-existing; it affects the per-IP limiter, not the per-user one).
 - **Not tested:** a real Google Sheet (see G4); multi-instance behaviour.
 
-## Release plan (G10, draft — needs approval)
+## Release plan (G10, approved 2026-12-08)
 - **What ships:** `POST /api/v1/transactions/import` and a batch write helper (`createTransactionRecords`). The existing transaction endpoints are unchanged.
 - **Who sees it:** nobody yet. No screen calls the endpoint until Frontend-csv-import ships.
 - **Data changes:** none. No new tabs or columns (`transactions.source = import` and `source_id` already exist from Backend-telegram-quick-add), so no `npx lsdb sync`.
