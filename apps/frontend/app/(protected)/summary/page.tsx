@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { MonthYearPicker } from '@/components/common/MonthYearPicker';
+import { SummaryTrends } from '@/components/summary/SummaryTrends';
 import {
   Download,
   Send,
@@ -361,6 +362,8 @@ export default function SummaryPage() {
               )}
             </CardContent>
           </Card>
+
+          <SummaryTrends year={selected.year} month={selected.month} />
 
           {/* All Transactions */}
           <Card>
