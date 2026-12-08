@@ -4,10 +4,8 @@ import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
-import {
-  MonthYearPicker,
-  type MonthYearValue,
-} from '@/components/common/MonthYearPicker';
+import { DateRangePicker } from '@/components/common/DateRangePicker';
+import { type DateRangeValue, isInRange, presetRange } from '@/lib/date-range';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -53,6 +51,24 @@ interface TransactionTableProps {
   loading?: boolean;
   /** True while an action (delete…) is running for that transaction */
   isPending?: (id: string) => boolean;
+  /**
+   * The period to show. Pass it with `onPeriodChange` to control it (the
+   * Tracker passes the shared period); otherwise the table keeps its own,
+   * starting at this month.
+   */
+  period?: DateRangeValue;
+  onPeriodChange?: (period: DateRangeValue) => void;
+}
+
+/**
+ * A `YYYY-MM-DD` date is a local calendar day; `new Date('YYYY-MM-DD')`
+ * would read it as UTC midnight and shift it a day west of UTC.
+ */
+function toLocalDay(date: string): Date {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  return m
+    ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+    : new Date(date);
 }
 
 export function TransactionTable({
@@ -65,19 +81,25 @@ export function TransactionTable({
   categories = [],
   loading = false,
   isPending = () => false,
+  period: periodProp,
+  onPeriodChange,
 }: TransactionTableProps) {
   const [currentPage, setCurrentPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All Categories');
-  // null = All Time; otherwise the month/year chosen with the shared picker
-  const [selectedMonth, setSelectedMonth] = useState<MonthYearValue | null>(
-    null
+  const [ownPeriod, setOwnPeriod] = useState<DateRangeValue>(() =>
+    presetRange('this-month')
   );
+  const period = periodProp ?? ownPeriod;
+  const setPeriod = (next: DateRangeValue) => {
+    if (periodProp === undefined) setOwnPeriod(next);
+    onPeriodChange?.(next);
+  };
 
   // Jump back to the first page whenever a filter changes
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, selectedCategory, selectedMonth]);
+  }, [searchTerm, selectedCategory, period]);
 
   // Filter transactions
   const filteredTransactions = transactions.filter((transaction) => {
@@ -90,14 +112,28 @@ export function TransactionTable({
       selectedCategory === 'All Categories' ||
       transaction.category === selectedCategory;
 
-    const matchesMonth =
-      selectedMonth === null ||
-      transaction.date.startsWith(
-        `${selectedMonth.year}-${String(selectedMonth.month).padStart(2, '0')}`
-      );
+    const matchesPeriod = isInRange(toLocalDay(transaction.date), period);
 
-    return matchesSearch && matchesCategory && matchesMonth;
+    return matchesSearch && matchesCategory && matchesPeriod;
   });
+
+  // An empty period gets its own message and a way back to everything.
+  const emptyState =
+    period.preset === 'all' ? (
+      'No transactions found.'
+    ) : (
+      <span className="flex flex-col items-center gap-1">
+        <span>No transactions in this period.</span>
+        <Button
+          variant="link"
+          size="sm"
+          className="h-auto p-0"
+          onClick={() => setPeriod(presetRange('all'))}
+        >
+          Show all time
+        </Button>
+      </span>
+    );
 
   const totalPages = Math.ceil(filteredTransactions.length / pageSize);
   const startIndex = (currentPage - 1) * pageSize;
@@ -191,11 +227,11 @@ export function TransactionTable({
                 </DropdownMenuContent>
               </DropdownMenu>
 
-              <MonthYearPicker
-                value={selectedMonth}
-                onChange={setSelectedMonth}
-                allLabel="All Time"
-                className="min-w-0 justify-between"
+              <DateRangePicker
+                value={period}
+                onChange={setPeriod}
+                // Own row on phones: the range label needs the width.
+                className="col-span-2 min-w-0 md:col-span-1"
               />
             </div>
           )}
@@ -241,7 +277,7 @@ export function TransactionTable({
           ))
         ) : (
           <li className="py-10 text-center text-sm text-muted-foreground">
-            No transactions found.
+            {emptyState}
           </li>
         )}
       </ul>
@@ -297,7 +333,7 @@ export function TransactionTable({
             ) : (
               <TableRow>
                 <TableCell colSpan={6} className="h-24 text-center">
-                  No transactions found.
+                  {emptyState}
                 </TableCell>
               </TableRow>
             )}

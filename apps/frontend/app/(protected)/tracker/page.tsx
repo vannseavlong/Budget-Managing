@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useCategories } from '@/hooks/useCategories';
 import { useTransactions } from '@/hooks/useTransactions';
+import { usePeriod } from '@/hooks/usePeriod';
 import { startOfPeriod, sumSince } from '@/lib/transaction-stats';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -14,12 +15,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import {
-  ChevronDown,
-  Plus,
-  TrendingUp,
-  DollarSign,
-} from 'lucide-react';
+import { ChevronDown, Plus, TrendingUp, DollarSign } from 'lucide-react';
 import { TransactionTable } from '@/components/common/TransactionTable';
 import { EditTransactionDialog } from '@/components/common/EditTransactionDialog';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -36,9 +32,13 @@ interface UiTransaction {
   time: string;
 }
 
+/** Local calendar day (`YYYY-MM-DD`), so the period filter and the shown
+ * date agree with the user's own day rather than UTC. */
 function formatDate(iso: string): string {
   const d = new Date(iso);
-  return isNaN(d.getTime()) ? iso : d.toISOString().slice(0, 10);
+  if (isNaN(d.getTime())) return iso;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
 function formatTime(iso: string, fallback?: string): string {
@@ -78,6 +78,7 @@ export default function TrackerPage() {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const { toast } = useToast();
   const rowActions = usePendingIds();
+  const { period, setPeriod } = usePeriod();
 
   const categoryNames = useMemo(
     () => apiCategories.map((c) => c.name),
@@ -103,7 +104,10 @@ export default function TrackerPage() {
     [apiTransactions]
   );
 
-  const todayTotal = sumSince(apiTransactions, startOfPeriod('daily', new Date()));
+  const todayTotal = sumSince(
+    apiTransactions,
+    startOfPeriod('daily', new Date())
+  );
   const todayCount = apiTransactions.filter(
     (t) => new Date(t.date) >= startOfPeriod('daily', new Date())
   ).length;
@@ -215,7 +219,10 @@ export default function TrackerPage() {
       {error ? (
         <QueryError message={error} onRetry={refetch} />
       ) : loading ? (
-        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4" aria-busy="true">
+        <div
+          className="grid grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4"
+          aria-busy="true"
+        >
           <Skeleton className="col-span-2 h-24 rounded-xl lg:col-span-1 md:h-32" />
           <Skeleton className="h-24 rounded-xl md:h-32" />
           <Skeleton className="h-24 rounded-xl md:h-32" />
@@ -232,7 +239,9 @@ export default function TrackerPage() {
               </div>
             </CardHeader>
             <CardContent>
-              <div className="truncate text-xl sm:text-2xl font-bold tabular-nums">${todayTotal.toFixed(2)}</div>
+              <div className="truncate text-xl sm:text-2xl font-bold tabular-nums">
+                ${todayTotal.toFixed(2)}
+              </div>
               <div className="text-xs text-muted-foreground mt-1">
                 {todayCount} transaction{todayCount !== 1 ? 's' : ''} today
               </div>
@@ -241,7 +250,9 @@ export default function TrackerPage() {
 
           <Card className="relative overflow-hidden">
             <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-0 sm:pb-2">
-              <CardTitle className="truncate text-xs sm:text-sm font-medium">This Week</CardTitle>
+              <CardTitle className="truncate text-xs sm:text-sm font-medium">
+                This Week
+              </CardTitle>
               <div className="h-8 w-8 shrink-0 bg-green-100 dark:bg-green-950/60 rounded-full flex items-center justify-center">
                 <TrendingUp className="h-4 w-4 text-green-600 dark:text-green-400" />
               </div>
@@ -259,13 +270,17 @@ export default function TrackerPage() {
 
           <Card className="relative overflow-hidden">
             <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-0 sm:pb-2">
-              <CardTitle className="truncate text-xs sm:text-sm font-medium">All Time</CardTitle>
+              <CardTitle className="truncate text-xs sm:text-sm font-medium">
+                All Time
+              </CardTitle>
               <div className="h-8 w-8 shrink-0 bg-purple-100 dark:bg-purple-950/60 rounded-full flex items-center justify-center">
                 <DollarSign className="h-4 w-4 text-purple-600 dark:text-purple-400" />
               </div>
             </CardHeader>
             <CardContent>
-              <div className="truncate text-xl sm:text-2xl font-bold tabular-nums">${allTimeTotal.toFixed(2)}</div>
+              <div className="truncate text-xl sm:text-2xl font-bold tabular-nums">
+                ${allTimeTotal.toFixed(2)}
+              </div>
               <div className="text-xs text-muted-foreground mt-1">
                 {apiTransactions.length} total transaction
                 {apiTransactions.length !== 1 ? 's' : ''}
@@ -362,9 +377,7 @@ export default function TrackerPage() {
                 className="w-full"
                 loading={isSubmitting}
                 disabled={
-                  !itemName.trim() ||
-                  !amount ||
-                  category === 'Select Category'
+                  !itemName.trim() || !amount || category === 'Select Category'
                 }
               >
                 <Plus className="h-4 w-4" />
@@ -389,6 +402,8 @@ export default function TrackerPage() {
               categories={categoryNames}
               loading={transactionsLoading}
               isPending={rowActions.isPending}
+              period={period}
+              onPeriodChange={setPeriod}
               pageSize={10}
               searchable={true}
               filterable={true}
