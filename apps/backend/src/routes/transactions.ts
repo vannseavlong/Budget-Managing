@@ -8,6 +8,7 @@ import {
   updateTransaction,
   deleteTransaction,
   getTransactionSummary,
+  importTransactions,
 } from '../controllers/transactions';
 
 const router: Router = Router();
@@ -17,8 +18,9 @@ router.use(authenticateToken, warmCache);
 router.get('/', getTransactions);
 router.post('/', createTransaction);
 
-// Must come before /:id so 'summary' isn't swallowed as an id param.
+// Must come before /:id so 'summary'/'import' aren't swallowed as an id.
 router.get('/summary', getTransactionSummary);
+router.post('/import', importTransactions);
 
 router.get('/:id', getTransaction);
 router.put('/:id', updateTransaction);
