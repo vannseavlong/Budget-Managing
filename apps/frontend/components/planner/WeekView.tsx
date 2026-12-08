@@ -30,10 +30,10 @@ interface WeekViewProps {
   compact: boolean;
 }
 
-function dayLabel(date: Date, stats: DayStats) {
+function dayLabel(date: Date, stats: DayStats, isToday: boolean) {
   return `${formatDayTitle(date)}: ${
     stats.source ? `planned ${formatMoney(stats.planned)}` : 'no plan'
-  }, spent ${formatMoney(stats.spent)}`;
+  }, spent ${formatMoney(stats.spent)}${isToday ? ', today' : ''}`;
 }
 
 function Bar({ tone, percent }: { tone: PlanTone; percent: number }) {
@@ -79,10 +79,12 @@ export function WeekView({
             : 0;
 
           return (
-            <li key={key} aria-current={isSelected ? 'date' : undefined}>
+            <li key={key}>
               <button
                 type="button"
-                aria-label={dayLabel(date, stats)}
+                aria-label={dayLabel(date, stats, isToday)}
+                aria-current={isToday ? 'date' : undefined}
+                aria-pressed={isSelected}
                 data-today={isToday || undefined}
                 onClick={() => onDayClick(date)}
                 className={cn(
