@@ -80,6 +80,7 @@ erDiagram
         string period
         boolean notify_telegram
         date last_notified_at
+        number last_alert_level
         date _created_at
         date _updated_at
         date _deleted_at
