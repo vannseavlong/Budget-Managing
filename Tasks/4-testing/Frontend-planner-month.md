@@ -14,9 +14,9 @@
 `/planner` with the header, the toggle (Week/Day tabs present but disabled until the next task), the Month grid showing planned vs. spent per day, and the Set plan dialog for day and month plans.
 
 ## Gates (T2)
-- [ ] G1 scope  - [ ] G2 static (`pnpm --filter ./apps/frontend run type-check`; lint script is a stub)  - [ ] G3 tests (new, jest/jsdom)  - [ ] G4 run it (browser, desktop + 360 px, light + dark)
-- [ ] G5 code review (fresh agent)  - [ ] G7 docs sync (if a contract or shared component changes)
-- [ ] G8 PR message  - [ ] G11 changelog
+- [x] G1 scope  - [x] G2 static (`pnpm --filter ./apps/frontend run type-check`; lint script is a stub)  - [x] G3 tests (new, jest/jsdom)  - [ ] G4 run it (browser, desktop + 360 px, light + dark)
+- [x] G5 code review (fresh agent; failed, fixed, re-checked)  - [x] G7 docs sync (if a contract or shared component changes)
+- [x] G8 PR message  - [x] G11 changelog
 - G6 not required: no auth/data handling beyond existing validated endpoints. G9 optional. G10 not required for T2
 
 ## Done when (acceptance checks)
@@ -29,3 +29,9 @@
 - [ ] Loading skeleton and error-with-retry match the existing pages
 - [ ] Root `CHANGELOG.md` entry added
 - [ ] Worktree and branch removed after merge
+
+## Notes
+- G4 not run: no browser pass yet; do it on production after deploy.
+- G5 findings fixed: transactions now load for the exact grid range with ISO timestamps (no 500 cap); month changes keep the previous data on screen (keepPreviousData), and a failed load of a new month still shows the error.
+- Plans save with POST (upsert). No mobile nav entry yet: deferred to Frontend-dashboard-plan-chart, which links to /planner.
+- G9 skipped: the user asked to merge straight to main.

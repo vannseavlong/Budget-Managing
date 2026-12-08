@@ -2,6 +2,13 @@
 
 Merges to `develop` across all projects, newest first. Tags: `[Backend]`/`[Frontend]`, plus `[Cross]` for work that spans projects. Format and rules: `Tasks/README.md`.
 
+## 2026-12-08 · [Frontend] feat(frontend): planner month view
+- Owner: SNLRLONG
+- Task: Tasks/4-testing/Frontend-planner-month.md
+- Branch/PR: feat/planner-month · merged locally to main
+- What changed: New /planner page with a Month grid of planned vs. spent per day, a Set plan dialog for day and month plans, and Planner in the sidebar
+- Needs: visual check (desktop + 360 px)
+
 ## 2026-12-08 · [Frontend] feat(frontend): Tracker and Dashboard share one period
 - Owner: SNLRLONG
 - Task: Tasks/4-testing/Frontend-shared-period.md
