@@ -2,6 +2,13 @@
 
 Merges to `develop` across all projects, newest first. Tags: `[Backend]`/`[Frontend]`, plus `[Cross]` for work that spans projects. Format and rules: `Tasks/README.md`.
 
+## 2026-12-08 · [Backend] feat(backend): savings goals API
+- Owner: SNLRLONG
+- Task: Tasks/4-testing/Backend-savings.md
+- Branch/PR: feat/savings · merged locally to main
+- What changed: `/api/v1/savings` goals and deposit/withdrawal entries in two new user-sheet tabs, with balance, progress and "save $X/month"; optional linked expense for deposits; Tracker edits of savings-linked expenses return 409; caps of 100 goals and 2000 entries per goal; error logs no longer carry OAuth tokens
+- Needs: nothing to run (user tabs auto-create). Dark until Frontend-savings ships
+
 ## 2026-12-08 · [Frontend] feat(frontend): summary trends
 - Owner: SNLRLONG
 - Task: Tasks/4-testing/Frontend-summary-trends.md

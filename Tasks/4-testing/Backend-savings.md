@@ -16,7 +16,7 @@ Backend for savings per `Tasks/_plans/Cross-savings-debt.md`: tables, CRUD and c
 ## Gates (T3)
 - [x] G1 scope  - [x] G2 static (`npx tsc --noEmit`, `npx lsdb validate`)  - [x] G3 tests (new + edge cases, jest)  - [ ] G4 run it
 - [x] G5 code review (fresh agent, strict; no must-fix, 5 should-fix applied)  - [x] G6 security review (fresh agent; no must-fix, should-fix applied)  - [x] G7 docs sync (API contract)
-- [x] G8 PR message  - [ ] G9 human review  - [ ] G10 release plan  - [ ] G11 changelog
+- [x] G8 PR message  - [x] G9 human review (user: "commit and push all", 2026-12-08)  - [x] G10 release plan (approved with G9)  - [x] G11 changelog
 
 ## Done when (acceptance checks)
 - [ ] Everything the plan lists for Backend-savings, contract documented
@@ -30,7 +30,7 @@ Backend for savings per `Tasks/_plans/Cross-savings-debt.md`: tables, CRUD and c
 - Savings tabs are not prefetched: in lsdb 0.1.48 a missing tab fails the whole warm-up for existing users.
 - `apps/backend/ER-DIAGRAM.md` is stale: `npx lsdb erdiagram` crashed (ERR_USE_AFTER_CLOSE).
 
-## Release plan (G10, needs the user's approval)
+## Release plan (G10, approved 2026-12-08)
 - **What ships:** the `/api/v1/savings` endpoints, two new user-sheet tabs (`savings_goals`, `savings_entries`), and a 409 on Tracker edits of savings-linked expenses.
 - **Who sees it:** nobody yet. No screen calls these endpoints until Frontend-savings ships, and no savings-linked expenses exist, so the new 409 cannot trigger.
 - **Data changes:** none to existing tabs or the admin sheet, so no `npx lsdb sync`. The two tabs are created in a user's own sheet on their first savings request (lsdb auto-sync).
