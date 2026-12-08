@@ -82,6 +82,40 @@ describe('TransactionTable period filter', () => {
     expect(onPeriodChange).toHaveBeenCalledWith(presetRange('all'));
   });
 
+  it('search that empties the period offers Clear filters, not All time', () => {
+    const onPeriodChange = jest.fn();
+    render(
+      <TransactionTable
+        transactions={transactions}
+        period={presetRange('this-month')}
+        onPeriodChange={onPeriodChange}
+      />
+    );
+    fireEvent.change(screen.getByRole('searchbox'), {
+      target: { value: 'zzz' },
+    });
+    expect(
+      screen.getAllByText('No matching transactions.').length
+    ).toBeGreaterThan(0);
+    expect(screen.queryByText('No transactions in this period.')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Show all time' })).toBeNull();
+
+    fireEvent.click(
+      screen.getAllByRole('button', { name: 'Clear filters' })[0]
+    );
+    expect(shownItems()).toEqual(['Item dec1', 'Item dec31']);
+    expect(screen.getByRole('searchbox')).toHaveValue('');
+    expect(onPeriodChange).not.toHaveBeenCalled();
+  });
+
+  it('with no transactions at all, just says none were found', () => {
+    render(<TransactionTable transactions={[]} />);
+    expect(
+      screen.getAllByText('No transactions found.').length
+    ).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: 'Show all time' })).toBeNull();
+  });
+
   it('Show all time works without a controlling parent too', () => {
     render(<TransactionTable transactions={[tx('old', '2025-03-04')]} />);
     fireEvent.click(

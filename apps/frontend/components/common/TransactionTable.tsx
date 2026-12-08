@@ -101,8 +101,13 @@ export function TransactionTable({
     setCurrentPage(1);
   }, [searchTerm, selectedCategory, period]);
 
-  // Filter transactions
-  const filteredTransactions = transactions.filter((transaction) => {
+  // Filter transactions: period first, then search and category
+  const periodTransactions = transactions.filter((transaction) =>
+    isInRange(toLocalDay(transaction.date), period)
+  );
+  const filtersActive =
+    searchTerm !== '' || selectedCategory !== 'All Categories';
+  const filteredTransactions = periodTransactions.filter((transaction) => {
     const matchesSearch =
       searchTerm === '' ||
       transaction.itemName.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -112,27 +117,36 @@ export function TransactionTable({
       selectedCategory === 'All Categories' ||
       transaction.category === selectedCategory;
 
-    const matchesPeriod = isInRange(toLocalDay(transaction.date), period);
-
-    return matchesSearch && matchesCategory && matchesPeriod;
+    return matchesSearch && matchesCategory;
   });
 
-  // An empty period gets its own message and a way back to everything.
+  const emptyAction = (label: string, onClick: () => void) => (
+    <Button variant="link" size="sm" className="h-auto p-0" onClick={onClick}>
+      {label}
+    </Button>
+  );
+
+  // Say which filter emptied the list, with a way out of it. "Show all
+  // time" only when the period alone is the reason; search/category get
+  // "Clear filters" and leave the shared period alone.
   const emptyState =
-    period.preset === 'all' ? (
-      'No transactions found.'
-    ) : (
+    transactions.length > 0 &&
+    periodTransactions.length === 0 &&
+    period.preset !== 'all' ? (
       <span className="flex flex-col items-center gap-1">
         <span>No transactions in this period.</span>
-        <Button
-          variant="link"
-          size="sm"
-          className="h-auto p-0"
-          onClick={() => setPeriod(presetRange('all'))}
-        >
-          Show all time
-        </Button>
+        {emptyAction('Show all time', () => setPeriod(presetRange('all')))}
       </span>
+    ) : filtersActive ? (
+      <span className="flex flex-col items-center gap-1">
+        <span>No matching transactions.</span>
+        {emptyAction('Clear filters', () => {
+          setSearchTerm('');
+          setSelectedCategory('All Categories');
+        })}
+      </span>
+    ) : (
+      'No transactions found.'
     );
 
   const totalPages = Math.ceil(filteredTransactions.length / pageSize);
