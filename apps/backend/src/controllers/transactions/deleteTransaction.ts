@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { AuthenticatedRequest } from '../../middleware/auth';
 import { getUserTable } from '../../services/sheetDb/userContext';
 import { logger } from '../../utils/logger';
+import { SAVINGS_LINKED_MESSAGE } from './types';
 
 /** DELETE /api/v1/transactions/:id — transactions has softDelete: true, so this sets `_deleted_at`. */
 export async function deleteTransaction(
@@ -26,6 +27,14 @@ export async function deleteTransaction(
       res.status(404).json({
         success: false,
         message: 'Transaction not found',
+      });
+      return;
+    }
+
+    if (existingTransaction.source === 'savings') {
+      res.status(409).json({
+        success: false,
+        message: SAVINGS_LINKED_MESSAGE,
       });
       return;
     }
