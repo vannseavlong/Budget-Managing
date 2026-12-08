@@ -130,11 +130,11 @@ describe('PlannerPage (Month view)', () => {
     ).toEqual(['30', '1', '2', '3']);
   });
 
-  it('shows Day and Week as disabled until they are built', async () => {
+  it('offers Day, Week and Month views, starting on Month', async () => {
     renderPage();
     const group = await screen.findByRole('group', { name: 'Calendar view' });
-    expect(within(group).getByRole('button', { name: 'Day' })).toBeDisabled();
-    expect(within(group).getByRole('button', { name: 'Week' })).toBeDisabled();
+    expect(within(group).getByRole('button', { name: 'Day' })).toBeEnabled();
+    expect(within(group).getByRole('button', { name: 'Week' })).toBeEnabled();
     expect(
       within(group).getByRole('button', { name: 'Month' })
     ).toHaveAttribute('aria-pressed', 'true');
