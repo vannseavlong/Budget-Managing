@@ -16,7 +16,7 @@ Each income has a status and an optional expected date; the sum endpoint separat
 ## Gates (T3: all gates)
 - [x] G1 scope  - [x] G2 static (type-check clean, lint 0 errors, `lsdb validate` ok)  - [x] G3 tests (new: legacy rows read as received, sums, validation; 12 pass)  - [ ] G4 run it
 - [x] G5 code review (strict, fresh agent; failed, fixed in `bd0d9da`)  - [x] G6 security (fresh agent; pass)  - [x] G7 docs sync (`docs/BACKEND_REBUILD_PLAN.md` §5/§7, `apps/backend/ER-DIAGRAM.md`)
-- [ ] G8 PR message  - [ ] G9 human review  - [ ] G10 release plan (schema auto-sync to every user sheet: rollback = revert; new columns are additive and stay harmless)  - [ ] G11 changelog
+- [ ] G8 PR message  - [ ] G9 human review (skipped: user asked to merge directly on 2026-12-08)  - [ ] G10 release plan (schema auto-sync to every user sheet: rollback = revert; new columns are additive and stay harmless)  - [x] G11 changelog
 
 ## Done when (acceptance checks)
 - [ ] Schema: `status` enum pending|received|cancelled default received; `expected_date` optional date

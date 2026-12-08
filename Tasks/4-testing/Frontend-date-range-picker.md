@@ -16,7 +16,7 @@ A reusable range picker matching the reference: preset list, two months, range h
 ## Gates (T2)
 - [x] G1 scope  - [x] G2 static (type-check clean)  - [x] G3 tests (new: preset math, formatting, Monday weeks, Apply/Cancel/Reset/custom range, grid-identity regression; 57 pass)  - [ ] G4 run it (browser, desktop + 360 px, light + dark)
 - [x] G5 code review (fresh agent; failed, fixed in `d8d0944`)  - [ ] G7 docs sync (if a contract or shared component changes)
-- [ ] G8 PR message  - [ ] G11 changelog
+- [ ] G8 PR message  - [x] G11 changelog
 - G6 not required: no auth/data handling beyond existing validated endpoints. G9 optional. G10 not required for T2
 
 ## Done when (acceptance checks)

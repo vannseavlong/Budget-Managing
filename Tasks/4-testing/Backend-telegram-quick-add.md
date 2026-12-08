@@ -15,8 +15,8 @@ Texting `coffee 3.5` / `3.5 coffee #food` / `/add 12 lunch #food` to the bot sav
 
 ## Gates (T3: all gates)
 - [x] G1 scope  - [x] G2 static (type-check clean; lint 0 errors, only the repo's existing warning style)  - [x] G3 tests (36 pass: parser, category resolver, secret check, create/undo/change-category flows, ownership, rate limit)  - [ ] G4 run it
-- [ ] G5 code review (strict, fresh agent)  - [ ] G6 security (fresh agent)  - [x] G7 docs sync (`docs/BACKEND_REBUILD_PLAN.md` §5/§7, `apps/backend/ER-DIAGRAM.md`)
-- [ ] G8 PR message  - [ ] G9 human review  - [ ] G10 release plan (schema auto-sync to every user sheet: rollback = revert; new columns are additive and stay harmless)  - [ ] G11 changelog
+- [x] G5 code review (strict, fresh agent; re-run after rebase pass)  - [x] G6 security (fresh agent; re-run after rebase pass)  - [x] G7 docs sync (`docs/BACKEND_REBUILD_PLAN.md` §5/§7, `apps/backend/ER-DIAGRAM.md`)
+- [ ] G8 PR message  - [ ] G9 human review (skipped: user asked to merge directly on 2026-12-08)  - [ ] G10 release plan (schema auto-sync to every user sheet: rollback = revert; new columns are additive and stay harmless)  - [x] G11 changelog
 
 ## Done when (acceptance checks)
 - [ ] Webhook returns 401 without a valid `X-Telegram-Bot-Api-Secret-Token` (constant-time compare); `configureWebhook` registers `secret_token` from `TELEGRAM_WEBHOOK_SECRET`
@@ -44,3 +44,5 @@ Texting `coffee 3.5` / `3.5 coffee #food` / `/add 12 lunch #food` to the bot sav
   - Names are cut without splitting emoji.
   - 42 tests pass.
 - The review's blocker (a disconnected chat still resolves through `users.chat_id`) and its `/configure` note are fixed in Backend-telegram-secure-linking (`2ca31a9`, `820845d`). That task must merge first. Re-run G5/G6 on this branch after rebasing on it.
+- 2026-12-08 rebased on main after Backend-telegram-secure-linking merged; conflicts in handleWebhook imports/callback branch, env files and docs resolved (kept both). G5/G6 re-run (fresh agent): both pass. Should-fixes done in `8524d58`: rate limit runs before any sheet read; redelivery while the first save is still running is ignored (per-process in-flight set); unmatched tag cut to 32 characters in the reply; button taps without a sender and chats without `type: private` are refused. 94 tests pass. Merged to main (`fd95b69`).
+- Left as follow-ups: lsdb error text may include field values in logs; quick-add reads the whole transactions tab for dedupe; Change category has no time limit (intended).

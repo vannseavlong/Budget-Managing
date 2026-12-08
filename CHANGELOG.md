@@ -2,6 +2,13 @@
 
 Merges to `develop` across all projects, newest first. Tags: `[Backend]`/`[Frontend]`, plus `[Cross]` for work that spans projects. Format and rules: `Tasks/README.md`.
 
+## 2026-12-08 · [Backend] feat(backend): Telegram quick-add
+- Owner: SNLRLONG
+- Task: Tasks/4-testing/Backend-telegram-quick-add.md
+- Branch/PR: feat/telegram-quick-add · merged locally to main
+- What changed: send `coffee 3.5`, `12 lunch #food` or `/add 45,90 groceries #home` to the bot to log a spend, with Undo (15 min) and Change category buttons; transactions get `source` and `source_id` columns; redelivered updates are saved once; 20 entries per minute per chat
+- Needs: a linked chat (see secure linking above); first request per user adds the two transaction columns (auto-sync)
+
 ## 2026-12-08 · [Frontend] feat(ui): date range picker with presets and Monday weeks
 - Owner: SNLRLONG
 - Task: Tasks/4-testing/Frontend-date-range-picker.md

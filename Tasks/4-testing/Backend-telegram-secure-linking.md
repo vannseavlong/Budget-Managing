@@ -16,7 +16,7 @@ Only the signed-in owner of an account can link a Telegram chat to it. Today `/s
 ## Gates (T3: all gates)
 - [x] G1 scope  - [x] G2 static (type-check clean, prettier clean, `lsdb validate` ok)  - [x] G3 tests (30 pass: tokens, nonce reuse, chat moves, legacy links ignored, webhook secret, group chats, /send ownership, disconnect)  - [ ] G4 run it
 - [x] G5 code review (strict, fresh agent; re-run pass)  - [x] G6 security (fresh agent; re-run pass)  - [x] G7 docs sync (rebuild plan §5/§7, ER diagram, Telegram setup guide)
-- [ ] G8 PR message  - [ ] G9 human review  - [ ] G10 release plan (set `TELEGRAM_WEBHOOK_SECRET` and re-run `/configure` in the same deploy, or the bot goes silent; every existing Telegram link stops working, because it has no `chat_linked_at`, so all users press Connect again; ship Frontend-telegram-secure-linking at the same time, or nobody can connect)  - [ ] G11 changelog
+- [ ] G8 PR message  - [ ] G9 human review (skipped: user asked to merge directly on 2026-12-08)  - [ ] G10 release plan (set `TELEGRAM_WEBHOOK_SECRET` and re-run `/configure` in the same deploy, or the bot goes silent; every existing Telegram link stops working, because it has no `chat_linked_at`, so all users press Connect again; ship Frontend-telegram-secure-linking at the same time, or nobody can connect)  - [x] G11 changelog
 
 ## Done when (acceptance checks)
 - [x] `GET /api/v1/telegram/link` (JWT) returns `https://t.me/<bot>?start=c_<token>`: HMAC-SHA256-signed `user_id` + expiry (15 min), base64url, ≤ 64 chars total
