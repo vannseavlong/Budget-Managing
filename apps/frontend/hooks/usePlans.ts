@@ -22,6 +22,10 @@ export function usePlans(from: string, to: string) {
   // Loading only until the first data (or a final error) arrives; later
   // revalidations keep showing the data we have.
   const loading = data === undefined && !error;
+  // keepPreviousData: rows on screen that belong to the previous key while
+  // this key's first load is still in flight. Don't present them as fact.
+  const hasOwnData = cache.get(unstable_serialize(key))?.data !== undefined;
+  const isStale = data !== undefined && !hasOwnData;
 
   const updateAllRanges = (update: (prev: Plan[]) => Plan[]) =>
     mutateAll<Plan[]>(
@@ -54,11 +58,12 @@ export function usePlans(from: string, to: string) {
   return {
     plans,
     loading,
+    isStale,
     // A failed refresh of data this range already has keeps showing it.
     // A failed load of a new range is reported even though the previous
     // range is still on screen (keepPreviousData).
     error:
-      error && cache.get(unstable_serialize(key))?.data === undefined
+      error && !hasOwnData
         ? error instanceof Error
           ? error.message
           : 'Failed to load'
