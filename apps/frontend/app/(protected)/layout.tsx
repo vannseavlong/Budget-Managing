@@ -3,6 +3,7 @@ import { Sidebar } from '@/components/layout/Sidebar';
 import { Topbar } from '@/components/layout/Topbar';
 import { Appbar } from '@/components/layout/Appbar';
 import { ClientOnly } from '@/components/common/ClientOnly';
+import { PeriodProvider } from '@/components/providers/period-provider';
 
 /**
  * Mobile-first app shell.
@@ -48,7 +49,8 @@ export default function ProtectedLayout({
 
           {/* Leave room for the fixed bottom nav (+ iOS home indicator) */}
           <main className="flex-1 bg-background pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">
-            {children}
+            {/* One period shared by Tracker and Dashboard */}
+            <PeriodProvider>{children}</PeriodProvider>
           </main>
         </div>
 
