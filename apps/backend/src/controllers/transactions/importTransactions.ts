@@ -47,26 +47,13 @@ export function importSourceId(row: {
 }
 
 /**
- * Imports for one sheet run one at a time (in this process), so a
- * double-submitted import can't read the sheet before the first one wrote
- * and insert every row twice. The second run waits, then dedupes.
+ * Sheets with an import running in this process. A second import for the
+ * same sheet while one runs gets 409 (same convention as copyBudget), so a
+ * double submit can't read the sheet before the first one wrote and insert
+ * every row twice, and requests can't pile up behind one another. This is
+ * per process: it assumes the backend runs as a single instance.
  */
-const importChains = new Map<string, Promise<unknown>>();
-
-async function withSheetLock<T>(key: string, run: () => Promise<T>) {
-  const previous = importChains.get(key) ?? Promise.resolve();
-  const next = previous.then(run, run);
-  const settled = next.then(
-    () => undefined,
-    () => undefined
-  );
-  importChains.set(key, settled);
-  try {
-    return await next;
-  } finally {
-    if (importChains.get(key) === settled) importChains.delete(key);
-  }
-}
+const importsInProgress = new Set<string>();
 
 function zodRowErrors(error: z.ZodError): ImportRowError[] {
   return error.issues.map((issue) => {
@@ -129,106 +116,114 @@ export async function importTransactions(
   }
   const rows: ImportTransactionRow[] = parsed.data.rows;
 
+  if (importsInProgress.has(spreadsheetId)) {
+    res.status(409).json({
+      success: false,
+      message: 'An import is already in progress',
+    });
+    return;
+  }
+  importsInProgress.add(spreadsheetId);
+
   try {
-    await withSheetLock(spreadsheetId, async () => {
-      const [categoriesTable, transactionsTable] = await Promise.all([
-        getUserTable(email, spreadsheetId, 'categories'),
-        getUserTable(email, spreadsheetId, 'transactions'),
-      ]);
-      const [categories, existing] = await Promise.all([
-        categoriesTable.findMany({}),
-        transactionsTable.findMany({ includeDeleted: true }),
-      ]);
+    const [categoriesTable, transactionsTable] = await Promise.all([
+      getUserTable(email, spreadsheetId, 'categories'),
+      getUserTable(email, spreadsheetId, 'transactions'),
+    ]);
+    const [categories, existing] = await Promise.all([
+      categoriesTable.findMany({}),
+      transactionsTable.findMany({ includeDeleted: true }),
+    ]);
 
-      // Only the user's own, non-deleted categories; name from the sheet.
-      const categoryNames = new Map<string, string>();
-      for (const category of categories) {
-        categoryNames.set(String(category._id), String(category.name ?? ''));
-      }
-      const categoryErrors: ImportRowError[] = [];
-      rows.forEach((row, index) => {
-        if (!categoryNames.has(row.category_id)) {
-          categoryErrors.push({
-            index,
-            field: 'category_id',
-            message: 'Invalid category ID or category does not belong to user',
-          });
-        }
-      });
-      if (categoryErrors.length > 0) {
-        validationFailed(res, categoryErrors);
-        return;
-      }
-
-      // source_id -> whether every row with it is deleted.
-      const imported = new Map<string, boolean>();
-      for (const tx of existing) {
-        if (tx.source !== 'import' || !tx.source_id) continue;
-        const key = String(tx.source_id);
-        const deleted = Boolean(tx._deleted_at);
-        imported.set(key, (imported.get(key) ?? true) && deleted);
-      }
-
-      const skipped: { index: number; reason: SkipReason }[] = [];
-      const seen = new Set<string>();
-      const toWrite: NewTransaction[] = [];
-      rows.forEach((row, index) => {
-        const sourceId = importSourceId(row);
-        if (imported.has(sourceId)) {
-          skipped.push({
-            index,
-            reason: imported.get(sourceId) ? 'deleted' : 'already_imported',
-          });
-          return;
-        }
-        if (seen.has(sourceId)) {
-          skipped.push({ index, reason: 'duplicate_in_request' });
-          return;
-        }
-        seen.add(sourceId);
-        toWrite.push({
-          name: row.name,
-          amount: row.amount,
-          category_id: row.category_id,
-          category_name: categoryNames.get(row.category_id)!,
-          // Noon UTC keeps the calendar day in every timezone.
-          date: `${row.date}T12:00:00.000Z`,
-          notes: row.notes,
-          source: 'import',
-          source_id: sourceId,
-        });
-      });
-
-      try {
-        const created = await createTransactionRecords(
-          { email, spreadsheetId },
-          toWrite
-        );
-        res.status(200).json({
-          success: true,
-          data: {
-            imported: created.length,
-            skipped_duplicates: skipped,
-            transactions: created.map((record) =>
-              toTransactionResponse(record as TransactionRecord, email)
-            ),
-          },
-          message: `Imported ${created.length}, skipped ${skipped.length} duplicate(s)`,
-        });
-      } catch (error) {
-        if (!(error instanceof BatchWriteError)) throw error;
-        logger.error('Transaction import failed part-way:', error.reason);
-        res.status(500).json({
-          success: false,
-          message:
-            'Import failed part-way. Retry: rows already saved are skipped.',
-          data: {
-            imported: error.written.length,
-            not_written: toWrite.length - error.written.length,
-          },
+    // Only the user's own categories (hard-deleted); name from the sheet.
+    const categoryNames = new Map<string, string>();
+    for (const category of categories) {
+      categoryNames.set(String(category._id), String(category.name ?? ''));
+    }
+    const categoryErrors: ImportRowError[] = [];
+    rows.forEach((row, index) => {
+      if (!categoryNames.has(row.category_id)) {
+        categoryErrors.push({
+          index,
+          field: 'category_id',
+          message: 'Invalid category ID or category does not belong to user',
         });
       }
     });
+    if (categoryErrors.length > 0) {
+      validationFailed(res, categoryErrors);
+      return;
+    }
+
+    // source_id -> whether every row with it is deleted.
+    const imported = new Map<string, boolean>();
+    for (const tx of existing) {
+      if (tx.source !== 'import' || !tx.source_id) continue;
+      const key = String(tx.source_id);
+      const deleted = Boolean(tx._deleted_at);
+      imported.set(key, (imported.get(key) ?? true) && deleted);
+    }
+
+    const skipped: { index: number; reason: SkipReason }[] = [];
+    const seen = new Set<string>();
+    const toWrite: NewTransaction[] = [];
+    rows.forEach((row, index) => {
+      const sourceId = importSourceId(row);
+      if (imported.has(sourceId)) {
+        skipped.push({
+          index,
+          reason: imported.get(sourceId) ? 'deleted' : 'already_imported',
+        });
+        return;
+      }
+      if (seen.has(sourceId)) {
+        skipped.push({ index, reason: 'duplicate_in_request' });
+        return;
+      }
+      seen.add(sourceId);
+      toWrite.push({
+        name: row.name,
+        amount: row.amount,
+        category_id: row.category_id,
+        category_name: categoryNames.get(row.category_id)!,
+        // Noon UTC keeps the calendar day in every timezone.
+        date: `${row.date}T12:00:00.000Z`,
+        notes: row.notes,
+        source: 'import',
+        source_id: sourceId,
+      });
+    });
+
+    try {
+      const created = await createTransactionRecords(
+        { email, spreadsheetId },
+        toWrite
+      );
+      res.status(200).json({
+        success: true,
+        data: {
+          imported: created.length,
+          skipped_duplicates: skipped,
+          transactions: created.map((record) =>
+            toTransactionResponse(record as TransactionRecord, email)
+          ),
+        },
+        message: `Imported ${created.length}, skipped ${skipped.length} duplicate(s)`,
+      });
+    } catch (error) {
+      if (!(error instanceof BatchWriteError)) throw error;
+      logger.error('Transaction import failed part-way:', error.reason);
+      res.status(500).json({
+        success: false,
+        // `imported` is a lower bound: a chunk whose append landed but
+        // then errored (e.g. a timeout) isn't counted. Retry is safe.
+        message: `Import failed part-way; at least ${error.written.length} row(s) saved. Retry: rows already saved are skipped.`,
+        data: {
+          imported: error.written.length,
+          not_written: toWrite.length - error.written.length,
+        },
+      });
+    }
   } catch (error) {
     logger.error('Error importing transactions:', error);
     if (!res.headersSent) {
@@ -237,5 +232,7 @@ export async function importTransactions(
         message: 'Failed to import transactions',
       });
     }
+  } finally {
+    importsInProgress.delete(spreadsheetId);
   }
 }

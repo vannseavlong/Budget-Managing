@@ -114,11 +114,19 @@ export async function createTransactionRecords(
   } catch (error) {
     throw new BatchWriteError(written, error);
   } finally {
-    // Goal alerts only look at the current period; "now" is always in it,
-    // so one check covers every row this batch actually wrote.
-    if (written.length > 0) {
-      void scheduleGoalAlerts(user, new Date().toISOString());
+    // One goal-alert check for the batch. Alerts only count spending in the
+    // current period, so the latest written date up to a day ahead (today's
+    // noon-UTC rows) decides: if it is outside a goal's period, every
+    // earlier row is too. Rows dated further ahead are rare and ignored.
+    const horizon = Date.now() + 24 * 60 * 60 * 1000;
+    let latest: string | undefined;
+    for (const row of written) {
+      const date = String(row.date ?? '');
+      const at = Date.parse(date);
+      if (Number.isNaN(at) || at > horizon) continue;
+      if (latest === undefined || at > Date.parse(latest)) latest = date;
     }
+    if (latest !== undefined) void scheduleGoalAlerts(user, latest);
   }
 
   return written;

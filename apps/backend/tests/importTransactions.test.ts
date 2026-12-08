@@ -4,6 +4,7 @@ jest.mock('longcelot-sheet-db', () => ({
 }));
 
 let currentUser = { email: 'a@x.io', spreadsheetId: 'sheetA' };
+let userCounter = 0;
 jest.mock('../src/middleware/auth', () => ({
   authenticateToken: (req: any, _res: any, next: () => void) => {
     req.user = currentUser;
@@ -34,8 +35,9 @@ let readDelayMs = 0;
 const makeTable = (sheet: string, name: string) => ({
   findMany: jest.fn(async (opts?: { includeDeleted?: boolean }) => {
     // Snapshot first, like a real read, then return it late.
+    // Like lsdb: only softDelete tables (transactions) hide deleted rows.
     const result = ((sheets[sheet] ??= {})[name] ?? []).filter(
-      (r) => opts?.includeDeleted || !r._deleted_at
+      (r) => name !== 'transactions' || opts?.includeDeleted || !r._deleted_at
     );
     if (readDelayMs) await new Promise((r) => setTimeout(r, readDelayMs));
     return result;
@@ -95,11 +97,12 @@ beforeEach(() => {
     categories: [
       { _id: 'c1', name: 'Food' },
       { _id: 'c2', name: 'Transport' },
-      { _id: 'cDel', name: 'Old', _deleted_at: '2026-01-01' },
     ],
   };
   sheets.sheetB = { categories: [{ _id: 'cB', name: 'Theirs' }] };
-  currentUser = { email: 'a@x.io', spreadsheetId: 'sheetA' };
+  // A fresh email per test keeps the per-user import limiter out of the way.
+  userCounter += 1;
+  currentUser = { email: `a${userCounter}@x.io`, spreadsheetId: 'sheetA' };
   nextId = 1;
   failOnCall = null;
   createManyCalls = 0;
@@ -169,7 +172,7 @@ describe('POST /api/v1/transactions/import', () => {
     ]);
     expect(res.body.data.transactions[0]).toMatchObject({
       category_name: 'Food',
-      user_id: 'a@x.io',
+      user_id: currentUser.email,
     });
     expect(scheduleGoalAlerts).toHaveBeenCalledTimes(1);
   });
@@ -241,7 +244,7 @@ describe('POST /api/v1/transactions/import', () => {
     expect(createManyCalls).toBe(1);
   });
 
-  it('serialises concurrent imports of one sheet so neither duplicates', async () => {
+  it('refuses a concurrent import of the same sheet with 409', async () => {
     // Called directly: supertest's two requests don't reliably overlap.
     readDelayMs = 30;
     const body = { rows: [row(), row({ name: 'Bus' })] };
@@ -253,8 +256,15 @@ describe('POST /api/v1/transactions/import', () => {
       return res.json.mock.calls[0][0];
     };
     const [a, b] = await Promise.all([call(), call()]);
-    expect([a.data.imported, b.data.imported].sort()).toEqual([0, 2]);
+    expect(a.data.imported).toBe(2);
+    expect(b).toEqual({
+      success: false,
+      message: 'An import is already in progress',
+    });
     expect(txs()).toHaveLength(2);
+    // Released afterwards: the next import runs (and dedupes).
+    readDelayMs = 0;
+    expect((await call()).data.skipped_duplicates).toHaveLength(2);
   });
 
   it('writes in chunks of 50 via createMany', async () => {
@@ -316,31 +326,27 @@ describe('POST /api/v1/transactions/import', () => {
     expect(createManyCalls).toBe(0);
   });
 
-  it("rejects another user's, deleted or unknown category ids and writes nothing", async () => {
+  it("rejects another user's or unknown category ids and writes nothing", async () => {
     const res = await post({
-      rows: [
-        row(),
-        row({ category_id: 'cB' }),
-        row({ category_id: 'cDel' }),
-        row({ category_id: 'nope' }),
-      ],
+      rows: [row(), row({ category_id: 'cB' }), row({ category_id: 'nope' })],
     });
     expect(res.status).toBe(400);
-    expect(res.body.errors.map((e: any) => e.index)).toEqual([1, 2, 3]);
+    expect(res.body.errors.map((e: any) => e.index)).toEqual([1, 2]);
     expect(res.body.errors[0]).toMatchObject({ field: 'category_id' });
     expect(txs()).toHaveLength(0);
     expect(sheets.sheetB.transactions).toBeUndefined();
   });
 
   it('writes only to the authenticated user’s sheet', async () => {
-    currentUser = { email: 'b@x.io', spreadsheetId: 'sheetB' };
+    currentUser = { email: 'b-sheet@x.io', spreadsheetId: 'sheetB' };
     const res = await post({ rows: [row({ category_id: 'cB' })] });
     expect(res.status).toBe(200);
     expect(sheets.sheetB.transactions).toHaveLength(1);
     expect(txs()).toHaveLength(0);
   });
 
-  it('stores formula-like text as given (lsdb writes RAW, so it stays text)', async () => {
+  // lsdb appends with valueInputOption RAW, so this stays text in the sheet.
+  it('passes formula-like text through unchanged', async () => {
     const res = await post({ rows: [row({ name: '=HYPERLINK("x")' })] });
     expect(res.status).toBe(200);
     expect(txs()[0].name).toBe('=HYPERLINK("x")');
@@ -358,6 +364,7 @@ describe('POST /api/v1/transactions/import', () => {
       data: { imported: 50, not_written: 70 },
     });
     expect(txs()).toHaveLength(50);
+    expect(res.body.message).toContain('at least 50');
     expect(scheduleGoalAlerts).toHaveBeenCalledTimes(1);
 
     failOnCall = null;
@@ -389,5 +396,44 @@ describe('POST /api/v1/transactions/import', () => {
     await post({ rows: [row()] });
     expect(scheduleGoalAlerts).not.toHaveBeenCalled();
     expect(createManyCalls).toBe(0);
+  });
+  it('rounds amounts to cents before storing and returning them', async () => {
+    const res = await post({ rows: [row({ amount: 3.456 })] });
+    expect(txs()[0].amount).toBe(3.46);
+    expect(res.body.data.transactions[0].amount).toBe(3.46);
+    expect(txs()[0].source_id).toBe(importSourceId(row({ amount: 3.46 })));
+  });
+
+  it('refuses dates before 1970 or more than a year ahead', async () => {
+    const res = await post({
+      rows: [row({ date: '1969-12-31' }), row({ date: '2999-01-01' })],
+    });
+    expect(res.status).toBe(400);
+    expect(res.body.errors.map((e: any) => e.index)).toEqual([0, 1]);
+  });
+
+  it('checks goal alerts once, with the latest date not in the future', async () => {
+    const today = new Date().toISOString().slice(0, 10);
+    await post({
+      rows: [
+        row({ date: '2026-01-05' }),
+        row({ date: today }),
+        row({ date: '2026-01-02' }),
+      ],
+    });
+    expect(scheduleGoalAlerts).toHaveBeenCalledTimes(1);
+    expect(scheduleGoalAlerts).toHaveBeenCalledWith(
+      { email: currentUser.email, spreadsheetId: 'sheetA' },
+      `${today}T12:00:00.000Z`
+    );
+  });
+
+  it('limits each user to 10 imports a minute', async () => {
+    const statuses: number[] = [];
+    for (let i = 0; i < 11; i += 1) {
+      statuses.push((await post({ rows: [row({ name: `n${i}` })] })).status);
+    }
+    expect(statuses.slice(0, 10).every((s) => s === 200)).toBe(true);
+    expect(statuses[10]).toBe(429);
   });
 });

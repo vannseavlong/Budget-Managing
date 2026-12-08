@@ -54,7 +54,10 @@ export const transactionStatsQuerySchema = z.object({
 /** Most rows one `POST /transactions/import` call may carry. */
 export const IMPORT_MAX_ROWS = 500;
 
-/** `YYYY-MM-DD` that is a real calendar day (rejects 2026-02-30). */
+/**
+ * `YYYY-MM-DD` that is a real calendar day (rejects 2026-02-30), from 1970
+ * to a year ahead.
+ */
 const isoDay = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD')
@@ -64,7 +67,11 @@ const isoDay = z
       !Number.isNaN(parsed.getTime()) &&
       parsed.toISOString().slice(0, 10) === value
     );
-  }, 'Invalid calendar date');
+  }, 'Invalid calendar date')
+  .refine((value) => {
+    const at = Date.parse(`${value}T00:00:00.000Z`);
+    return at >= 0 && at <= Date.now() + 366 * 24 * 60 * 60 * 1000;
+  }, 'Date must be between 1970-01-01 and one year from now');
 
 /**
  * One parsed bank-statement row. Same money/name rules as a manual
