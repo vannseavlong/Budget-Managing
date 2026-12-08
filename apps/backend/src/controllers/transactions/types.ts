@@ -51,7 +51,69 @@ export const transactionStatsQuerySchema = z.object({
   month: z.coerce.number().int().min(1).max(12).optional(),
 });
 
+/** Most rows one `POST /transactions/import` call may carry. */
+export const IMPORT_MAX_ROWS = 500;
+
+/**
+ * `YYYY-MM-DD` that is a real calendar day (rejects 2026-02-30), from 1970
+ * to a year ahead.
+ */
+const isoDay = z.string().superRefine((value, ctx) => {
+  // One issue per bad date: Zod would run every check otherwise.
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    ctx.addIssue({ code: 'custom', message: 'Date must be YYYY-MM-DD' });
+    return;
+  }
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  const at = parsed.getTime();
+  if (Number.isNaN(at) || parsed.toISOString().slice(0, 10) !== value) {
+    ctx.addIssue({ code: 'custom', message: 'Invalid calendar date' });
+  } else if (at < 0 || at > Date.now() + 366 * 24 * 60 * 60 * 1000) {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'Date must be between 1970-01-01 and one year from now',
+    });
+  }
+});
+
+/**
+ * One parsed bank-statement row. Same money/name rules as a manual
+ * transaction (name required, amount > 0), plus the bounds bulk input needs.
+ * Amounts are rounded to cents (as the dedupe key is). `category_name` is
+ * not accepted: the server fills it from the user's own category.
+ */
+export const importTransactionRowSchema = z.object({
+  date: isoDay,
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Transaction name is required')
+    .max(200, 'Name must be at most 200 characters'),
+  amount: z
+    .number()
+    .positive('Amount must be positive')
+    .max(1_000_000_000, 'Amount is too large')
+    .transform((value) => Math.round(value * 100) / 100)
+    .refine((value) => value >= 0.01, 'Amount must be at least 0.01'),
+  category_id: z
+    .string()
+    .min(1, 'Category ID is required')
+    .max(100, 'Category ID is too long'),
+  notes: z
+    .string()
+    .max(1000, 'Notes must be at most 1000 characters')
+    .optional(),
+});
+
+export const importTransactionsSchema = z.object({
+  rows: z
+    .array(importTransactionRowSchema)
+    .min(1, 'At least one row is required')
+    .max(IMPORT_MAX_ROWS, `At most ${IMPORT_MAX_ROWS} rows per import`),
+});
+
 export type CreateTransactionRequest = z.infer<typeof createTransactionSchema>;
+export type ImportTransactionRow = z.infer<typeof importTransactionRowSchema>;
 export type UpdateTransactionRequest = z.infer<typeof updateTransactionSchema>;
 export type ListTransactionsQuery = z.infer<typeof listTransactionsQuerySchema>;
 export type TransactionStatsQuery = z.infer<typeof transactionStatsQuerySchema>;
