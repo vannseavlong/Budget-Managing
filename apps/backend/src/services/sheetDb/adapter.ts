@@ -15,6 +15,7 @@ import savingsGoalsSchema from './schemas/user/savingsGoals';
 import savingsEntriesSchema from './schemas/user/savingsEntries';
 import debtsSchema from './schemas/user/debts';
 import debtPaymentsSchema from './schemas/user/debtPayments';
+import recurringTransactionsSchema from './schemas/user/recurringTransactions';
 
 export interface AdminOAuthTokens {
   access_token: string;
@@ -124,6 +125,7 @@ export async function getAdapter(): Promise<SheetAdapter> {
     adapter.registerSchema(savingsEntriesSchema);
     adapter.registerSchema(debtsSchema);
     adapter.registerSchema(debtPaymentsSchema);
+    adapter.registerSchema(recurringTransactionsSchema);
 
     return adapter;
   })();
