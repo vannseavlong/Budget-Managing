@@ -215,6 +215,9 @@ export function DebtDialog({
               value={original}
               onChange={setOriginal}
               min="0.01"
+              invalid={invalid(
+                original.trim() === '' || originalAmount !== null
+              )}
             />
             <MoneyField
               id="debt-balance"

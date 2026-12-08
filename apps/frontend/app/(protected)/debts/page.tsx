@@ -25,6 +25,12 @@ const FILTERS: { value: DebtStatus; label: string }[] = [
   { value: 'archived', label: 'Archived' },
 ];
 
+const STATUS_LABEL: Record<DebtStatus, string> = {
+  active: 'Active',
+  paid_off: 'Paid off',
+  archived: 'Archived',
+};
+
 const EMPTY_TEXT: Record<DebtStatus, string> = {
   active: 'No debts to pay down.',
   paid_off: 'No debts paid off yet.',
@@ -132,7 +138,9 @@ export default function DebtsPage() {
           description:
             created.status === 'paid_off'
               ? 'Nothing owed, so it is under Paid off.'
-              : undefined,
+              : created.status !== status
+                ? `It's under ${STATUS_LABEL[created.status]}.`
+                : undefined,
         });
       }
     } catch (err) {

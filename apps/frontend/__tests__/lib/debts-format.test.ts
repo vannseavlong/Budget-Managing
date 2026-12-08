@@ -66,6 +66,7 @@ describe('debtDisplay', () => {
       remaining: '$550.50 left',
       paidDown: '$449.50 of $1,000 paid down',
       due: 'Due on the 22nd',
+      paidSoFar: '$449.50 paid so far',
       payoff: null,
       paidOff: false,
     });
@@ -75,6 +76,12 @@ describe('debtDisplay', () => {
     expect(debtDisplay(debt({ balance: 0.5, progress: 99.9 })).percent).toBe(
       '99%'
     );
+    // The server rounds 9,997 of 10,000 paid down to 100.0.
+    const almost = debtDisplay(
+      debt({ original_amount: 10000, balance: 3, progress: 100 })
+    );
+    expect(almost.percent).toBe('99%');
+    expect(almost.ring).toBeLessThan(100);
     const done = debtDisplay(
       debt({ status: 'paid_off', balance: 0, paid: 1000, progress: 100 })
     );
@@ -89,6 +96,7 @@ describe('debtDisplay', () => {
   it('reads 0 paid down when the balance is above the original', () => {
     const view = debtDisplay(debt({ balance: 1200, progress: 0 }));
     expect(view.paidDown).toBe('$0 of $1,000 paid down');
+    expect(view.paidSoFar).toBeNull();
     expect(view.ring).toBe(0);
   });
 });

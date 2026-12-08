@@ -122,7 +122,7 @@ export function DebtCard({
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={onDelete}
-                  className="cursor-pointer text-red-600 hover:text-red-700"
+                  className="cursor-pointer text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
                 >
                   <Trash2 className="mr-2 h-4 w-4" />
                   Delete
@@ -157,6 +157,11 @@ export function DebtCard({
             <p className="text-sm text-muted-foreground tabular-nums">
               {view.paidDown}
             </p>
+            {view.paidSoFar && (
+              <p className="text-sm text-muted-foreground tabular-nums">
+                {view.paidSoFar}
+              </p>
+            )}
             {debt.min_payment !== null && !view.paidOff && (
               <p className="text-sm text-muted-foreground">
                 Minimum {formatMoney(debt.min_payment)}/month

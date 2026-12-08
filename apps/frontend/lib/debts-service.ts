@@ -42,7 +42,7 @@ export function isDuplicateDebtNameError(error: unknown): boolean {
   return (
     error instanceof DebtsServiceError &&
     error.status === 409 &&
-    /name/i.test(error.message)
+    /name already exists/i.test(error.message)
   );
 }
 

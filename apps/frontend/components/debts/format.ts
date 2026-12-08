@@ -60,6 +60,8 @@ export interface DebtDisplay {
   paidDown: string;
   /** `$1,200 left`, or `Nothing left to pay`. */
   remaining: string;
+  /** `$Y paid so far` (Σ payments), or null before the first payment. */
+  paidSoFar: string | null;
   /** `Due on the 15th`, or null without a due day. */
   due: string | null;
   payoff: string | null;
@@ -69,18 +71,23 @@ export interface DebtDisplay {
 /** What a debt card shows, from the API's debt. */
 export function debtDisplay(debt: Debt): DebtDisplay {
   const progress = Number.isFinite(debt.progress) ? debt.progress : 0;
-  const ring = Math.min(100, Math.max(0, progress));
+  const clamped = Math.min(100, Math.max(0, progress));
+  // The server rounds progress to one decimal, so a few dollars left on a
+  // large debt can read 100.0; keep it below 100 while anything is owed.
+  const owed = debt.balance > 0;
+  const ring = owed ? Math.min(99.9, clamped) : clamped;
   const paidOff = debt.status === 'paid_off';
   const paidDown = Math.max(0, debt.original_amount - debt.balance);
 
   return {
     ring,
-    percent: `${ring < 100 ? Math.floor(ring) : 100}%`,
+    percent: `${owed ? Math.min(99, Math.floor(clamped)) : Math.round(clamped)}%`,
     paidDown: `${formatMoney(paidDown)} of ${formatMoney(debt.original_amount)} paid down`,
     remaining:
       debt.balance > 0
         ? `${formatMoney(debt.balance)} left`
         : 'Nothing left to pay',
+    paidSoFar: debt.paid > 0 ? `${formatMoney(debt.paid)} paid so far` : null,
     due: debt.due_day ? `Due on the ${ordinal(debt.due_day)}` : null,
     payoff: payoffLine(debt),
     paidOff,
