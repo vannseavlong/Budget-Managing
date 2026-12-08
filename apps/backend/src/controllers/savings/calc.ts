@@ -1,3 +1,5 @@
+import { MAX_AMOUNT, ceilCents, roundCents } from '../../utils/money';
+
 /**
  * Pure money/progress math for savings pots. No I/O, so it's unit-tested
  * directly (tests/savings.test.ts).
@@ -5,22 +7,10 @@
 export type SavingsStatus = 'active' | 'achieved' | 'archived';
 export type SavingsEntryType = 'deposit' | 'withdrawal';
 
-/** Largest single amount or target accepted (sanity cap, not a business rule). */
-export const MAX_AMOUNT = 1_000_000_000;
+// Shared with the debts API; re-exported so savings' public API is unchanged.
+export { MAX_AMOUNT, roundCents, ceilCents, utcToday } from '../../utils/money';
 
 const DAY_MS = 86_400_000;
-
-// toPrecision(15) drops binary noise first, so 1.005 rounds to 1.01 and
-// 0.1 + 0.2 to 0.3.
-const cents = (value: number) => Number((value * 100).toPrecision(15));
-
-export function roundCents(value: number): number {
-  return Math.round(cents(value)) / 100;
-}
-
-export function ceilCents(value: number): number {
-  return Math.ceil(cents(value)) / 100;
-}
 
 /** A `savings_entries` row: only `type` and `amount` are read. */
 export type EntryLike = Record<string, unknown>;
@@ -114,11 +104,4 @@ export function monthlyPlan(
     months_left: months,
     monthly_needed: months === 0 ? remaining : ceilCents(remaining / months),
   };
-}
-
-/** Today's date at 00:00 UTC, the same day convention as the stored dates. */
-export function utcToday(now: Date = new Date()): Date {
-  return new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
-  );
 }

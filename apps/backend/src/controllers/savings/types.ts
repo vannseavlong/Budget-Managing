@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { mapTimestamps } from '../../utils/response';
 import { parseDay } from '../plans/planDates';
+import { day, money } from '../../utils/money';
 import {
-  MAX_AMOUNT,
   SavingsEntryType,
   SavingsStatus,
   monthlyPlan,
@@ -12,19 +12,6 @@ import {
   totalsFor,
   utcToday,
 } from './calc';
-
-/** Positive, finite, at most MAX_AMOUNT, rounded to cents (≥ 0.01 after rounding). */
-const money = z
-  .number()
-  .finite()
-  .positive('Amount must be positive')
-  .max(MAX_AMOUNT, `Amount must be at most ${MAX_AMOUNT}`)
-  .transform(roundCents)
-  .refine((v) => v >= 0.01, 'Amount must be at least 0.01');
-
-const day = z
-  .string()
-  .refine((v) => parseDay(v) !== null, 'must be a valid YYYY-MM-DD date');
 
 const name = z
   .string()

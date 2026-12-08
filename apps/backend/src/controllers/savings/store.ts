@@ -149,10 +149,7 @@ export async function deleteExpensesOfEntry(
   return rows.length;
 }
 
-/** ISO timestamp for a `YYYY-MM-DD` day: noon UTC, so it stays on that day in UTC−11…UTC+11. */
-export function dayToTimestamp(day: string): string {
-  return `${day}T12:00:00.000Z`;
-}
+export { dayToTimestamp } from '../../utils/money';
 
 export function sendError(
   res: Response,
