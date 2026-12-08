@@ -25,7 +25,7 @@ import type { BudgetIncome, IncomeStatus } from '@/lib/budgets-service';
 import {
   incomeDisplayStatus,
   incomeStatusOf,
-  localToday,
+  useLocalToday,
   useMonthIncomes,
   type IncomeDisplayStatus,
   type IncomeInput,
@@ -161,7 +161,7 @@ export function MonthlyIncomeCard({ year, month }: MonthlyIncomeCardProps) {
   const { toast } = useToast();
   const rowActions = usePendingIds();
   const marking = usePendingIds();
-  const today = localToday();
+  const today = useLocalToday();
 
   const parseAmount = (value: string) => {
     const parsed = parseFloat(value);
@@ -336,9 +336,9 @@ export function MonthlyIncomeCard({ year, month }: MonthlyIncomeCardProps) {
                           onChange={setEditStatus}
                           disabled={busy}
                         />
-                        <div className="col-span-2 flex items-center gap-2 sm:col-span-3">
+                        <div className="col-span-2 flex flex-wrap items-center gap-2 sm:col-span-3">
                           {editStatus === 'pending' && (
-                            <label className="flex min-w-0 flex-1 items-center gap-2 text-sm text-muted-foreground">
+                            <label className="flex min-w-0 basis-full items-center gap-2 text-sm text-muted-foreground sm:basis-0 sm:flex-1">
                               <span className="shrink-0">Expected</span>
                               <Input
                                 type="date"
@@ -502,9 +502,9 @@ export function MonthlyIncomeCard({ year, month }: MonthlyIncomeCardProps) {
                 onChange={setStatus}
                 disabled={adding}
               />
-              <div className="col-span-2 flex items-center gap-2 sm:col-span-3">
+              <div className="col-span-2 flex flex-wrap items-center gap-2 sm:col-span-3">
                 {status === 'pending' && (
-                  <label className="flex min-w-0 flex-1 items-center gap-2 text-sm text-muted-foreground">
+                  <label className="flex min-w-0 basis-full items-center gap-2 text-sm text-muted-foreground sm:basis-0 sm:flex-1">
                     <span className="shrink-0">Expected</span>
                     <Input
                       type="date"
@@ -518,7 +518,7 @@ export function MonthlyIncomeCard({ year, month }: MonthlyIncomeCardProps) {
                 <Button
                   type="submit"
                   size="sm"
-                  className="ml-auto h-10 md:h-9"
+                  className="ml-auto h-10 w-full sm:w-auto md:h-9"
                   loading={adding}
                   disabled={!amount}
                 >
