@@ -2,8 +2,8 @@
 
 - **Repo:** apps/frontend
 - **Owner:** SNLRLONG
-- **Claimed by:** none
-- **Started / updated:** — / 2026-12-08
+- **Claimed by:** Claude Code (parallel agent), 2026-12-08
+- **Started / updated:** 2026-12-08 / 2026-12-08
 - **Tier:** T2 · new shared provider, edits shared component (`TransactionTable`) across 2 pages
 - **Worktree:** `.worktrees/shared-period/` · **Branch:** `feat/shared-period`
 - **Docs:** `Tasks/_plans/Cross-period-filter.md`

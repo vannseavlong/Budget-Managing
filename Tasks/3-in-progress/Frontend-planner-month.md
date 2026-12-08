@@ -2,8 +2,8 @@
 
 - **Repo:** apps/frontend
 - **Owner:** SNLRLONG
-- **Claimed by:** none
-- **Started / updated:** — / 2026-12-08
+- **Claimed by:** Claude Code (parallel agent), 2026-12-08
+- **Started / updated:** 2026-12-08 / 2026-12-08
 - **Tier:** T2 · new screen and route, new service, edits shared nav/config
 - **Worktree:** `.worktrees/planner-month/` · **Branch:** `feat/planner-month`
 - **Docs:** `Tasks/_plans/Cross-spending-planner.md` (design notes from the user's calendar reference)

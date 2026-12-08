@@ -2,8 +2,8 @@
 
 - **Repo:** apps/backend
 - **Owner:** SNLRLONG
-- **Claimed by:** none
-- **Started / updated:** — / 2026-12-08
+- **Claimed by:** Claude Code (parallel agent), 2026-12-08
+- **Started / updated:** 2026-12-08 / 2026-12-08
 - **Tier:** T2 · new endpoint, bulk writes from user input
 - **Worktree:** `.worktrees/budget-copy/` · **Branch:** `feat/budget-copy`
 - **Docs:** `Tasks/_plans/Cross-budget-income.md`

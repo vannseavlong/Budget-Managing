@@ -2,8 +2,8 @@
 
 - **Repo:** apps/backend
 - **Owner:** SNLRLONG
-- **Claimed by:** none
-- **Started / updated:** — / 2026-12-08
+- **Claimed by:** Claude Code (parallel agent), 2026-12-08
+- **Started / updated:** 2026-12-08 / 2026-12-08
 - **Tier:** T3 · user-sheet schema change (`goals.last_alert_level`), new outbound external-service call path
 - **Worktree:** `.worktrees/goal-alerts/` · **Branch:** `feat/goal-alerts`
 - **Docs:** `Tasks/_plans/Cross-telegram-companion.md`

@@ -2,8 +2,8 @@
 
 - **Repo:** apps/frontend
 - **Owner:** SNLRLONG
-- **Claimed by:** none
-- **Started / updated:** — / 2026-12-08
+- **Claimed by:** Claude Code (parallel agent), 2026-12-08
+- **Started / updated:** 2026-12-08 / 2026-12-08
 - **Tier:** T2 · edits shared service/types, new UI states
 - **Worktree:** `.worktrees/income-status-ui/` · **Branch:** `feat/income-status-ui`
 - **Docs:** `Tasks/_plans/Cross-budget-income.md`
