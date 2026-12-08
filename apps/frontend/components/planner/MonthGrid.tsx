@@ -44,7 +44,7 @@ export function MonthGrid({
 }: MonthGridProps) {
   return (
     <div
-      role="grid"
+      role="table"
       aria-label="Month plan"
       className="overflow-hidden rounded-xl border bg-card"
     >
@@ -73,7 +73,7 @@ export function MonthGrid({
               return (
                 <div
                   key={key}
-                  role="gridcell"
+                  role="cell"
                   aria-disabled="true"
                   data-outside="true"
                   className={cn(
@@ -96,8 +96,8 @@ export function MonthGrid({
             return (
               <div
                 key={key}
-                role="gridcell"
-                aria-selected={isSelected}
+                role="cell"
+                aria-current={isSelected ? 'date' : undefined}
                 className="border-r last:border-r-0"
               >
                 <button
