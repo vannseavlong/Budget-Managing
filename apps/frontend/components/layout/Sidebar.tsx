@@ -18,6 +18,7 @@ import {
   PieChart,
   ShieldCheck,
   PiggyBank,
+  HandCoins,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -56,6 +57,12 @@ const navigationItems = [
     name: 'Savings',
     href: '/savings',
     icon: PiggyBank,
+    current: false,
+  },
+  {
+    name: 'Debts',
+    href: '/debts',
+    icon: HandCoins,
     current: false,
   },
   {

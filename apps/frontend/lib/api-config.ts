@@ -114,6 +114,18 @@ export const API_ENDPOINTS = {
     ENTRY: (id: string, entryId: string) =>
       `${API_BASE_URL}/api/v1/savings/${id}/entries/${entryId}`,
   },
+
+  // Debts and their payments
+  DEBTS: {
+    LIST: `${API_BASE_URL}/api/v1/debts`,
+    CREATE: `${API_BASE_URL}/api/v1/debts`,
+    GET: (id: string) => `${API_BASE_URL}/api/v1/debts/${id}`,
+    UPDATE: (id: string) => `${API_BASE_URL}/api/v1/debts/${id}`,
+    DELETE: (id: string) => `${API_BASE_URL}/api/v1/debts/${id}`,
+    PAYMENTS: (id: string) => `${API_BASE_URL}/api/v1/debts/${id}/payments`,
+    PAYMENT: (id: string, paymentId: string) =>
+      `${API_BASE_URL}/api/v1/debts/${id}/payments/${paymentId}`,
+  },
 } as const;
 
 export default API_ENDPOINTS;
