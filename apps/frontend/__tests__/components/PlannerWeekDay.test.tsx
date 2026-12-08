@@ -54,6 +54,38 @@ const coffee: Transaction = {
   user_id: 'u1',
 };
 
+const ymd = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/** Serve plans like the API: those overlapping from..to (inclusive). */
+function servePlans(all: Plan[]) {
+  plans.getPlans.mockImplementation(async (from, to) =>
+    all.filter((p) => {
+      const [y, m, d] = p.start_date.split('-').map(Number);
+      const end =
+        p.period === 'day'
+          ? new Date(y, m - 1, d)
+          : p.period === 'week'
+            ? new Date(y, m - 1, d + 6)
+            : new Date(y, m, 0);
+      return p.start_date <= to && ymd(end) >= from;
+    })
+  );
+}
+
+/** Serve transactions like the API: new Date(date) within the bounds. */
+function serveTransactions(all: Transaction[]) {
+  transactions.getTransactions.mockImplementation(async (f) =>
+    all.filter((t) => {
+      const at = new Date(t.date);
+      return (
+        (!f?.date_from || at >= new Date(f.date_from)) &&
+        (!f?.date_to || at <= new Date(f.date_to))
+      );
+    })
+  );
+}
+
 function renderPage() {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
@@ -77,20 +109,26 @@ const title = (text: string) =>
 const dayCell = (label: string) =>
   screen.findByRole('button', { name: new RegExp(`^${label}:`) });
 
-const expectRange = async (from: Date, to: Date) => {
-  const key = (d: Date) =>
-    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/**
+ * Every view loads the month grid around the selected day; transactions
+ * are asked for a day wider on each side (bare-date rows).
+ */
+const expectGrid = async (from: Date, to: Date) => {
   await waitFor(() =>
-    expect(plans.getPlans).toHaveBeenLastCalledWith(key(from), key(to))
+    expect(plans.getPlans).toHaveBeenLastCalledWith(ymd(from), ymd(to))
   );
   await waitFor(() =>
     expect(transactions.getTransactions).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        date_from: from.toISOString(),
+        date_from: new Date(
+          from.getFullYear(),
+          from.getMonth(),
+          from.getDate() - 1
+        ).toISOString(),
         date_to: new Date(
           to.getFullYear(),
           to.getMonth(),
-          to.getDate(),
+          to.getDate() + 1,
           23,
           59,
           59,
@@ -128,8 +166,8 @@ afterAll(() => jest.useRealTimers());
 beforeEach(() => {
   jest.clearAllMocks();
   mediaQuery.mockReturnValue(true);
-  plans.getPlans.mockResolvedValue([monthPlan, dayPlan]);
-  transactions.getTransactions.mockResolvedValue([coffee]);
+  servePlans([monthPlan, dayPlan]);
+  serveTransactions([coffee]);
 });
 
 describe('formatWeekTitle', () => {
@@ -157,20 +195,22 @@ describe('PlannerPage (Week view)', () => {
         { name: 'Week' }
       )
     ).toHaveAttribute('aria-pressed', 'true');
-    await expectRange(new Date(2026, 11, 7), new Date(2026, 11, 13));
+    await expectGrid(new Date(2026, 10, 30), new Date(2027, 0, 3));
 
     const list = await screen.findByRole('list', { name: 'Week plan' });
     const days = within(list).getAllByRole('button');
     expect(days.map((d) => d.getAttribute('aria-label'))).toEqual([
       'Monday, December 7: planned $10, spent $0',
-      'Tuesday, December 8: planned $25, spent $12',
+      'Tuesday, December 8: planned $25, spent $12, today',
       'Wednesday, December 9: planned $10, spent $0',
       'Thursday, December 10: planned $10, spent $0',
       'Friday, December 11: planned $10, spent $0',
       'Saturday, December 12: planned $10, spent $0',
       'Sunday, December 13: planned $10, spent $0',
     ]);
-    expect(days[1]).toHaveAttribute('data-today', 'true');
+    expect(days[1]).toHaveAttribute('aria-current', 'date');
+    expect(days[1]).toHaveAttribute('aria-pressed', 'true');
+    expect(days[0]).not.toHaveAttribute('aria-current');
     expect(list).toHaveClass('grid-cols-7');
 
     // 6 days * $10 + $25
@@ -192,14 +232,23 @@ describe('PlannerPage (Week view)', () => {
     view('Week');
     await title('Dec 7 – 13, 2026');
 
+    const calls = plans.getPlans.mock.calls.length;
     fireEvent.click(screen.getByRole('button', { name: 'Next week' }));
     expect(await title('Dec 14 – 20, 2026')).toBeInTheDocument();
-    await expectRange(new Date(2026, 11, 14), new Date(2026, 11, 20));
+    // Still December's grid: no new request
+    expect(await dayCell('Monday, December 14')).toBeInTheDocument();
+    expect(plans.getPlans).toHaveBeenCalledTimes(calls);
 
     fireEvent.click(screen.getByRole('button', { name: 'Previous week' }));
     fireEvent.click(screen.getByRole('button', { name: 'Previous week' }));
+    // Tuesday Dec 1 is selected: still December's grid
     expect(await title('Nov 30 – Dec 6, 2026')).toBeInTheDocument();
-    await expectRange(new Date(2026, 10, 30), new Date(2026, 11, 6));
+    expect(plans.getPlans).toHaveBeenCalledTimes(calls);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Previous week' }));
+    expect(await title('Nov 23 – 29, 2026')).toBeInTheDocument();
+    // November's grid
+    await expectGrid(new Date(2026, 9, 26), new Date(2026, 11, 6));
 
     fireEvent.click(screen.getByRole('button', { name: 'Today' }));
     expect(await title('Dec 7 – 13, 2026')).toBeInTheDocument();
@@ -261,7 +310,7 @@ describe('PlannerPage (Week view)', () => {
   });
 
   it('opens the week plan from the title and the + button', async () => {
-    plans.getPlans.mockResolvedValue([
+    servePlans([
       monthPlan,
       {
         id: 'w1',
@@ -329,7 +378,9 @@ describe('PlannerPage (Week view)', () => {
     transactions.getTransactions.mockRejectedValueOnce(
       new Error('Spending is down')
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Next week' }));
+    // Two weeks back is November: a new month grid
+    fireEvent.click(screen.getByRole('button', { name: 'Previous week' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Previous week' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Spending is down'
     );
@@ -337,7 +388,7 @@ describe('PlannerPage (Week view)', () => {
     expect(
       await screen.findByRole('list', { name: 'Week plan' })
     ).toBeInTheDocument();
-    expect(await dayCell('Monday, December 14')).toBeInTheDocument();
+    expect(await dayCell('Monday, November 23')).toBeInTheDocument();
   });
 });
 
@@ -348,7 +399,7 @@ describe('PlannerPage (Day view)', () => {
     view('Day');
 
     expect(await title('Tuesday, December 8, 2026')).toBeInTheDocument();
-    await expectRange(new Date(2026, 11, 8), new Date(2026, 11, 8));
+    await expectGrid(new Date(2026, 10, 30), new Date(2027, 0, 3));
 
     const plan = await screen.findByRole('region', { name: 'Day plan' });
     expect(plan).toHaveTextContent('Planned$25Spent$12Remaining$13');
@@ -358,10 +409,15 @@ describe('PlannerPage (Day view)', () => {
     expect(within(list).getByText('Food')).toBeInTheDocument();
     expect(within(list).getByText('$12')).toBeInTheDocument();
     expect(screen.getByText('Planned $25 · Spent $12')).toBeInTheDocument();
+    // The rail sums the whole week, not just the loaded day
+    const rail = screen.getByRole('region', { name: "This week's plan" });
+    expect(rail).toHaveTextContent('Dec 7 – Dec 13');
+    expect(rail).toHaveTextContent('$12of $85');
+    expect(rail).toHaveTextContent('$73 left');
   });
 
   it('shows how much is over the plan', async () => {
-    transactions.getTransactions.mockResolvedValue([
+    serveTransactions([
       coffee,
       { ...coffee, id: 't2', name: 'Groceries', amount: 30 },
     ]);
@@ -381,9 +437,10 @@ describe('PlannerPage (Day view)', () => {
     view('Day');
     await title('Tuesday, December 8, 2026');
 
+    const calls = transactions.getTransactions.mock.calls.length;
     fireEvent.click(screen.getByRole('button', { name: 'Next day' }));
     expect(await title('Wednesday, December 9, 2026')).toBeInTheDocument();
-    await expectRange(new Date(2026, 11, 9), new Date(2026, 11, 9));
+    expect(transactions.getTransactions).toHaveBeenCalledTimes(calls);
     const plan = await screen.findByRole('region', { name: 'Day plan' });
     await waitFor(() =>
       expect(plan).toHaveTextContent('Planned$10Spent$0Remaining$10')
@@ -431,7 +488,7 @@ describe('PlannerPage (switching views)', () => {
 
     view('Week');
     expect(await title('Dec 28, 2026 – Jan 3, 2027')).toBeInTheDocument();
-    await expectRange(new Date(2026, 11, 28), new Date(2027, 0, 3));
+    await expectGrid(new Date(2026, 11, 28), new Date(2027, 0, 31));
 
     view('Day');
     expect(await title('Friday, January 1, 2027')).toBeInTheDocument();
@@ -441,9 +498,10 @@ describe('PlannerPage (switching views)', () => {
     view('Month');
     expect(await title('December 2026')).toBeInTheDocument();
     expect(await dayCell('Thursday, December 31')).toBeInTheDocument();
-    expect(
-      (await dayCell('Thursday, December 31')).closest('[role="cell"]')
-    ).toHaveAttribute('aria-current', 'date');
+    expect(await dayCell('Thursday, December 31')).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
 
     view('Day');
     await title('Thursday, December 31, 2026');
@@ -463,5 +521,53 @@ describe('PlannerPage (switching views)', () => {
     );
     view('Week');
     expect(await title('Dec 14 – 20, 2026')).toBeInTheDocument();
+  });
+});
+
+describe('PlannerPage (loading a new month)', () => {
+  it('never shows the previous month as the new period while it loads', async () => {
+    renderPage();
+    await title('December 2026');
+    view('Week');
+    await screen.findByRole('list', { name: 'Week plan' });
+
+    // January's plans never arrive
+    const december = plans.getPlans.getMockImplementation()!;
+    plans.getPlans.mockImplementation((from, to) =>
+      from === '2026-12-28' ? new Promise(() => {}) : december(from, to)
+    );
+    // Dec 29 is still December; Jan 5 needs January's grid
+    for (let i = 0; i < 4; i++) {
+      fireEvent.click(screen.getByRole('button', { name: 'Next week' }));
+    }
+    expect(await title('Jan 4 – 10, 2027')).toBeDisabled();
+    await waitFor(() =>
+      expect(plans.getPlans).toHaveBeenLastCalledWith(
+        '2026-12-28',
+        '2027-01-31'
+      )
+    );
+
+    const assertNothingStale = () => {
+      expect(
+        screen.queryByRole('list', { name: 'Week plan' })
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText(/\$0/)).not.toBeInTheDocument();
+      expect(
+        screen.queryByText('No spending recorded this day.')
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: /week plan|day plan/ })
+      ).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Set plan' })).toBeDisabled();
+      expect(
+        document.querySelectorAll('[aria-busy="true"]').length
+      ).toBeGreaterThan(0);
+    };
+    assertNothingStale();
+
+    view('Day');
+    expect(await title('Tuesday, January 5, 2027')).toBeDisabled();
+    assertNothingStale();
   });
 });
