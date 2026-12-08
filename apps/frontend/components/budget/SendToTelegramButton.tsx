@@ -62,7 +62,7 @@ export function SendToTelegramButton({
 
     // Build message with HTML formatting
     let message = `<b>💰 Budget Summary - ${month}</b>\n\n`;
-    message += `<b>Monthly Income:</b> $${Number(incomeTotal || 0).toFixed(2)}\n\n`;
+    message += `<b>Expected Income:</b> $${Number(incomeTotal || 0).toFixed(2)}\n\n`;
 
     message += `<b>📊 Budget Overview:</b>\n`;
     message += `• Total Budget: $${totalBudget.toFixed(2)}\n`;

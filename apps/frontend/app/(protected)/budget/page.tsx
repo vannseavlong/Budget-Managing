@@ -56,7 +56,7 @@ export default function BudgetPage() {
     deleteBudgetItem,
   } = useBudget({ year, month });
   const {
-    total: incomeTotal,
+    expected: expectedIncome,
     loading: incomesLoading,
     error: incomesError,
     refetch: refetchIncomes,
@@ -88,9 +88,11 @@ export default function BudgetPage() {
   const loadError = budgetError ?? incomesError;
 
   const totalAllocated = budgetItems.reduce((sum, item) => sum + item.cost, 0);
-  // Effective income is the sum of this month's income sources
-  // (budget_incomes), not the legacy single budgets.income field.
-  const effectiveIncome = incomeTotal;
+  // The month is planned against expected income: received + pending
+  // (cancelled excluded), from this month's budget_incomes rows, not the
+  // legacy budgets.income field. A copied month whose incomes are all still
+  // pending must not read as $0 income.
+  const effectiveIncome = expectedIncome;
   const remainingBudget = effectiveIncome - totalAllocated;
   const allocationPercentage =
     effectiveIncome > 0 ? (totalAllocated / effectiveIncome) * 100 : 0;
@@ -202,7 +204,7 @@ export default function BudgetPage() {
               amount: it.cost,
               spent: it.spent,
             }))}
-            incomeTotal={incomeTotal}
+            incomeTotal={expectedIncome}
           />
           <MonthYearPicker
             value={selectedMonth}
@@ -241,7 +243,10 @@ export default function BudgetPage() {
                   <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
                     <span className="font-medium tabular-nums">
                       ${totalAllocated.toLocaleString()} / $
-                      {effectiveIncome.toLocaleString()}
+                      {effectiveIncome.toLocaleString()}{' '}
+                      <span className="font-normal text-muted-foreground">
+                        expected income
+                      </span>
                     </span>
                     <span className="text-muted-foreground">
                       {Math.round(allocationPercentage)}% allocated
