@@ -34,15 +34,51 @@ export function startOfPeriod(period: GoalPeriod, now: Date): Date {
   }
 }
 
-export function sumSince(transactions: Transaction[], since: Date): number {
+/** Start of the period after the one that contains `now` (exclusive end). */
+export function startOfNextPeriod(period: GoalPeriod, now: Date): Date {
+  const next = startOfPeriod(period, now);
+  switch (period) {
+    case 'daily':
+      next.setDate(next.getDate() + 1);
+      return next;
+    case 'weekly':
+      next.setDate(next.getDate() + 7);
+      return next;
+    case 'monthly':
+      next.setMonth(next.getMonth() + 1);
+      return next;
+    case 'yearly':
+      next.setFullYear(next.getFullYear() + 1);
+      return next;
+  }
+}
+
+/**
+ * Sum of `amount` for transactions dated in [since, until). Without
+ * `until` there is no upper bound. Matches the backend goal alerts.
+ */
+export function sumSince(
+  transactions: Transaction[],
+  since: Date,
+  until?: Date
+): number {
   return transactions
-    .filter((t) => new Date(t.date) >= since)
+    .filter((t) => {
+      const d = new Date(t.date);
+      return d >= since && (!until || d < until);
+    })
     .reduce((sum, t) => sum + t.amount, 0);
 }
 
-export function goalProgress(goal: Goal, transactions: Transaction[]) {
-  const since = startOfPeriod(goal.period, new Date());
-  const currentAmount = sumSince(transactions, since);
+export function goalProgress(
+  goal: Goal,
+  transactions: Transaction[],
+  now: Date = new Date()
+) {
+  const since = startOfPeriod(goal.period, now);
+  // Future-dated entries (e.g. next month's rent) don't count yet.
+  const until = startOfNextPeriod(goal.period, now);
+  const currentAmount = sumSince(transactions, since, until);
   const exceeded = currentAmount > goal.limit_amount;
   return {
     currentAmount,

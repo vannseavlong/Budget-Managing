@@ -182,16 +182,10 @@ rebuild has no equivalent legacy layer at all — see `docs/BACKEND_REBUILD_PLAN
   `api-config.ts` is actually called anywhere in the app (e.g. the `TRANSACTIONS`/`GOALS`/
   `SHEETS` blocks) — `docs/BACKEND_REBUILD_PLAN.md` §7 has the full audited live-vs-dead
   breakdown; don't assume a config entry existing means a page calls it.
-  Note: some duplicate/older page variants exist in `app/(protected)/categories/`
-  (`page.tsx` vs `page-new.tsx`/`new-page.tsx`) and `app/auth/callback/` vs
-  `app/(auth)/callback/` — check which one routing actually resolves to before assuming a
-  file is live.
-- Known frontend bug (pre-existing, not backend-related): `app/(protected)/settings/page.tsx`
-  reads its JWT from `localStorage.getItem('token')`, but the rest of the app
-  (`auth-service.ts`/`http-client.ts`) stores it under `'auth_token'` — every fetch in that
-  page currently sends `Authorization: Bearer null`.
+  Note: `app/auth/callback/` and `app/(auth)/callback/` both exist — check which one
+  routing actually resolves to before assuming a file is live.
 - UI is shadcn/ui (Radix primitives) + Tailwind v4; shared primitives live in
-  `components/ui/`, feature components in `components/{budget,categories,charts,common,layout}/`.
+  `components/ui/`, feature components in `components/{budget,charts,common,layout,planner}/`.
 - State is React hooks/Context, not Redux/Zustand — see `hooks/useApi.ts`, `hooks/useAuth.ts`,
   `hooks/useBudget.ts`, `hooks/useCategories.ts`.
 
