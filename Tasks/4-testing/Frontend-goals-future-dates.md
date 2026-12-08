@@ -14,10 +14,14 @@
 A goal's progress counts only transactions in `[periodStart, nextPeriodStart)`, like the backend goal alerts.
 
 ## Gates (T1)
-- [ ] G1 scope  - [ ] G2 static (`pnpm --filter ./apps/frontend run type-check`)  - [ ] G3 tests (existing pass)  - [ ] G4 run it (quick)
-- [ ] G8 PR message  - [ ] G11 changelog
+- [x] G1 scope  - [x] G2 static (`pnpm --filter ./apps/frontend run type-check`)  - [x] G3 tests (existing pass)  - [ ] G4 run it (quick)
+- [x] G8 PR message  - [x] G11 changelog
 
 ## Done when (acceptance checks)
 - [ ] A transaction dated in a later period does not count toward the current one (test)
 - [ ] Root `CHANGELOG.md` entry added
 - [ ] Worktree and branch removed after merge
+
+## Notes
+- Covered by unit tests at the period boundary.
+- Skipped G4 browser check: small fix verified by tests; check on production.

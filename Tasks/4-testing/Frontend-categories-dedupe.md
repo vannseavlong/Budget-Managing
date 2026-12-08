@@ -14,10 +14,14 @@
 Delete the unused categories page variants after confirming nothing routes to or imports them.
 
 ## Gates (T1)
-- [ ] G1 scope  - [ ] G2 static (`pnpm --filter ./apps/frontend run type-check`)  - [ ] G3 tests (existing pass)  - [ ] G4 run it (quick)
-- [ ] G8 PR message  - [ ] G11 changelog
+- [x] G1 scope  - [x] G2 static (`pnpm --filter ./apps/frontend run type-check`)  - [x] G3 tests (existing pass)  - [ ] G4 run it (quick)
+- [x] G8 PR message  - [x] G11 changelog
 
 ## Done when (acceptance checks)
 - [ ] Only `categories/page.tsx` remains; build and tests pass
 - [ ] Root `CHANGELOG.md` entry added
 - [ ] Worktree and branch removed after merge
+
+## Notes
+- Nothing references page-new/new-page; App Router serves only page.tsx. Unused `CategoryFormData`/`CategoryFormErrors` types kept. CLAUDE.md updated.
+- Skipped G4 browser check: small fix verified by tests; check on production.

@@ -2,8 +2,8 @@
 
 - **Repo:** apps/frontend
 - **Owner:** SNLRLONG
-- **Claimed by:** none
-- **Started / updated:** — / 2026-12-08
+- **Claimed by:** Claude Code (parallel agent), 2026-12-08
+- **Started / updated:** 2026-12-08 / 2026-12-08
 - **Tier:** T2 · new views on a new screen
 - **Worktree:** `.worktrees/planner-week-day/` · **Branch:** `feat/planner-week-day`
 - **Docs:** `Tasks/_plans/Cross-spending-planner.md`
