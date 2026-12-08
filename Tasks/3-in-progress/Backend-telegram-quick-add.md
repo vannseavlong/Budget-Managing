@@ -8,7 +8,7 @@
 - **Worktree:** `.worktrees/telegram-quick-add/` · **Branch:** `feat/telegram-quick-add`
 - **Docs:** `Tasks/_plans/Cross-telegram-companion.md`, `docs/TELEGRAM_INTEGRATION_SETUP.md`
 - **Depends on:** **Backend-telegram-secure-linking + Frontend-telegram-secure-linking must merge first** (found 2026-12-08: chats can be linked to any email, so quick-add would allow writing into another user's Sheet)
-- **Touches:** `src/controllers/telegram/handleWebhook.ts`, `src/controllers/telegram/configureWebhook.ts`, `src/routes/telegram.ts`, `src/controllers/transactions/createTransaction.ts`, `src/controllers/transactions/types.ts`, `src/services/sheetDb/schemas/user/transactions.ts`, new `src/services/transactions/createTransactionRecord.ts`, new `src/services/telegram/parseQuickAdd.ts`, new `tests/parseQuickAdd.test.ts`, `render.yaml` (env var only), `.env.example`
+- **Touches:** `src/controllers/telegram/handleWebhook.ts`, `src/controllers/telegram/configureWebhook.ts`, `src/routes/telegram.ts`, `src/controllers/transactions/createTransaction.ts`, `src/controllers/transactions/types.ts`, `src/services/sheetDb/schemas/user/transactions.ts`, new `src/services/transactions/createTransactionRecord.ts`, new `src/services/telegram/{parseQuickAdd,resolveCategory,quickAdd,botApi,webhookSecret}.ts`, new `tests/{parseQuickAdd,quickAdd}.test.ts`, `apps/backend/ER-DIAGRAM.md`, `docs/BACKEND_REBUILD_PLAN.md`, `docs/TELEGRAM_INTEGRATION_SETUP.md` (`routes/telegram.ts` and `controllers/transactions/types.ts` turned out not to need changes), `render.yaml` (env var only), `.env.example`
 
 ## Goal
 Texting `coffee 3.5` / `3.5 coffee #food` / `/add 12 lunch #food` to the bot saves a transaction and replies with [Undo] [Change category]. The webhook rejects requests that aren't from Telegram.
@@ -20,7 +20,7 @@ Texting `coffee 3.5` / `3.5 coffee #food` / `/add 12 lunch #food` to the bot sav
 
 ## Done when (acceptance checks)
 - [ ] Webhook returns 401 without a valid `X-Telegram-Bot-Api-Secret-Token` (constant-time compare); `configureWebhook` registers `secret_token` from `TELEGRAM_WEBHOOK_SECRET`
-- [ ] `transactions` schema has `source` (enum manual|telegram|recurring|import|savings|debt, default manual) and `source_id`; existing rows read as `manual`
+- [ ] `transactions` schema has `source` (enum manual|telegram|recurring|import|savings|debt, default manual) and `source_id`; existing rows have an empty `source` cell, which means `manual` (lsdb applies defaults only on create; `source` is not part of the API response)
 - [ ] Web `POST /transactions` and the bot both create through `createTransactionRecord()` (no duplicated logic)
 - [ ] Parser handles: amount first or last, `.` or `,` decimals, `#tag` category, `/add` prefix; rejects zero/negative/no-amount with an examples reply (unit tests for each)
 - [ ] Category: `#tag` match (case-insensitive) → same-name history → most-used category; no categories → helpful reply
@@ -35,3 +35,12 @@ Texting `coffee 3.5` / `3.5 coffee #food` / `/add 12 lunch #food` to the bot sav
 - Also found: any logged-in user can call `POST /telegram/configure` and re-point the bot webhook. That fix is in Backend-telegram-secure-linking.
 - Inbox: after Backend-income-status merges, switch `/summary` to received-only income (`Tasks/_inbox/Backend-telegram-quick-add/`).
 - G4 not run yet: needs a real bot, ngrok and a linked test account. It also adds columns to real Sheets, so it waits for the user's go-ahead.
+- 2026-12-08 G5/G6 review (fresh agent): G5 fail, G6 fail. Fixed in `38f5d74`:
+  - Redelivered updates are deduplicated by `source_id`, including undone rows.
+  - Category buttons carry the category id, not its position.
+  - Private chats only, and taps must come from the chat owner.
+  - The account lookup failure is caught and the user gets a reply.
+  - Expired buttons are answered.
+  - Names are cut without splitting emoji.
+  - 42 tests pass.
+- The review's blocker (a disconnected chat still resolves through `users.chat_id`) and its `/configure` note are fixed in Backend-telegram-secure-linking (`2ca31a9`, `820845d`). That task must merge first. Re-run G5/G6 on this branch after rebasing on it.

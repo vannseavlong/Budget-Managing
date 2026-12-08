@@ -15,7 +15,7 @@ A reusable range picker matching the reference: preset list, two months, range h
 
 ## Gates (T2)
 - [x] G1 scope  - [x] G2 static (type-check clean)  - [x] G3 tests (new: preset math, formatting, Monday weeks, Apply/Cancel/Reset/custom range, grid-identity regression; 57 pass)  - [ ] G4 run it (browser, desktop + 360 px, light + dark)
-- [ ] G5 code review (fresh agent)  - [ ] G7 docs sync (if a contract or shared component changes)
+- [x] G5 code review (fresh agent; failed, fixed in `d8d0944`)  - [ ] G7 docs sync (if a contract or shared component changes)
 - [ ] G8 PR message  - [ ] G11 changelog
 - G6 not required: no auth/data handling beyond existing validated endpoints. G9 optional. G10 not required for T2
 
@@ -33,3 +33,4 @@ A reusable range picker matching the reference: preset list, two months, range h
 - Built: commit `8608038`.
 - Fixed a shared-calendar bug: shadcn `Calendar` defined Root/Chevron/WeekNumber inline, which remounted the grid on every render and dropped keyboard focus. A regression test fails on the old code and passes on the fix.
 - G4 pending: visual check against the reference at desktop and 360 px.
+- 2026-12-08 G5 review (fresh agent): fail. Fixed in `d8d0944`: popover taller than a phone screen (now scrolls, footer always visible); range circles clipped in the first and last columns; outside days highlighted; Reset fallback; test gaps. 60 frontend tests pass. Remaining: G4 visual check (desktop + 360 px, light + dark), G8.

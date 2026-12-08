@@ -15,7 +15,7 @@ Each income has a status and an optional expected date; the sum endpoint separat
 
 ## Gates (T3: all gates)
 - [x] G1 scope  - [x] G2 static (type-check clean, lint 0 errors, `lsdb validate` ok)  - [x] G3 tests (new: legacy rows read as received, sums, validation; 12 pass)  - [ ] G4 run it
-- [ ] G5 code review (strict, fresh agent)  - [ ] G6 security (fresh agent)  - [x] G7 docs sync (`docs/BACKEND_REBUILD_PLAN.md` §5/§7, `apps/backend/ER-DIAGRAM.md`)
+- [x] G5 code review (strict, fresh agent; failed, fixed in `bd0d9da`)  - [x] G6 security (fresh agent; pass)  - [x] G7 docs sync (`docs/BACKEND_REBUILD_PLAN.md` §5/§7, `apps/backend/ER-DIAGRAM.md`)
 - [ ] G8 PR message  - [ ] G9 human review  - [ ] G10 release plan (schema auto-sync to every user sheet: rollback = revert; new columns are additive and stay harmless)  - [ ] G11 changelog
 
 ## Done when (acceptance checks)
@@ -29,3 +29,4 @@ Each income has a status and an optional expected date; the sum endpoint separat
 ## Notes (2026-12-08)
 - Built: commits `ae93a4a`, `97bd50d`.
 - G4 not run yet: it would add columns or tabs to real Google Sheets, so it waits for the user's go-ahead.
+- 2026-12-08 G5/G6 review (fresh agent): G5 fail, G6 pass. Fixed in `bd0d9da`: Telegram `/summary` counted pending and cancelled income; impossible dates (2026-02-30) were accepted; create refused `expected_date: null`; update tests added (14 pass). Remaining: G4 (needs the user's go-ahead), G8, G9, G11.
