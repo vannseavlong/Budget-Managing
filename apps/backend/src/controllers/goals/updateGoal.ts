@@ -38,7 +38,19 @@ export async function updateGoal(req: Request, res: Response): Promise<void> {
       }
     }
 
-    await goalsTable.update({ where: { _id: id }, data: validatedData });
+    // A new limit or period makes earlier alerts stale: let the next
+    // transaction alert again against the new numbers.
+    const limitChanged =
+      (validatedData.limit_amount !== undefined &&
+        validatedData.limit_amount !== Number(existingGoal.limit_amount)) ||
+      (validatedData.period !== undefined &&
+        validatedData.period !== existingGoal.period);
+    await goalsTable.update({
+      where: { _id: id },
+      data: limitChanged
+        ? { ...validatedData, last_alert_level: null }
+        : validatedData,
+    });
 
     const updatedGoal = await goalsTable.findOne({ where: { _id: id } });
 

@@ -1,4 +1,5 @@
 import { getUserTable } from '../sheetDb/userContext';
+import { scheduleGoalAlerts } from '../goals/checkGoalAlerts';
 
 export type TransactionSource =
   'manual' | 'telegram' | 'recurring' | 'import' | 'savings' | 'debt';
@@ -48,6 +49,9 @@ export async function createTransactionRecord(
     source: input.source ?? 'manual',
     source_id: input.source_id || '',
   });
+
+  // Background, after this turn: never delays or fails the create.
+  void scheduleGoalAlerts(user, input.date);
 
   return created as Record<string, unknown> & { _id: string };
 }
