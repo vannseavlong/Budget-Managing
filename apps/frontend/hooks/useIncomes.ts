@@ -1,7 +1,67 @@
 import useSWR, { mutate as globalMutate } from 'swr';
-import BudgetsService, { BudgetIncome } from '@/lib/budgets-service';
+import BudgetsService, {
+  BudgetIncome,
+  IncomeStatus,
+} from '@/lib/budgets-service';
 
 const NO_INCOMES: BudgetIncome[] = [];
+
+/** What a row shows: the stored status, or 'overdue' (derived, never stored). */
+export type IncomeDisplayStatus = IncomeStatus | 'overdue';
+
+/** Today as YYYY-MM-DD in the user's own time zone. */
+export function localToday(now = new Date()): string {
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+/** Missing or unknown statuses (older rows) count as received. */
+export function incomeStatusOf(income: Pick<BudgetIncome, 'status'>) {
+  return income.status === 'pending' || income.status === 'cancelled'
+    ? income.status
+    : 'received';
+}
+
+/**
+ * A pending income whose expected date is already past shows as overdue.
+ * Due today is not overdue yet.
+ */
+export function incomeDisplayStatus(
+  income: Pick<BudgetIncome, 'status' | 'expected_date'>,
+  today = localToday()
+): IncomeDisplayStatus {
+  const status = incomeStatusOf(income);
+  if (
+    status === 'pending' &&
+    income.expected_date &&
+    income.expected_date.slice(0, 10) < today
+  ) {
+    return 'overdue';
+  }
+  return status;
+}
+
+/** Received and pending totals; cancelled incomes count in neither. */
+export function sumIncomesByStatus(incomes: BudgetIncome[]) {
+  let received = 0;
+  let pending = 0;
+  for (const income of incomes) {
+    const amount = Number(income.amount) || 0;
+    const status = incomeStatusOf(income);
+    if (status === 'received') received += amount;
+    else if (status === 'pending') pending += amount;
+  }
+  return { received, pending };
+}
+
+export interface IncomeInput {
+  amount: number;
+  source: string;
+  status?: IncomeStatus;
+  expected_date?: string | null;
+}
 
 const incomeSumKey = (year: number, month: number) =>
   ['income-sum', year, month] as const;
@@ -40,14 +100,14 @@ export function useMonthIncomes(year: number, month: number) {
   );
 
   const incomes = data ?? NO_INCOMES;
-  const total = incomes.reduce((sum, i) => sum + (Number(i.amount) || 0), 0);
+  const { received, pending } = sumIncomesByStatus(incomes);
 
   // Keep the dashboard/summary total in step without blocking on it
   const refreshSum = () => {
     void globalMutate(incomeSumKey(year, month));
   };
 
-  const createIncome = async (payload: { amount: number; source: string }) => {
+  const createIncome = async (payload: IncomeInput) => {
     const created = await BudgetsService.createIncome({
       year,
       month,
@@ -62,10 +122,7 @@ export function useMonthIncomes(year: number, month: number) {
     return created;
   };
 
-  const updateIncome = async (
-    id: string,
-    payload: { amount: number; source: string }
-  ) => {
+  const updateIncome = async (id: string, payload: IncomeInput) => {
     const updated = await BudgetsService.updateIncome(id, {
       year,
       month,
@@ -81,6 +138,14 @@ export function useMonthIncomes(year: number, month: number) {
     return updated;
   };
 
+  /** One tap: keeps amount, source and expected date as they are. */
+  const markReceived = (income: BudgetIncome) =>
+    updateIncome(income.id, {
+      amount: Number(income.amount) || 0,
+      source: income.source || '',
+      status: 'received',
+    });
+
   const deleteIncome = async (id: string) => {
     await BudgetsService.deleteIncome(id);
     await globalMutate<BudgetIncome[]>(
@@ -93,7 +158,10 @@ export function useMonthIncomes(year: number, month: number) {
 
   return {
     incomes,
-    total,
+    /** Same as `received`, matching the server's income sum. */
+    total: received,
+    received,
+    pending,
     loading: data === undefined && !error,
     error:
       data === undefined && error
@@ -104,6 +172,7 @@ export function useMonthIncomes(year: number, month: number) {
     refetch: () => mutate(),
     createIncome,
     updateIncome,
+    markReceived,
     deleteIncome,
   };
 }

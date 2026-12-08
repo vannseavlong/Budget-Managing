@@ -37,15 +37,29 @@ export interface GetBudgetsFilters {
   month?: number;
 }
 
+export const INCOME_STATUSES = ['received', 'pending', 'cancelled'] as const;
+export type IncomeStatus = (typeof INCOME_STATUSES)[number];
+
 export interface BudgetIncome {
   id: string;
   year: number;
   month: number;
   amount: number;
   source: string;
+  /** Rows saved before statuses existed come back as 'received'. */
+  status: IncomeStatus;
+  /** YYYY-MM-DD, or null when not set. */
+  expected_date: string | null;
   user_id: string;
   created_at: string;
   updated_at: string;
+}
+
+/** `total` equals `received`; cancelled incomes are in neither sum. */
+export interface IncomeSum {
+  total: number;
+  received: number;
+  pending: number;
 }
 
 export class BudgetsService {
@@ -91,6 +105,8 @@ export class BudgetsService {
     month: number;
     amount: number;
     source?: string;
+    status?: IncomeStatus;
+    expected_date?: string | null;
   }): Promise<BudgetIncome> {
     const resp = await httpClient.post<ApiResponse<BudgetIncome>>(
       API_ENDPOINTS.BUDGETS.INCOMES,
@@ -129,6 +145,10 @@ export class BudgetsService {
       month: number;
       amount: number;
       source?: string;
+      /** Omit to keep the stored status. */
+      status?: IncomeStatus;
+      /** Omit to keep the stored date; null clears it. */
+      expected_date?: string | null;
     }
   ): Promise<BudgetIncome> {
     const resp = await httpClient.put<ApiResponse<BudgetIncome>>(
@@ -152,7 +172,9 @@ export class BudgetsService {
     params.append('year', String(year));
     params.append('month', String(month));
     const url = `${API_ENDPOINTS.BUDGETS.INCOMES_SUM}?${params.toString()}`;
-    const resp = await httpClient.get<ApiResponse<{ total: number }>>(url);
+    // `total` is received income only, so the dashboard and summary keep
+    // showing money actually in.
+    const resp = await httpClient.get<ApiResponse<IncomeSum>>(url);
     if (!resp.data.success) throw new Error(resp.data.message || 'Failed');
     return resp.data.data?.total || 0;
   }
