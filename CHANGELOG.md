@@ -2,6 +2,13 @@
 
 Merges to `develop` across all projects, newest first. Tags: `[Backend]`/`[Frontend]`, plus `[Cross]` for work that spans projects. Format and rules: `Tasks/README.md`.
 
+## 2026-12-08 · [Frontend] feat(frontend): income status on the budget page
+- Owner: SNLRLONG
+- Task: Tasks/4-testing/Frontend-income-status.md
+- Branch/PR: feat/income-status-ui · merged locally to main
+- What changed: incomes can be Received, Pending (with an expected date) or Cancelled; badges incl. a derived Overdue; one-tap Mark received; card shows received and pending separately; budget planning (Remaining, % allocated) uses expected income = received + pending
+- Needs: visual check at 360 px and desktop
+
 ## 2026-12-08 · [Backend] feat(backend): copy a month's budget
 - Owner: SNLRLONG
 - Task: Tasks/4-testing/Backend-budget-copy.md
