@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { usePendingAction } from '@/hooks/usePendingAction';
 import type { SavingsEntry, SavingsEntryType } from '@/types/savings';
-import { parseAmount, todayDay } from './format';
+import { formatMoney, parseAmount, todayDay } from './format';
 
 export interface EntryFormValues {
   type: SavingsEntryType;
@@ -30,6 +30,8 @@ interface EntryDialogProps {
   onOpenChange: (open: boolean) => void;
   /** Pot name, for the title. */
   goalName: string;
+  /** Pot balance, shown for withdrawals (the server still enforces it). */
+  balance: number;
   /** The entry to edit (type locked), or null to add one. */
   entry: SavingsEntry | null;
   /** Saves the entry. Throw to keep the dialog open (the caller reports). */
@@ -45,6 +47,7 @@ export function EntryDialog({
   open,
   onOpenChange,
   goalName,
+  balance,
   entry,
   onSave,
 }: EntryDialogProps) {
@@ -106,7 +109,10 @@ export function EntryDialog({
           <DialogTitle>
             {editing ? `Edit ${typeLabel}` : 'Add money in or out'}
           </DialogTitle>
-          <DialogDescription>{goalName}</DialogDescription>
+          <DialogDescription>
+            {goalName}
+            {type === 'withdrawal' && ` · Balance ${formatMoney(balance)}`}
+          </DialogDescription>
         </DialogHeader>
 
         <form
@@ -118,7 +124,7 @@ export function EntryDialog({
         >
           {!editing && (
             <div
-              role="radiogroup"
+              role="group"
               aria-label="Entry type"
               className="grid grid-cols-2 gap-2"
             >
@@ -126,8 +132,7 @@ export function EntryDialog({
                 <Button
                   key={t.value}
                   type="button"
-                  role="radio"
-                  aria-checked={type === t.value}
+                  aria-pressed={type === t.value}
                   variant={type === t.value ? 'default' : 'outline'}
                   onClick={() => chooseType(t.value)}
                 >

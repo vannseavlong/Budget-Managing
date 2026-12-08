@@ -142,6 +142,8 @@ export function GoalCard({
             strokeWidth={7}
             className={cn(
               'shrink-0 [&_circle:first-of-type]:stroke-muted',
+              // The round line cap would draw a dot on an empty ring.
+              view.ring === 0 && '[&_circle:last-of-type]:opacity-0',
               view.achieved
                 ? '[&_circle:last-of-type]:stroke-green-500'
                 : '[&_circle:last-of-type]:stroke-primary'

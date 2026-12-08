@@ -1,5 +1,6 @@
 import {
   formatDay,
+  formatMoney,
   parseAmount,
   savingsGoalDisplay,
   todayDay,
@@ -49,11 +50,16 @@ describe('savingsGoalDisplay', () => {
     expect(savingsGoalDisplay(goal({ progress: 10 })).monthly).toBeNull();
   });
 
-  it('says the date has passed when months_left is 0', () => {
+  it('says the rest is due now when months_left is 0', () => {
     const view = savingsGoalDisplay(
       goal({ months_left: 0, monthly_needed: 300, remaining: 300 })
     );
-    expect(view.monthly).toBe('Target date passed: $300 still to save');
+    expect(view.monthly).toBe('Due now: $300 still to save');
+  });
+
+  it('does not round up to 100% before the target is reached', () => {
+    expect(savingsGoalDisplay(goal({ progress: 99.5 })).percent).toBe('99%');
+    expect(savingsGoalDisplay(goal({ progress: 120.4 })).percent).toBe('120%');
   });
 
   it('clamps the ring above 100% but keeps the real percent', () => {
@@ -85,6 +91,12 @@ describe('savingsGoalDisplay', () => {
 });
 
 describe('savings form helpers', () => {
+  it('formats money with cents only when there are any', () => {
+    expect(formatMoney(12)).toBe('$12');
+    expect(formatMoney(12.5)).toBe('$12.50');
+    expect(formatMoney(1234.567)).toBe('$1,234.57');
+  });
+
   it('parses money inputs within the API limits', () => {
     expect(parseAmount('12.345')).toBe(12.35);
     expect(parseAmount('0.004')).toBeNull();

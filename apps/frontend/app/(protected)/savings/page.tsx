@@ -34,6 +34,21 @@ const EMPTY_TEXT: Record<SavingsStatus, string> = {
   archived: 'No archived pots.',
 };
 
+/** Why a pot left the current tab after an entry change, if it did. */
+function statusNote(before: SavingsGoal, after: SavingsGoal): string | null {
+  if (before.status === after.status) return null;
+  if (after.status === 'achieved') {
+    return `"${after.name}" reached its target! Moved to Achieved.`;
+  }
+  if (after.status === 'active') {
+    return `"${after.name}" is below its target again. Moved to Active.`;
+  }
+  return null;
+}
+
+const joinNotes = (...notes: (string | false | null | undefined)[]) =>
+  notes.filter(Boolean).join(' ') || undefined;
+
 const count = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`;
 
@@ -166,12 +181,15 @@ export default function SavingsPage() {
     if (!goal) return;
     try {
       if (entry) {
-        await updateEntry(goal.id, entry.id, {
+        const result = await updateEntry(goal.id, entry.id, {
           amount: values.amount,
           date: values.date,
           note: values.note || null,
         });
-        toast({ title: 'Entry updated' });
+        toast({
+          title: 'Entry updated',
+          description: joinNotes(statusNote(goal, result.goal)),
+        });
       } else {
         const result = await createEntry(goal.id, {
           type: values.type,
@@ -183,11 +201,11 @@ export default function SavingsPage() {
         const verb = values.type === 'deposit' ? 'Added' : 'Withdrew';
         toast({
           title: `${verb} ${formatMoney(values.amount)}`,
-          description: result.transaction
-            ? 'Also recorded as an expense in your Savings category.'
-            : result.goal.status === 'achieved' && goal.status !== 'achieved'
-              ? `"${goal.name}" reached its target!`
-              : undefined,
+          description: joinNotes(
+            result.transaction &&
+              'Also recorded as an expense in your Savings category.',
+            statusNote(goal, result.goal)
+          ),
         });
       }
     } catch (err) {
@@ -211,9 +229,10 @@ export default function SavingsPage() {
         const result = await deleteEntry(goal.id, entry.id);
         toast({
           title: 'Entry deleted',
-          description: result.deleted_transaction
-            ? 'The linked expense was removed too.'
-            : undefined,
+          description: joinNotes(
+            result.deleted_transaction && 'The linked expense was removed too.',
+            statusNote(goal, result.goal)
+          ),
         });
       } catch (err) {
         fail('Failed to delete entry', err);
@@ -239,7 +258,7 @@ export default function SavingsPage() {
       </div>
 
       <div
-        role="tablist"
+        role="group"
         aria-label="Pot status"
         className="inline-flex rounded-lg bg-muted p-1"
       >
@@ -247,8 +266,7 @@ export default function SavingsPage() {
           <button
             key={f.value}
             type="button"
-            role="tab"
-            aria-selected={status === f.value}
+            aria-pressed={status === f.value}
             onClick={() => setStatus(f.value)}
             className={cn(
               'rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
@@ -315,6 +333,7 @@ export default function SavingsPage() {
         open={entryDialog.open}
         onOpenChange={(open) => setEntryDialog((d) => ({ ...d, open }))}
         goalName={entryDialog.goal?.name ?? ''}
+        balance={entryDialog.goal?.balance ?? 0}
         entry={entryDialog.entry}
         onSave={saveEntry}
       />

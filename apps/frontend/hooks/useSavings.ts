@@ -18,6 +18,15 @@ const goalKey = (id: string) => [SAVINGS, 'goal', id] as const;
 
 const isSavingsKey = (key: unknown) => Array.isArray(key) && key[0] === SAVINGS;
 
+/**
+ * Caches a "count as spending" expense lives in: transaction lists, and
+ * categories (the first one creates the "Savings" category).
+ */
+const isSpendingKey = (key: unknown) =>
+  key === 'categories' ||
+  (Array.isArray(key) &&
+    (key[0] === 'transactions' || key[0] === 'transactions-range'));
+
 function loadError(data: unknown, error: unknown): string | null {
   // Only a failed first load is reported; a failed background refresh
   // keeps showing the data we have.
@@ -38,6 +47,8 @@ export function useSavingsGoals(status: SavingsStatus) {
   );
 
   const refreshAll = () => mutateAll(isSavingsKey);
+  // Entry writes and pot deletes may add, change or remove linked expenses.
+  const refreshSpending = () => mutateAll(isSpendingKey);
 
   const applyGoal = (goal: SavingsGoal) => {
     mutate(
@@ -71,6 +82,7 @@ export function useSavingsGoals(status: SavingsStatus) {
       revalidate: false,
     });
     void refreshAll();
+    if (result.deleted_transactions > 0) void refreshSpending();
     return result;
   };
 
@@ -80,6 +92,7 @@ export function useSavingsGoals(status: SavingsStatus) {
   ) => {
     const result = await SavingsService.createEntry(goalId, payload);
     applyGoal(result.goal);
+    if (result.transaction) void refreshSpending();
     return result;
   };
 
@@ -90,12 +103,14 @@ export function useSavingsGoals(status: SavingsStatus) {
   ) => {
     const result = await SavingsService.updateEntry(goalId, entryId, payload);
     applyGoal(result.goal);
+    if (result.entry.transaction_id) void refreshSpending();
     return result;
   };
 
   const deleteEntry = async (goalId: string, entryId: string) => {
     const result = await SavingsService.deleteEntry(goalId, entryId);
     applyGoal(result.goal);
+    if (result.deleted_transaction) void refreshSpending();
     return result;
   };
 

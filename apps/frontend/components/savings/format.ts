@@ -1,7 +1,24 @@
-import { formatMoney } from '@/components/planner/format';
 import type { SavingsGoal } from '@/types/savings';
 
-export { formatMoney };
+const money = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+const wholeMoney = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  maximumFractionDigits: 0,
+});
+
+/** `$12`, `$12.50`, `$1,234.56` (cents only when there are any). */
+export function formatMoney(amount: number): string {
+  const cents = Math.round(amount * 100);
+  return cents % 100 === 0
+    ? wholeMoney.format(cents / 100)
+    : money.format(cents / 100);
+}
 
 export interface SavingsGoalDisplay {
   /** 0–100, safe for a progress ring even when the pot is over target. */
@@ -30,13 +47,14 @@ export function savingsGoalDisplay(goal: SavingsGoal): SavingsGoalDisplay {
   if (goal.monthly_needed !== null && goal.months_left !== null) {
     monthly =
       goal.months_left <= 0
-        ? `Target date passed: ${formatMoney(goal.monthly_needed)} still to save`
+        ? `Due now: ${formatMoney(goal.monthly_needed)} still to save`
         : `Save ${formatMoney(goal.monthly_needed)}/month to reach it`;
   }
 
   return {
     ring,
-    percent: `${Math.round(progress)}%`,
+    // Never round up to 100% before the target is really reached.
+    percent: `${progress < 100 ? Math.floor(progress) : Math.round(progress)}%`,
     remaining,
     monthly,
     achieved: goal.status === 'achieved',

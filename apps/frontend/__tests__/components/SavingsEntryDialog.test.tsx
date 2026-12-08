@@ -10,6 +10,7 @@ function renderDialog(entry: SavingsEntry | null = null) {
       open
       onOpenChange={onOpenChange}
       goalName="Holiday"
+      balance={120}
       entry={entry}
       onSave={onSave}
     />
@@ -23,8 +24,8 @@ const checkbox = () =>
 describe('EntryDialog', () => {
   it('starts as a deposit dated today with "Count as spending" off', () => {
     renderDialog();
-    expect(screen.getByRole('radio', { name: 'Deposit' })).toHaveAttribute(
-      'aria-checked',
+    expect(screen.getByRole('button', { name: 'Deposit' })).toHaveAttribute(
+      'aria-pressed',
       'true'
     );
     expect(checkbox()).not.toBeChecked();
@@ -40,14 +41,15 @@ describe('EntryDialog', () => {
     fireEvent.click(checkbox()!);
     expect(checkbox()).toBeChecked();
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Withdrawal' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Withdrawal' }));
     expect(checkbox()).toBeNull();
+    expect(screen.getByText(/Balance \$120/)).toBeInTheDocument();
 
     // Back to deposit: it stays off rather than coming back on.
-    fireEvent.click(screen.getByRole('radio', { name: 'Deposit' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Deposit' }));
     expect(checkbox()).not.toBeChecked();
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Withdrawal' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Withdrawal' }));
     fireEvent.change(screen.getByLabelText('Amount'), {
       target: { value: '25' },
     });
@@ -92,11 +94,12 @@ describe('EntryDialog', () => {
         open
         onOpenChange={onOpenChange}
         goalName="Holiday"
+        balance={120}
         entry={entry}
         onSave={onSave}
       />
     );
-    expect(screen.queryByRole('radio')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Deposit' })).toBeNull();
     expect(checkbox()).toBeNull();
     expect(screen.getByLabelText('Amount')).toHaveValue(30);
     expect(screen.getByLabelText('Note (optional)')).toHaveValue('Flights');
