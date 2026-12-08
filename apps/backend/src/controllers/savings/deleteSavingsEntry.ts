@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import { AuthenticatedRequest } from '../../middleware/auth';
 import { totalsFor } from './calc';
 import {
-  deleteLinkedTransaction,
+  deleteExpensesOfEntry,
   entriesOf,
   findGoal,
   notFound,
@@ -14,8 +14,9 @@ import { toSavingsGoalResponse } from './types';
 
 /**
  * DELETE /api/v1/savings/:id/entries/:entryId — deletes the entry and its
- * linked expense, if any. 409 if removing a deposit would leave the
- * balance below 0 (delete the later withdrawal first).
+ * linked expense, if any. 409 if it's a deposit that a withdrawal depends
+ * on (removing it would leave the balance below 0): delete or shrink the
+ * withdrawal first.
  */
 export async function deleteSavingsEntry(
   req: Request,
@@ -35,12 +36,14 @@ export async function deleteSavingsEntry(
     if (totalsFor(remaining).balance < 0) {
       res.status(409).json({
         success: false,
-        message: 'Deleting this entry would make the savings balance negative',
+        message:
+          'A withdrawal depends on this deposit; delete or reduce the withdrawal first',
       });
       return;
     }
 
-    const deletedTransaction = await deleteLinkedTransaction(user, entry);
+    const deletedTransaction =
+      (await deleteExpensesOfEntry(user, entry._id)) > 0;
     await entries.delete({ where: { _id: entry._id } });
     const updatedGoal = await syncStatus(goals, goal, remaining);
 

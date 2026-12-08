@@ -32,14 +32,20 @@ export interface GoalTotals {
   entry_count: number;
 }
 
+/** Sums valid rows only; `entry_count` counts the rows summed. */
 export function totalsFor(entries: EntryLike[]): GoalTotals {
   let deposited = 0;
   let withdrawn = 0;
+  let count = 0;
   for (const entry of entries) {
-    const amount = Number(entry.amount);
-    if (!Number.isFinite(amount) || amount <= 0) continue;
+    const raw = Number(entry.amount);
+    if (!Number.isFinite(raw) || raw <= 0) continue;
+    // A hand-edited 1e308 cell must not turn the sums into Infinity.
+    const amount = Math.min(raw, MAX_AMOUNT);
     if (entry.type === 'deposit') deposited += amount;
     else if (entry.type === 'withdrawal') withdrawn += amount;
+    else continue;
+    count++;
   }
   deposited = roundCents(deposited);
   withdrawn = roundCents(withdrawn);
@@ -47,7 +53,7 @@ export function totalsFor(entries: EntryLike[]): GoalTotals {
     total_deposited: deposited,
     total_withdrawn: withdrawn,
     balance: roundCents(deposited - withdrawn),
-    entry_count: entries.length,
+    entry_count: count,
   };
 }
 

@@ -1,8 +1,8 @@
 import { Request, Response } from 'express';
 import { AuthenticatedRequest } from '../../middleware/auth';
-import { getUserTable } from '../../services/sheetDb/userContext';
 import { createTransactionRecord } from '../../services/transactions/createTransactionRecord';
 import { logger } from '../../utils/logger';
+import { safeError } from '../../utils/safeError';
 import {
   toTransactionResponse,
   TransactionRecord,
@@ -10,9 +10,11 @@ import {
 import { totalsFor } from './calc';
 import {
   dayToTimestamp,
+  deleteExpensesOfEntry,
   ensureSavingsCategory,
   entriesOf,
   findGoal,
+  MAX_ENTRIES_PER_GOAL,
   notFound,
   savingsTables,
   sendError,
@@ -28,27 +30,30 @@ import {
 
 type Table = Awaited<ReturnType<typeof savingsTables>>['entries'];
 
-/** Undo a half-written "count as spending" entry. Logs, never throws. */
+/**
+ * Undo a half-written "count as spending" entry: its expense (looked up by
+ * back-link, so one appended by a create that then threw is caught too),
+ * then the entry. Logs, never throws.
+ */
 async function rollBack(
   user: SheetUser,
   entries: Table,
-  entryId: string,
-  transactionId: string | undefined
+  entryId: string
 ): Promise<void> {
   try {
-    if (transactionId) {
-      const transactions = await getUserTable(
-        user.email,
-        user.spreadsheetId,
-        'transactions'
-      );
-      await transactions.delete({ where: { _id: transactionId } });
-    }
-    await entries.delete({ where: { _id: entryId } });
-  } catch (rollbackError) {
+    await deleteExpensesOfEntry(user, entryId);
+  } catch (error) {
     logger.error(
-      `Failed to roll back savings entry ${entryId}:`,
-      rollbackError
+      `Failed to roll back expense of savings entry ${entryId}`,
+      safeError(error)
+    );
+  }
+  try {
+    await entries.delete({ where: { _id: entryId } });
+  } catch (error) {
+    logger.error(
+      `Failed to roll back savings entry ${entryId}`,
+      safeError(error)
     );
   }
 }
@@ -84,6 +89,13 @@ export async function createSavingsEntry(
     }
 
     const goalEntries = await entriesOf(entries, goal._id);
+    if (goalEntries.length >= MAX_ENTRIES_PER_GOAL) {
+      res.status(409).json({
+        success: false,
+        message: `A savings goal can have at most ${MAX_ENTRIES_PER_GOAL} entries`,
+      });
+      return;
+    }
     const { balance } = totalsFor(goalEntries);
     if (body.type === 'withdrawal' && body.amount > balance) {
       res.status(409).json({
@@ -107,7 +119,7 @@ export async function createSavingsEntry(
       try {
         const category = await ensureSavingsCategory(user);
         transaction = await createTransactionRecord(user, {
-          name: `Savings: ${String(goal.name)}`,
+          name: `Savings: ${String(goal.name).slice(0, 100)}`,
           amount: body.amount,
           category_id: category._id,
           category_name: category.name,
@@ -122,7 +134,7 @@ export async function createSavingsEntry(
         });
         entry = { ...entry, transaction_id: transaction._id };
       } catch (error) {
-        await rollBack(user, entries, entry._id, transaction?._id);
+        await rollBack(user, entries, entry._id);
         throw error;
       }
     }

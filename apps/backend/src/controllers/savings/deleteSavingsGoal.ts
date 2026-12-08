@@ -1,19 +1,25 @@
 import { Request, Response } from 'express';
 import { AuthenticatedRequest } from '../../middleware/auth';
+import { getUserTable } from '../../services/sheetDb/userContext';
 import {
-  deleteLinkedTransaction,
   entriesOf,
   findGoal,
   notFound,
   savingsTables,
   sendError,
 } from './store';
+import { LsdbRecord } from './types';
 
 /**
  * DELETE /api/v1/savings/:id — deletes the pot, its entries and their
- * linked "count as spending" transactions (all soft deletes). The goal
- * row goes last, so a retry after a part-way failure finishes the job.
- * To keep the history, archive instead (PUT status: 'archived').
+ * linked "count as spending" expenses (all soft deletes). To keep the
+ * history, archive instead (PUT status: 'archived').
+ *
+ * Cost: the savings expenses are read once and matched in memory (by
+ * back-link `source_id`, so a hand-edited `transaction_id` can't point
+ * the delete at an unrelated row); the entries go in one `delete` by
+ * `goal_id`. The goal row goes last, so a retry after a part-way failure
+ * finds the goal again and finishes the job.
  */
 export async function deleteSavingsGoal(
   req: Request,
@@ -26,10 +32,24 @@ export async function deleteSavingsGoal(
     if (!goal) return notFound(res, 'Savings goal');
 
     const goalEntries = await entriesOf(entries, goal._id);
-    let deletedTransactions = 0;
-    for (const entry of goalEntries) {
-      if (await deleteLinkedTransaction(user, entry)) deletedTransactions++;
-      await entries.delete({ where: { _id: entry._id } });
+    const entryIds = new Set(goalEntries.map((e) => e._id));
+
+    const transactions = await getUserTable(
+      user.email,
+      user.spreadsheetId,
+      'transactions'
+    );
+    const linked = (
+      (await transactions.findMany({
+        where: { source: 'savings' },
+      })) as LsdbRecord[]
+    ).filter((t) => entryIds.has(String(t.source_id)));
+    for (const t of linked) {
+      await transactions.delete({ where: { _id: t._id } });
+    }
+
+    if (goalEntries.length > 0) {
+      await entries.delete({ where: { goal_id: goal._id } });
     }
     await goals.delete({ where: { _id: goal._id } });
 
@@ -37,7 +57,7 @@ export async function deleteSavingsGoal(
       success: true,
       data: {
         deleted_entries: goalEntries.length,
-        deleted_transactions: deletedTransactions,
+        deleted_transactions: linked.length,
       },
       message: 'Savings goal deleted successfully',
     });

@@ -2,6 +2,7 @@ import { Response } from 'express';
 import { z } from 'zod';
 import { getUserTable } from '../../services/sheetDb/userContext';
 import { logger } from '../../utils/logger';
+import { safeError } from '../../utils/safeError';
 import { LsdbRecord, statusFor } from './types';
 
 export interface SheetUser {
@@ -10,6 +11,10 @@ export interface SheetUser {
 }
 
 type Table = Awaited<ReturnType<typeof getUserTable>>;
+
+/** Sanity caps (one sheet tab per table; every read loads the whole tab). */
+export const MAX_GOALS_PER_USER = 100;
+export const MAX_ENTRIES_PER_GOAL = 2000;
 
 export const SAVINGS_CATEGORY = { name: 'Savings', emoji: '💰' } as const;
 
@@ -54,7 +59,17 @@ export async function syncStatus(
 ): Promise<LsdbRecord> {
   const status = statusFor(goal, entries);
   if (status === goal.status) return goal;
-  await goals.update({ where: { _id: goal._id }, data: { status } });
+  try {
+    await goals.update({ where: { _id: goal._id }, data: { status } });
+  } catch (error) {
+    // Best effort: the entry write before this already happened, so a 5xx
+    // here would invite a retry that duplicates it. Responses (and every
+    // later read) re-derive the status anyway; the next write heals it.
+    logger.warn(
+      `Could not write back status of savings goal ${goal._id}`,
+      safeError(error)
+    );
+  }
   return { ...goal, status };
 }
 
@@ -112,15 +127,26 @@ export async function linkedTransaction(
   return { table, row };
 }
 
-/** Deletes an entry's linked expense, if any. Returns whether one was deleted. */
-export async function deleteLinkedTransaction(
+/**
+ * Every expense a given entry created (`source = savings`, `source_id` =
+ * entry id), found by its back-link rather than the entry's
+ * `transaction_id`, so it also catches one appended by a create whose
+ * response never arrived. Returns how many were deleted.
+ */
+export async function deleteExpensesOfEntry(
   user: SheetUser,
-  entry: LsdbRecord
-): Promise<boolean> {
-  const linked = await linkedTransaction(user, entry);
-  if (!linked) return false;
-  await linked.table.delete({ where: { _id: linked.row._id } });
-  return true;
+  entryId: string
+): Promise<number> {
+  const table = await getUserTable(
+    user.email,
+    user.spreadsheetId,
+    'transactions'
+  );
+  const rows = (await table.findMany({
+    where: { source: 'savings', source_id: entryId },
+  })) as LsdbRecord[];
+  for (const row of rows) await table.delete({ where: { _id: row._id } });
+  return rows.length;
 }
 
 /** ISO timestamp for a `YYYY-MM-DD` day: noon UTC, so it stays on that day in UTC−11…UTC+11. */
@@ -141,7 +167,7 @@ export function sendError(
     });
     return;
   }
-  logger.error(`${message}:`, error);
+  logger.error(message, safeError(error));
   res.status(500).json({ success: false, message });
 }
 

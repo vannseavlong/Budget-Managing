@@ -9,7 +9,7 @@ const store: Record<string, Row[]> = {};
 let nextId = 1;
 const matches = (row: Row, where: Row = {}) =>
   !row._deleted_at && Object.entries(where).every(([k, v]) => row[k] === v);
-const failOn: { table?: string; op?: string } = {};
+const failOn: { table?: string; op?: string; after?: boolean } = {};
 
 function makeTable(key: string) {
   const rows = () => (store[key] ??= []);
@@ -28,28 +28,33 @@ function makeTable(key: string) {
       return row ? { ...row } : null;
     }),
     create: jest.fn(async (data: Row) => {
-      maybeFail('create');
+      if (!failOn.after) maybeFail('create');
       const row = {
         _id: `id${nextId++}`,
         _created_at: new Date(Date.UTC(2026, 0, 1, 0, 0, nextId)).toISOString(),
         ...data,
       };
       rows().push(row);
+      // Appended, then the response is lost (timeout after the write).
+      if (failOn.after) maybeFail('create');
       return { ...row };
     }),
     update: jest.fn(async ({ where, data }: { where: Row; data: Row }) => {
       maybeFail('update');
-      const row = rows().find((r) => matches(r, where));
-      if (!row) return 0;
-      Object.assign(row, data);
-      return 1;
+      // Like lsdb: every matching row, soft-deleted ones included.
+      const hit = rows().filter((r) =>
+        Object.entries(where).every(([k, v]) => r[k] === v)
+      );
+      for (const row of hit) Object.assign(row, data);
+      return hit.length;
     }),
     delete: jest.fn(async ({ where }: { where: Row }) => {
       maybeFail('delete');
-      const row = rows().find((r) => matches(r, where));
-      if (!row) return 0;
-      row._deleted_at = 'now';
-      return 1;
+      const hit = rows().filter((r) =>
+        Object.entries(where).every(([k, v]) => r[k] === v)
+      );
+      for (const row of hit) row._deleted_at = 'now';
+      return hit.length;
     }),
   };
 }
@@ -87,6 +92,8 @@ import {
   updateSavingsEntry,
   updateSavingsGoal,
 } from '../src/controllers/savings';
+import { logger } from '../src/utils/logger';
+import { safeError } from '../src/utils/safeError';
 
 const alice = { email: 'alice@x.io', spreadsheetId: 'sheetA' };
 const bob = { email: 'bob@x.io', spreadsheetId: 'sheetB' };
@@ -142,6 +149,7 @@ beforeEach(() => {
   for (const key of Object.keys(tables)) delete tables[key];
   delete failOn.table;
   delete failOn.op;
+  delete failOn.after;
   nextId = 1;
   jest.clearAllMocks();
 });
@@ -168,7 +176,7 @@ describe('calc', () => {
       total_deposited: 0.3,
       total_withdrawn: 0.05,
       balance: 0.25,
-      entry_count: 5,
+      entry_count: 3,
     });
   });
 
@@ -690,5 +698,212 @@ describe("another user's ids", () => {
     expect(rows(alice, 'savings_goals')[0].name).toBe('Alice pot');
     expect(rows(alice, 'savings_entries')).toHaveLength(1);
     expect((await call(getSavingsGoals, { user: bob })).body.data).toEqual([]);
+  });
+});
+
+describe('review fixes', () => {
+  const failStatusWrite = () => {
+    failOn.table = 'savings_goals';
+    failOn.op = 'update';
+  };
+
+  it('a failed status write-back still answers 201 and saves the entry once', async () => {
+    const id = await newGoal({ target_amount: 10 });
+    failStatusWrite();
+    const r = await addEntry(id, { amount: 10 });
+    expect(r.status).toBe(201);
+    expect(r.body.data.goal.status).toBe('achieved');
+    expect(rows(alice, 'savings_entries')).toHaveLength(1);
+    expect(rows(alice, 'savings_goals')[0].status).toBe('active');
+    expect(logger.warn).toHaveBeenCalled();
+
+    // The next successful write heals the stored status.
+    delete failOn.table;
+    await addEntry(id, { amount: 1 });
+    expect(rows(alice, 'savings_goals')[0].status).toBe('achieved');
+  });
+
+  it('a failed status write-back still answers 200 on entry edit and delete', async () => {
+    const id = await newGoal({ target_amount: 10 });
+    const dep = await addEntry(id, { amount: 5 });
+    const entryId = dep.body.data.entry.id;
+    failStatusWrite();
+    const upd = await call(updateSavingsEntry, {
+      params: { id, entryId },
+      body: { amount: 10 },
+    });
+    expect(upd.status).toBe(200);
+    expect(upd.body.data.goal.status).toBe('achieved');
+    expect(rows(alice, 'savings_entries')[0].amount).toBe(10);
+
+    const del = await call(deleteSavingsEntry, { params: { id, entryId } });
+    expect(del.status).toBe(200);
+    expect(rows(alice, 'savings_entries')).toHaveLength(0);
+  });
+
+  it('rollback removes an expense appended by a create that then threw', async () => {
+    const id = await newGoal();
+    failOn.table = 'transactions';
+    failOn.op = 'create';
+    failOn.after = true;
+    const r = await addEntry(id, { amount: 5, count_as_spending: true });
+    expect(r.status).toBe(500);
+    expect(rows(alice, 'savings_entries')).toHaveLength(0);
+    expect(rows(alice, 'transactions')).toHaveLength(0);
+  });
+
+  it('caps goals per user and entries per goal', async () => {
+    store['sheetA/savings_goals'] = Array.from({ length: 100 }, (_, i) => ({
+      _id: `g${i}`,
+      name: `Pot ${i}`,
+      target_amount: 1,
+      status: 'active',
+    }));
+    const tooMany = await call(createSavingsGoal, {
+      body: { name: 'One more', target_amount: 5 },
+    });
+    expect(tooMany.status).toBe(409);
+
+    store['sheetA/savings_entries'] = Array.from({ length: 2000 }, (_, i) => ({
+      _id: `e${i}`,
+      goal_id: 'g0',
+      type: 'deposit',
+      amount: 1,
+      date: '2026-12-01',
+    }));
+    const full = await addEntry('g0', { amount: 1 });
+    expect(full.status).toBe(409);
+    expect(rows(alice, 'savings_entries')).toHaveLength(2000);
+  });
+
+  it('cascade delete reads expenses once and deletes entries in one call', async () => {
+    const id = await newGoal();
+    for (let i = 0; i < 3; i++) {
+      await addEntry(id, { amount: 5, count_as_spending: true });
+    }
+    // An unrelated savings expense of another pot must survive.
+    const other = await newGoal({ name: 'Other' });
+    await addEntry(other, { amount: 5, count_as_spending: true });
+    jest.clearAllMocks();
+
+    const r = await call(deleteSavingsGoal, { params: { id } });
+    expect(r.body.data).toEqual({
+      deleted_entries: 3,
+      deleted_transactions: 3,
+    });
+    const tx = tables['sheetA/transactions'];
+    expect(tx.findMany).toHaveBeenCalledTimes(1);
+    expect(tx.findOne).not.toHaveBeenCalled();
+    const entriesTable = tables['sheetA/savings_entries'];
+    expect(entriesTable.delete).toHaveBeenCalledTimes(1);
+    expect(entriesTable.delete).toHaveBeenCalledWith({
+      where: { goal_id: id },
+    });
+    expect(rows(alice, 'transactions')).toHaveLength(1);
+    expect(rows(alice, 'savings_entries')).toHaveLength(1);
+  });
+
+  it('truncates long goal names in the expense name', async () => {
+    store['sheetA/savings_goals'] = [
+      { _id: 'g1', name: 'x'.repeat(300), target_amount: 10, status: 'active' },
+    ];
+    await addEntry('g1', { amount: 1, count_as_spending: true });
+    expect(rows(alice, 'transactions')[0].name).toBe(
+      `Savings: ${'x'.repeat(100)}`
+    );
+  });
+
+  it('handles rows shaped like real lsdb reads', async () => {
+    // lsdb reads empty cells as null; a hand-typed cell may be a string.
+    store['sheetA/savings_goals'] = [
+      {
+        _id: 'g1',
+        name: 'Car',
+        emoji: null,
+        target_amount: '100',
+        target_date: null,
+        status: 'active',
+        _deleted_at: null,
+      },
+    ];
+    store['sheetA/savings_entries'] = [
+      {
+        _id: 'e1',
+        goal_id: 'g1',
+        type: 'deposit',
+        amount: '25.5',
+        date: '2026-12-01',
+        note: null,
+        transaction_id: null,
+        _deleted_at: null,
+      },
+      {
+        _id: 'e2',
+        goal_id: 'g1',
+        type: 'deposit',
+        amount: 1e308,
+        date: '2026-12-02',
+        note: null,
+        transaction_id: null,
+        _deleted_at: null,
+      },
+    ];
+    const r = await call(getSavingsGoal, { params: { id: 'g1' } });
+    expect(r.status).toBe(200);
+    expect(r.body.data).toMatchObject({
+      target_amount: 100,
+      emoji: null,
+      target_date: null,
+      balance: 1_000_000_025.5,
+      status: 'achieved',
+      entry_count: 2,
+    });
+    expect(Number.isFinite(r.body.data.balance)).toBe(true);
+    expect(r.body.data.entries[1]).toMatchObject({
+      amount: 25.5,
+      note: null,
+      transaction_id: null,
+    });
+
+    const del = await call(deleteSavingsEntry, {
+      params: { id: 'g1', entryId: 'e1' },
+    });
+    expect(del.status).toBe(200);
+    expect(del.body.data.deleted_transaction).toBe(false);
+  });
+
+  it('never logs the raw error object', async () => {
+    const id = await newGoal();
+    const gaxiosLike = Object.assign(new Error('Request failed'), {
+      code: 403,
+      config: { headers: { Authorization: 'Bearer ya29.SECRET' } },
+      response: { status: 403, data: { row: 'private' } },
+    });
+    tables['sheetA/savings_entries'].findMany.mockRejectedValueOnce(gaxiosLike);
+    const r = await call(getSavingsEntries, { params: { id } });
+    expect(r.status).toBe(500);
+    const logged = JSON.stringify((logger.error as jest.Mock).mock.calls);
+    expect(logged).not.toContain('SECRET');
+    expect(logged).not.toContain('private');
+    expect(logged).toContain('Request failed');
+  });
+});
+
+describe('safeError', () => {
+  it('keeps name, message, code and status only', () => {
+    const err = Object.assign(new Error('nope'), {
+      code: 'ECONNRESET',
+      response: { status: 503, config: { headers: { Authorization: 'x' } } },
+    });
+    expect(safeError(err)).toEqual({
+      name: 'Error',
+      message: 'nope',
+      code: 'ECONNRESET',
+      status: 503,
+    });
+    expect(safeError('plain')).toEqual({ message: 'plain' });
+    expect(safeError({ token: 'x' })).toEqual({
+      message: 'Non-error value thrown',
+    });
   });
 });
