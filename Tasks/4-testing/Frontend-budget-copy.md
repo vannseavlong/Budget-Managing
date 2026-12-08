@@ -14,9 +14,9 @@
 An empty month offers "Copy from {previous month}" (with "include incomes" checked) and a menu action to copy from any month.
 
 ## Gates (T2)
-- [ ] G1 scope  - [ ] G2 static (`pnpm --filter ./apps/frontend run type-check`; lint script is a stub)  - [ ] G3 tests (new, jest/jsdom)  - [ ] G4 run it (browser, desktop + 360 px)
-- [ ] G5 code review (fresh agent)  - [ ] G7 docs sync (if a contract or shared component changes)
-- [ ] G8 PR message  - [ ] G11 changelog
+- [x] G1 scope  - [x] G2 static (`pnpm --filter ./apps/frontend run type-check`; lint script is a stub)  - [x] G3 tests (new, jest/jsdom)  - [ ] G4 run it (browser, desktop + 360 px)
+- [x] G5 code review (fresh agent; no must-fix, should-fixes applied)  - [x] G7 docs sync (if a contract or shared component changes)
+- [x] G8 PR message  - [x] G11 changelog
 - G6 not required: no auth/data handling beyond existing validated endpoints. G9 optional. G10 not required for T2
 
 ## Done when (acceptance checks)
@@ -25,3 +25,9 @@ An empty month offers "Copy from {previous month}" (with "include incomes" check
 - [ ] Page data refreshes after copy (no reload)
 - [ ] Root `CHANGELOG.md` entry added
 - [ ] Worktree and branch removed after merge
+
+## Notes
+- G4 not run: no browser pass yet; check on production after deploy.
+- G5 fixes: timeouts, network errors and 5xx refresh the target month (the copy may have landed); a skipped income copy refreshes incomes; the menu uses onSelect; the source picker is labelled; tests cover the response-only render, the timeout and the January wrap.
+- Open nits: the busy 409 is matched on message text (needs a backend code); the empty state checks only the month's first budget.
+- G9 skipped: the user asked to merge straight to main.

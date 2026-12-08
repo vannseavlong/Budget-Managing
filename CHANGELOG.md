@@ -2,6 +2,13 @@
 
 Merges to `develop` across all projects, newest first. Tags: `[Backend]`/`[Frontend]`, plus `[Cross]` for work that spans projects. Format and rules: `Tasks/README.md`.
 
+## 2026-12-08 · [Frontend] feat(frontend): copy a budget from another month
+- Owner: SNLRLONG
+- Task: Tasks/4-testing/Frontend-budget-copy.md
+- Branch/PR: feat/budget-copy-ui · merged locally to main
+- What changed: An empty month on the Budget page offers "Copy from <last month>" (incomes as pending, on by default); a Budget actions menu copies from any month; clear toasts for every outcome
+- Needs: visual check (desktop + 360 px)
+
 ## 2026-12-08 · [Frontend] feat(frontend): planner month view
 - Owner: SNLRLONG
 - Task: Tasks/4-testing/Frontend-planner-month.md
