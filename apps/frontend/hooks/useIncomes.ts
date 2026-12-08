@@ -1,4 +1,5 @@
-import useSWR, { mutate as globalMutate } from 'swr';
+import { useEffect, useState } from 'react';
+import useSWR, { useSWRConfig } from 'swr';
 import BudgetsService, {
   BudgetIncome,
   IncomeStatus,
@@ -15,6 +16,24 @@ export function localToday(now = new Date()): string {
   const m = String(now.getMonth() + 1).padStart(2, '0');
   const d = String(now.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
+}
+
+/**
+ * Today's date that stays right when the tab is left open past midnight:
+ * re-read whenever the window regains focus or becomes visible.
+ */
+export function useLocalToday(): string {
+  const [today, setToday] = useState(localToday);
+  useEffect(() => {
+    const refresh = () => setToday(localToday());
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, []);
+  return today;
 }
 
 /** Missing or unknown statuses (older rows) count as received. */
@@ -98,13 +117,15 @@ export function useMonthIncomes(year: number, month: number) {
   const { data, error, mutate } = useSWR<BudgetIncome[]>(incomesKey, () =>
     BudgetsService.getIncomes({ year, month })
   );
+  // Cache-scoped (respects an SWRConfig provider), not bound to the key
+  const { mutate: cacheMutate } = useSWRConfig();
 
   const incomes = data ?? NO_INCOMES;
   const { received, pending } = sumIncomesByStatus(incomes);
 
   // Keep the dashboard/summary total in step without blocking on it
   const refreshSum = () => {
-    void globalMutate(incomeSumKey(year, month));
+    void cacheMutate(incomeSumKey(year, month));
   };
 
   const createIncome = async (payload: IncomeInput) => {
@@ -113,7 +134,7 @@ export function useMonthIncomes(year: number, month: number) {
       month,
       ...payload,
     });
-    await globalMutate<BudgetIncome[]>(
+    await cacheMutate<BudgetIncome[]>(
       incomesKey,
       (prev = []) => [...prev, created],
       { revalidate: false }
@@ -128,7 +149,7 @@ export function useMonthIncomes(year: number, month: number) {
       month,
       ...payload,
     });
-    await globalMutate<BudgetIncome[]>(
+    await cacheMutate<BudgetIncome[]>(
       incomesKey,
       (prev = []) =>
         prev.map((i) => (i.id === id ? { ...i, ...payload, ...updated } : i)),
@@ -138,7 +159,11 @@ export function useMonthIncomes(year: number, month: number) {
     return updated;
   };
 
-  /** One tap: keeps amount, source and expected date as they are. */
+  /**
+   * One tap: keeps amount, source and expected date as they are. The update
+   * endpoint requires `amount` and stores a missing `source` as '', so both
+   * are sent back from the list as loaded.
+   */
   const markReceived = (income: BudgetIncome) =>
     updateIncome(income.id, {
       amount: Number(income.amount) || 0,
@@ -148,7 +173,7 @@ export function useMonthIncomes(year: number, month: number) {
 
   const deleteIncome = async (id: string) => {
     await BudgetsService.deleteIncome(id);
-    await globalMutate<BudgetIncome[]>(
+    await cacheMutate<BudgetIncome[]>(
       incomesKey,
       (prev = []) => prev.filter((i) => i.id !== id),
       { revalidate: false }
@@ -158,10 +183,12 @@ export function useMonthIncomes(year: number, month: number) {
 
   return {
     incomes,
-    /** Same as `received`, matching the server's income sum. */
-    total: received,
+    /** Money actually in (the server's `total`). */
     received,
+    /** Still expected this month; cancelled is in neither. */
     pending,
+    /** received + pending: what the month's budget is planned against. */
+    expected: received + pending,
     loading: data === undefined && !error,
     error:
       data === undefined && error
