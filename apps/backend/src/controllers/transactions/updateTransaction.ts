@@ -4,7 +4,7 @@ import { ValidationError } from 'longcelot-sheet-db';
 import { AuthenticatedRequest } from '../../middleware/auth';
 import { getUserTable } from '../../services/sheetDb/userContext';
 import { logger } from '../../utils/logger';
-import { updateTransactionSchema } from './types';
+import { SAVINGS_LINKED_MESSAGE, updateTransactionSchema } from './types';
 import { toTransactionResponse, TransactionRecord } from './mapper';
 
 /** PUT /api/v1/transactions/:id */
@@ -31,6 +31,14 @@ export async function updateTransaction(
       res.status(404).json({
         success: false,
         message: 'Transaction not found',
+      });
+      return;
+    }
+
+    if (existingTransaction.source === 'savings') {
+      res.status(409).json({
+        success: false,
+        message: SAVINGS_LINKED_MESSAGE,
       });
       return;
     }

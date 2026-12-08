@@ -35,6 +35,10 @@ describe('userContext', () => {
     expect(prefetch).toHaveBeenCalledTimes(1);
     expect(prefetch).toHaveBeenCalledWith([...WARM_USER_TABLES]);
     expect(WARM_USER_TABLES).not.toContain('telegram_messages');
+    // Missing tabs make lsdb's prefetch fall back per tab and reject (see
+    // the comment on WARM_USER_TABLES); savings tabs are new for most users.
+    expect(WARM_USER_TABLES).not.toContain('savings_goals');
+    expect(WARM_USER_TABLES).not.toContain('savings_entries');
   });
 
   it('collapses concurrent warm-ups for the same sheet into one prefetch', async () => {

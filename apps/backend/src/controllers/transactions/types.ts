@@ -1,5 +1,13 @@
 import { z } from 'zod';
 
+/**
+ * Expenses created by a savings entry's "count as spending" are owned by
+ * that entry (controllers/savings): editing or deleting them here would
+ * leave the entry and the expense out of step, so PUT/DELETE refuse them.
+ */
+export const SAVINGS_LINKED_MESSAGE =
+  'This expense is linked to a savings entry; change it from Savings.';
+
 // Validation schemas — ported from backend-v1's controllers/transactions/types.ts.
 export const createTransactionSchema = z.object({
   name: z.string().min(1, 'Transaction name is required'),
