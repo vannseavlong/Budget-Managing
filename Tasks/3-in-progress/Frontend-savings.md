@@ -3,9 +3,9 @@
 - **Repo:** apps/frontend
 - **Owner:** SNLRLONG
 - **Tier:** T2 · new screen and route, new service, edits shared nav/config
-- **Claimed by:** none
+- **Claimed by:** Claude Code (parallel agent), 2026-12-08
 - **Worktree:** `.worktrees/savings-ui/` · **Branch:** `feat/savings-ui`
-- **Started / updated:** — / 2026-12-08
+- **Started / updated:** 2026-12-08 / 2026-12-08
 - **Docs:** `Tasks/_plans/Cross-savings-debt.md` (flow, decisions); API contract: `docs/BACKEND_REBUILD_PLAN.md` §7, row `/api/v1/savings` (response shapes, 409 cases, caps)
 - **Depends on:** Backend-savings (merged 2026-12-08)
 - **Touches:** new `app/(protected)/savings/page.tsx`, new `components/savings/*` (GoalCard, GoalDialog, EntryDialog, EntryList), new `lib/savings-service.ts`, new `hooks/useSavings.ts`, new `types/savings.ts`, `lib/api-config.ts` (append a `SAVINGS` block), `components/layout/Sidebar.tsx` (nav item), `app/(protected)/goals/page.tsx` + `components/common/EditGoalDialog.tsx` (drop the dead `'Savings Goal'` type only), new tests under `__tests__/`

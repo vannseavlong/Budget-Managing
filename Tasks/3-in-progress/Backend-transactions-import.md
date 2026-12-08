@@ -3,9 +3,9 @@
 - **Repo:** apps/backend
 - **Owner:** SNLRLONG
 - **Tier:** T3 · bulk user-input writes into users' sheets
-- **Claimed by:** none
+- **Claimed by:** Claude Code (parallel agent), 2026-12-08
 - **Worktree:** `.worktrees/transactions-import/` · **Branch:** `feat/transactions-import`
-- **Started / updated:** — / 2026-12-08
+- **Started / updated:** 2026-12-08 / 2026-12-08
 - **Docs:** `Tasks/_plans/Cross-recurring-import-trends.md` §2 (Bank CSV import)
 - **Depends on:** Backend-telegram-quick-add (merged; `transactions.source` already allows `import`)
 - **Touches:** new `src/controllers/transactions/importTransactions.ts`, `src/controllers/transactions/types.ts` (import schema), `src/controllers/transactions/index.ts` (export), `src/routes/transactions.ts` (route before `/:id`), `src/services/transactions/createTransactionRecord.ts` (only if a batch variant is needed), new `tests/importTransactions.test.ts`, `docs/BACKEND_REBUILD_PLAN.md` (endpoint row)

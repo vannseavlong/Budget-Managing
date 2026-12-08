@@ -3,9 +3,9 @@
 - **Repo:** apps/backend
 - **Owner:** SNLRLONG
 - **Tier:** T3 · new user-sheet tables, money data
-- **Claimed by:** none
+- **Claimed by:** Claude Code (parallel agent), 2026-12-08
 - **Worktree:** `.worktrees/debts/` · **Branch:** `feat/debts`
-- **Started / updated:** — / 2026-12-08
+- **Started / updated:** 2026-12-08 / 2026-12-08
 - **Docs:** `Tasks/_plans/Cross-savings-debt.md` (Debt flow, tables, decisions); mirror `Tasks/4-testing/Backend-savings.md` (its G5/G6 fixes are the bar)
 - **Depends on:** Backend-savings (merged 2026-12-08; same `adapter.ts` / `index.ts`)
 - **Touches:** new `src/services/sheetDb/schemas/user/debts.ts` + `debtPayments.ts`, new `src/controllers/debts/*` (one file per endpoint, `types.ts`, `calc.ts`, `store.ts`, `index.ts`), new `src/routes/debts.ts`, `src/services/sheetDb/adapter.ts` (register), `src/index.ts` (mount), `src/controllers/transactions/updateTransaction.ts` + `deleteTransaction.ts` (extend the linked-expense 409 to `source = debt`), new `tests/debts*.test.ts`, `docs/BACKEND_REBUILD_PLAN.md` (tables + endpoint rows)
