@@ -29,17 +29,42 @@ export function startOfPeriod(period: GoalPeriod, now: Date): Date {
   }
 }
 
-/** Sum of `amount` for transactions dated on or after `since`. */
+/** Start of the period after the one that contains `now` (exclusive end). */
+export function startOfNextPeriod(period: GoalPeriod, now: Date): Date {
+  const next = startOfPeriod(period, now);
+  switch (period) {
+    case 'daily':
+      next.setUTCDate(next.getUTCDate() + 1);
+      return next;
+    case 'weekly':
+      next.setUTCDate(next.getUTCDate() + 7);
+      return next;
+    case 'monthly':
+      next.setUTCMonth(next.getUTCMonth() + 1);
+      return next;
+    case 'yearly':
+      next.setUTCFullYear(next.getUTCFullYear() + 1);
+      return next;
+  }
+}
+
+/**
+ * Sum of `amount` for transactions dated in [since, until). Future-dated
+ * entries (e.g. next month's rent) fall outside and do not count.
+ */
 export function sumSince(
   transactions: { date?: unknown; amount?: unknown }[],
-  since: Date
+  since: Date,
+  until?: Date
 ): number {
   const from = since.getTime();
+  const to = until ? until.getTime() : Infinity;
   let total = 0;
   for (const t of transactions) {
     const at = Date.parse(String(t.date ?? ''));
     const amount = Number(t.amount);
-    if (Number.isNaN(at) || at < from || !Number.isFinite(amount)) continue;
+    if (Number.isNaN(at) || at < from || at >= to) continue;
+    if (!Number.isFinite(amount)) continue;
     total += amount;
   }
   // Round to cents so float noise (0.1 + 0.2) cannot flip a threshold.

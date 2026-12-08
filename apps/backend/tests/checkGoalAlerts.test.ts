@@ -58,7 +58,12 @@ import {
   scheduleGoalAlerts,
   whenGoalAlertsIdle,
 } from '../src/services/goals/checkGoalAlerts';
-import { startOfPeriod, sumSince } from '../src/services/goals/period';
+import {
+  startOfNextPeriod,
+  startOfPeriod,
+  sumSince,
+} from '../src/services/goals/period';
+import { callBotApi } from '../src/services/telegram/botApi';
 import { createTransactionRecord } from '../src/services/transactions/createTransactionRecord';
 import { createTransaction } from '../src/controllers/transactions/createTransaction';
 import { updateGoal } from '../src/controllers/goals/updateGoal';
@@ -172,6 +177,28 @@ describe('startOfPeriod (UTC, weeks start Monday)', () => {
   });
 });
 
+describe('startOfNextPeriod', () => {
+  const iso = (d: Date) => d.toISOString();
+  it('is the exclusive end of each period', () => {
+    expect(iso(startOfNextPeriod('daily', NOW))).toBe(
+      '2026-12-09T00:00:00.000Z'
+    );
+    expect(iso(startOfNextPeriod('weekly', NOW))).toBe(
+      '2026-12-14T00:00:00.000Z'
+    );
+    expect(iso(startOfNextPeriod('monthly', NOW))).toBe(
+      '2027-01-01T00:00:00.000Z'
+    );
+    expect(iso(startOfNextPeriod('yearly', NOW))).toBe(
+      '2027-01-01T00:00:00.000Z'
+    );
+    const jan31 = new Date(Date.UTC(2027, 0, 31, 12));
+    expect(iso(startOfNextPeriod('monthly', jan31))).toBe(
+      '2027-02-01T00:00:00.000Z'
+    );
+  });
+});
+
 describe('sumSince', () => {
   it('counts on/after the start, skips bad rows, rounds to cents', () => {
     const since = new Date('2026-12-07T00:00:00.000Z');
@@ -187,6 +214,19 @@ describe('sumSince', () => {
         since
       )
     ).toBe(0.3);
+  });
+
+  it('excludes entries at or after the upper bound', () => {
+    expect(
+      sumSince(
+        [
+          { amount: 10, date: '2026-12-31T23:59:59Z' },
+          { amount: 1000, date: '2027-01-01T00:00:00Z' },
+        ],
+        new Date('2026-12-01T00:00:00Z'),
+        new Date('2027-01-01T00:00:00Z')
+      )
+    ).toBe(10);
   });
 });
 
@@ -338,6 +378,31 @@ describe('checkGoalAlerts', () => {
     tables.transactions = [tx(90, '2026-12-08T10:00:00Z')];
     expect(await run('2026-11-20T10:00:00Z')).toBe(0);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('future-dated spend neither counts nor triggers', async () => {
+    tables.goals = [goal({ period: 'monthly' })];
+    tables.transactions = [
+      tx(20, '2026-12-08T10:00:00Z'),
+      tx(1200, '2027-01-01T00:00:00Z'), // next month's rent
+    ];
+    // The rent itself is outside December: no check for this goal.
+    expect(await run('2027-01-01T00:00:00Z')).toBe(0);
+    // A December entry does check, but the rent is not summed.
+    tables.transactions.push(tx(5, '2026-12-08T11:00:00Z'));
+    expect(await run('2026-12-08T11:00:00Z')).toBe(0);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('never puts raw currency text into the message', async () => {
+    tables.settings = [
+      { currency: 'evil <b>text</b>', telegram_notifications: true },
+    ];
+    tables.transactions = [tx(90, '2026-12-08T10:00:00Z')];
+    await run();
+    expect(alertTexts()[0]).toBe(
+      '⚠️ "Food & drinks" weekly limit: 90.00 of 100.00 (90%)'
+    );
   });
 
   it('respects notify_telegram on the goal', async () => {
@@ -547,5 +612,31 @@ describe('updateGoal clears the sent level when the limit changes', () => {
     tables.goals = [sentGoal()];
     await put({ name: 'Groceries', limit_amount: 100 });
     expect(tables.goals[0].last_alert_level).toBe(100);
+  });
+});
+
+describe('callBotApi timeout', () => {
+  it('passes an abort signal and resolves false when it fires', async () => {
+    const real = AbortSignal.timeout.bind(AbortSignal);
+    const spy = jest
+      .spyOn(AbortSignal, 'timeout')
+      .mockImplementation(() => real(5));
+    fetchMock.mockImplementation(
+      (_url: string, init: any) =>
+        new Promise((_resolve, reject) => {
+          init.signal.addEventListener('abort', () =>
+            reject(init.signal.reason)
+          );
+        })
+    );
+    try {
+      await expect(
+        callBotApi('sendMessage', { chat_id: 1, text: 'x' })
+      ).resolves.toBe(false);
+      expect(spy).toHaveBeenCalledWith(10_000);
+      expect(fetchMock.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

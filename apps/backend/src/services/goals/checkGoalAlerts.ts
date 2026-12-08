@@ -3,7 +3,7 @@ import { getLinkedChat } from '../../controllers/telegram/connectionStore';
 import { sendText } from '../telegram/botApi';
 import { logger } from '../../utils/logger';
 import type { GoalPeriod } from '../../controllers/goals/types';
-import { startOfPeriod, sumSince } from './period';
+import { startOfNextPeriod, startOfPeriod, sumSince } from './period';
 
 /**
  * Telegram alerts when spending reaches 80% / 100% of a goal's limit.
@@ -15,7 +15,8 @@ import { startOfPeriod, sumSince } from './period';
  * - the user's `settings.telegram_notifications` is on,
  * - the account has a chat linked in the admin registry (`getLinkedChat`;
  *   chat ids in the user's own sheet are never trusted),
- * - the new transaction falls in the goal's current period.
+ * - the new transaction falls in the goal's current period (not before
+ *   it, and not future-dated past its end).
  *
  * Dedupe: a goal records the highest level sent (`last_alert_level`) and
  * when (`last_notified_at`). A level is sent again only once
@@ -58,14 +59,19 @@ export function alreadySent(
   return last >= level;
 }
 
+/**
+ * `currency` comes from the user's own sheet: only an ISO-4217-shaped
+ * code is used, so arbitrary cell text never reaches the message.
+ */
 function formatMoney(amount: number, currency: string): string {
+  if (!/^[A-Za-z]{3}$/.test(currency)) return amount.toFixed(2);
   try {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
       currency,
     }).format(amount);
   } catch {
-    return `${amount.toFixed(2)} ${currency}`;
+    return amount.toFixed(2);
   }
 }
 
@@ -120,9 +126,16 @@ export async function checkGoalAlerts(
       }
       if (!(limit > 0)) return null;
       const periodStart = startOfPeriod(period, now);
-      // A back-dated entry outside the current period changes nothing.
-      if (!Number.isNaN(txAt) && txAt < periodStart.getTime()) return null;
-      return { goal, period, limit, periodStart };
+      const periodEnd = startOfNextPeriod(period, now);
+      // A back- or future-dated entry outside the current period changes
+      // nothing.
+      if (
+        !Number.isNaN(txAt) &&
+        (txAt < periodStart.getTime() || txAt >= periodEnd.getTime())
+      ) {
+        return null;
+      }
+      return { goal, period, limit, periodStart, periodEnd };
     })
     .filter((c): c is NonNullable<typeof c> => c !== null);
   if (candidates.length === 0) return 0;
@@ -139,8 +152,8 @@ export async function checkGoalAlerts(
   const currency = (settings.currency as string) || 'USD';
 
   let sent = 0;
-  for (const { goal, period, limit, periodStart } of candidates) {
-    const spent = sumSince(transactions, periodStart);
+  for (const { goal, period, limit, periodStart, periodEnd } of candidates) {
+    const spent = sumSince(transactions, periodStart, periodEnd);
     const level = alertLevel(spent, limit);
     if (level === 0 || alreadySent(goal, level, periodStart)) continue;
 
