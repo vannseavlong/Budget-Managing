@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { AuthenticatedRequest } from '../../middleware/auth';
 import { logger } from '../../utils/logger';
 import { getUserTable } from '../../services/sheetDb/userContext';
-import { findActiveTelegramConnection } from './connectionStore';
+import { getLinkedChat } from './connectionStore';
 import { sendTelegramMessageSchema, getBotToken } from './types';
 
 interface TelegramApiResponse {
@@ -35,18 +35,17 @@ export async function sendMessage(req: Request, res: Response): Promise<void> {
 
     // The bot may only message the caller's own linked chat. Without this
     // any signed-in user could make the bot send any text to any chat id.
-    const connection = await findActiveTelegramConnection(
-      user.email,
-      user.spreadsheetId
-    );
-    if (!connection) {
+    // Checked against the admin registry, not the user's own sheet, which
+    // the user can edit.
+    const linked = await getLinkedChat(user.email);
+    if (!linked) {
       res.status(409).json({
         success: false,
         message: 'Telegram is not connected for this account',
       });
       return;
     }
-    if (String(connection.chat_id) !== validatedData.chat_id) {
+    if (linked.chatId !== validatedData.chat_id) {
       res.status(403).json({
         success: false,
         message: 'You can only send messages to your own Telegram chat',

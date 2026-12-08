@@ -1,171 +1,191 @@
+import { randomBytes } from 'crypto';
 import { getUserTable } from '../../services/sheetDb/userContext';
 import { getAdminUsersTable } from '../../services/sheetDb/adminStats';
 import { logger } from '../../utils/logger';
 
 /**
- * Replaces backend-v1's `TelegramConnectionStore` (a module-level `Map`,
- * explicitly documented there as temporary and not surviving process
- * restarts or multi-instance deployment) with real persistence in each
- * user's own `telegram_connections` sheet.
+ * Which Telegram chat belongs to which account.
  *
- * The only write path is the bot's `/start c_<token>` handler, where the
- * token is a signed, expiring link issued to the signed-in user by
- * GET /telegram/link (services/telegram/linkToken.ts). The old
- * `/start connect_<email>` link and `POST /telegram/connect` trusted
- * whatever email or chat id they were given and were removed.
+ * The admin `users` row is the only source of truth: `chat_id` plus
+ * `chat_linked_at`, written only by the bot's `/start c_<token>` handler
+ * after it verified a signed, single-use link (services/telegram/
+ * linkToken.ts). Users can edit their own spreadsheet, so the per-user
+ * `telegram_connections` tab is display data only (username, connected
+ * time) and is never trusted for access decisions.
+ *
+ * Links made before signed links existed have no `chat_linked_at`. They
+ * could have been forged, so they are ignored: those users press Connect
+ * again.
  */
 
-export type TelegramConnectionStatus = 'connected' | 'pending' | 'disconnected';
+type Row = Record<string, unknown>;
 
-export interface UpsertConnectionInput {
-  chatId: string;
-  telegramUsername?: string;
-  status?: TelegramConnectionStatus;
-}
-
-export interface UpsertConnectionResult {
-  actorSheetId: string;
-  connection: Record<string, unknown>;
-}
+const isLinked = (row: Row) =>
+  row.chat_id != null &&
+  String(row.chat_id) !== '' &&
+  row.chat_linked_at != null &&
+  String(row.chat_linked_at) !== '';
 
 /**
- * Resolves a user's email to their actor sheet id via the admin `users`
- * registry. Skipped for callers that pass `actorSheetIdHint`.
- */
-export async function resolveActorSheetId(
-  email: string
-): Promise<string | null> {
-  const usersTable = await getAdminUsersTable();
-  const user = await usersTable.findOne({ where: { email } });
-  return user ? (user.actor_sheet_id as string) : null;
-}
-
-/**
- * Reverse lookup for bot commands that only ever have a chat_id (no JWT,
- * no email) — e.g. `/summary`. Relies on `chat_id` being stamped onto the
- * admin `users` row by `upsertTelegramConnectionByEmail` below, so this
- * only resolves once a user has completed the `/start c_<token>`
- * flow at least once.
+ * The account a chat is linked to, for bot commands that only have a
+ * chat id. Compares as strings: Sheets may hand a numeric-looking cell
+ * back as a number.
  */
 export async function resolveUserByChatId(
   chatId: string
 ): Promise<{ email: string; actorSheetId: string } | null> {
   const usersTable = await getAdminUsersTable();
-  // lsdb's `where` does a strict `!==` match — Google Sheets can hand a
-  // numeric-looking cell back as a number rather than a string depending
-  // on that cell's format, independent of how it was written. Comparing
-  // as strings here sidesteps that instead of depending on the cell's
-  // exact stored type.
-  const users = await usersTable.findMany({});
+  const users = (await usersTable.findMany({})) as Row[];
   const user = users.find(
-    (row: any) => row.chat_id != null && String(row.chat_id) === chatId
+    (row) => isLinked(row) && String(row.chat_id) === chatId
   );
   if (!user) return null;
   return {
-    email: user.email as string,
-    actorSheetId: user.actor_sheet_id as string,
+    email: String(user.email),
+    actorSheetId: String(user.actor_sheet_id),
   };
 }
 
+/** The chat linked to this account, from the admin registry only. */
+export async function getLinkedChat(
+  email: string
+): Promise<{ chatId: string; linkedAt: string } | null> {
+  const usersTable = await getAdminUsersTable();
+  const row = (await usersTable.findOne({ where: { email } })) as Row | null;
+  if (!row || !isLinked(row)) return null;
+  return { chatId: String(row.chat_id), linkedAt: String(row.chat_linked_at) };
+}
+
 /**
- * Single shared persistence path for linking a Telegram chat to a user's
- * account. Upserts by `chat_id` — reconnecting the same Telegram chat
- * updates the existing row instead of creating a duplicate. Returns `null`
- * if `email` isn't a registered account (the webhook path can hit this if
- * a stale/garbled deep link is used).
+ * Starts a link: stores a fresh one-time nonce on the account (replacing
+ * any earlier unused one) and returns it with the row id to sign.
  */
-export async function upsertTelegramConnectionByEmail(
-  email: string,
-  input: UpsertConnectionInput,
-  actorSheetIdHint?: string
-): Promise<UpsertConnectionResult | null> {
-  const actorSheetId = actorSheetIdHint ?? (await resolveActorSheetId(email));
-  if (!actorSheetId) {
-    logger.warn(
-      `No registered user found for email while linking Telegram connection: ${email}`
-    );
+export async function issueLinkNonce(
+  email: string
+): Promise<{ rowId: string; nonce: string } | null> {
+  const usersTable = await getAdminUsersTable();
+  const row = (await usersTable.findOne({ where: { email } })) as Row | null;
+  if (!row) return null;
+  const nonce = randomBytes(6).toString('base64url'); // 8 chars
+  await usersTable.update({ where: { email }, data: { link_nonce: nonce } });
+  return { rowId: String(row._id), nonce };
+}
+
+export interface LinkResult {
+  email: string;
+  /** The account's previous chat, if it was a different one. */
+  replacedChatId: string | null;
+}
+
+/**
+ * Finishes a link after the token's signature and expiry were checked.
+ * Returns null if the account is gone or the nonce was already used.
+ * Throws if the registry write fails, so the bot reports failure instead
+ * of a link that does not exist.
+ */
+export async function linkChatToAccount(
+  rowId: string,
+  nonce: string,
+  chatId: string,
+  telegramUsername?: string
+): Promise<LinkResult | null> {
+  const usersTable = await getAdminUsersTable();
+  const all = (await usersTable.findMany({})) as Row[];
+  const account = all.find((r) => String(r._id) === rowId);
+  if (!account || !account.link_nonce || String(account.link_nonce) !== nonce) {
     return null;
   }
-
-  const table = await getUserTable(email, actorSheetId, 'telegram_connections');
+  const email = String(account.email);
   const now = new Date().toISOString();
 
-  const connection = await table.upsert({
-    where: { chat_id: input.chatId },
-    data: {
-      chat_id: input.chatId,
-      telegram_username: input.telegramUsername,
-      status: input.status ?? 'connected',
-      connected_at: now,
-    },
-  });
-
-  // Also stamp chat_id onto the admin registry so resolveUserByChatId()
-  // can look this account up from a bare chat_id later (bot commands like
-  // /summary have no JWT/email to go on, only the chat_id Telegram gives
-  // us). One chat belongs to one account: clear it from any other account
-  // first, otherwise resolveUserByChatId() could keep answering with the
-  // old one. Best-effort: never blocks the connection itself.
-  try {
-    const usersTable = await getAdminUsersTable();
-    const all = await usersTable.findMany({});
-    for (const other of all as Record<string, unknown>[]) {
-      if (
-        other.email !== email &&
-        other.chat_id != null &&
-        String(other.chat_id) === input.chatId
-      ) {
-        await usersTable.update({
-          where: { email: other.email as string },
-          data: { chat_id: null },
-        });
-        logger.info('Moved Telegram chat to another account');
-      }
-    }
+  // One chat belongs to one account: detach it from anyone else first.
+  for (const other of all) {
+    if (other === account || String(other.chat_id ?? '') !== chatId) continue;
     await usersTable.update({
-      where: { email },
-      data: { chat_id: input.chatId },
+      where: { email: other.email as string },
+      data: { chat_id: null, chat_linked_at: null },
     });
-  } catch (error) {
-    logger.error('Failed to stamp chat_id onto admin.users:', error);
+    await clearConnectionRows(
+      String(other.email),
+      String(other.actor_sheet_id)
+    ).catch((error) =>
+      logger.warn('Could not tidy the previous owner’s Telegram rows', error)
+    );
   }
 
-  return { actorSheetId, connection };
+  const previous = isLinked(account) ? String(account.chat_id) : null;
+  await usersTable.update({
+    where: { email },
+    data: { chat_id: chatId, chat_linked_at: now, link_nonce: null },
+  });
+
+  // Display data in the user's own sheet: exactly one row, this chat.
+  try {
+    await clearConnectionRows(email, String(account.actor_sheet_id));
+    const table = await getUserTable(
+      email,
+      String(account.actor_sheet_id),
+      'telegram_connections'
+    );
+    await table.create({
+      chat_id: chatId,
+      telegram_username: telegramUsername,
+      status: 'connected',
+      connected_at: now,
+    });
+  } catch (error) {
+    logger.warn('Linked, but could not update telegram_connections', error);
+  }
+
+  return {
+    email,
+    replacedChatId: previous && previous !== chatId ? previous : null,
+  };
 }
 
-/** Finds the current connected row (if any) for the authenticated user. */
-export async function findActiveTelegramConnection(
+async function clearConnectionRows(
   email: string,
   actorSheetId: string
-): Promise<Record<string, unknown> | null> {
+): Promise<number> {
   const table = await getUserTable(email, actorSheetId, 'telegram_connections');
-  return table.findOne({ where: { status: 'connected' } });
+  const rows = (await table.findMany({})) as Row[];
+  for (const row of rows) {
+    await table.delete({ where: { _id: row._id as string } });
+  }
+  return rows.length;
+}
+
+/** Display details for the linked chat, if the sheet still has them. */
+export async function findConnectionDetails(
+  email: string,
+  actorSheetId: string,
+  chatId: string
+): Promise<Row | null> {
+  try {
+    const table = await getUserTable(
+      email,
+      actorSheetId,
+      'telegram_connections'
+    );
+    const rows = (await table.findMany({})) as Row[];
+    return rows.find((r) => String(r.chat_id) === chatId) ?? null;
+  } catch {
+    return null;
+  }
 }
 
 /**
- * Removes every currently-connected row for this user — mirrors
- * `TelegramConnectionStore.removeConnection`'s full removal. Neither
- * telegram table has `softDelete`, so this is a real delete.
+ * Unlinks the account's chat. The registry write comes first and is not
+ * best-effort: if it fails the caller reports the disconnect as failed.
  */
 export async function disconnectAllTelegramConnections(
   email: string,
   actorSheetId: string
 ): Promise<number> {
-  const table = await getUserTable(email, actorSheetId, 'telegram_connections');
-  const rows = await table.findMany({ where: { status: 'connected' } });
-
-  let removed = 0;
-  for (const row of rows) {
-    await table.delete({ where: { chat_id: row.chat_id as string } });
-    removed += 1;
-  }
-
-  // The bot finds accounts through admin.users.chat_id (see
-  // resolveUserByChatId), so it must be cleared too, or a disconnected chat
-  // could keep reading and writing this account. Not best-effort: if this
-  // fails the caller must report the disconnect as failed.
   const usersTable = await getAdminUsersTable();
-  await usersTable.update({ where: { email }, data: { chat_id: null } });
-
-  return removed;
+  await usersTable.update({
+    where: { email },
+    data: { chat_id: null, chat_linked_at: null, link_nonce: null },
+  });
+  return clearConnectionRows(email, actorSheetId);
 }

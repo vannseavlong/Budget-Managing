@@ -1,16 +1,16 @@
 import { Request, Response } from 'express';
 import { logger } from '../../utils/logger';
-import {
-  upsertTelegramConnectionByEmail,
-  resolveUserByChatId,
-} from './connectionStore';
+import { linkChatToAccount, resolveUserByChatId } from './connectionStore';
 import { getUserTable } from '../../services/sheetDb/userContext';
 import { getBotToken } from './types';
-import { getAdminUsersTable } from '../../services/sheetDb/adminStats';
 import {
   LINK_PREFIX,
   verifyLinkToken,
 } from '../../services/telegram/linkToken';
+import {
+  isAuthenticWebhook,
+  SECRET_HEADER,
+} from '../../services/telegram/webhookSecret';
 
 // Telegram Bot API update shapes — only the fields this handler reads.
 interface TelegramUser {
@@ -45,13 +45,21 @@ interface TelegramUpdate {
 }
 
 /**
- * POST /api/v1/telegram/webhook — public, no JWT (Telegram's webhook
- * carries no auth token of ours).
+ * POST /api/v1/telegram/webhook — no JWT (Telegram's webhook carries none
+ * of ours). It is authenticated by the secret token Telegram echoes back
+ * in a header: without that check anyone could post a fake update for any
+ * chat id.
  */
 export async function handleWebhook(
   req: Request,
   res: Response
 ): Promise<void> {
+  if (!isAuthenticWebhook(req.headers[SECRET_HEADER])) {
+    logger.warn('Rejected Telegram webhook call without a valid secret');
+    res.status(401).json({ success: false, message: 'Unauthorized' });
+    return;
+  }
+
   try {
     const update = req.body as TelegramUpdate;
 
@@ -71,7 +79,7 @@ export async function handleWebhook(
     }
 
     if (update.callback_query) {
-      logger.info('Received callback query:', update.callback_query);
+      logger.info('Ignored callback query', { updateId: update.update_id });
     }
 
     res.status(200).json({ success: true });
@@ -89,18 +97,16 @@ async function handleMessage(message: TelegramInboundMessage): Promise<void> {
   const text = message.text;
   const username = message.from.username;
 
-  // Accounts link to one person's private chat only: in a group, every
-  // member would act on the owner's budget.
-  if (
-    text &&
-    text.startsWith('/start') &&
-    message.chat.type &&
-    message.chat.type !== 'private'
-  ) {
-    await sendTelegramMessage(
-      chatId,
-      `🔒 For privacy, Budget Manager only works in a private chat with the bot.`
-    );
+  // Budget Manager works in one person's private chat only: in a group,
+  // every member would see or act on the owner's budget. Commands get a
+  // one-line answer; other group chatter is ignored.
+  if (message.chat.type !== 'private') {
+    if (text?.startsWith('/')) {
+      await sendTelegramMessage(
+        chatId,
+        `🔒 For privacy, Budget Manager only works in a private chat with the bot.`
+      );
+    }
     return;
   }
 
@@ -124,7 +130,14 @@ async function handleMessage(message: TelegramInboundMessage): Promise<void> {
           `again to get a new one.`
       );
     } else if (startParam && startParam.startsWith(LINK_PREFIX)) {
-      const verified = verifyLinkToken(startParam);
+      let verified: ReturnType<typeof verifyLinkToken>;
+      try {
+        verified = verifyLinkToken(startParam);
+      } catch (error) {
+        // Only thrown when no signing secret is configured in production.
+        logger.error('Telegram link signing key unavailable', error);
+        verified = { ok: false, error: 'invalid' };
+      }
       if (!verified.ok) {
         logger.warn('Rejected Telegram connect link', {
           reason: verified.error,
@@ -142,27 +155,32 @@ async function handleMessage(message: TelegramInboundMessage): Promise<void> {
       }
 
       try {
-        const usersTable = await getAdminUsersTable();
-        const account = await usersTable.findOne({
-          where: { _id: verified.rowId },
-        });
-        if (!account) {
+        const linked = await linkChatToAccount(
+          verified.rowId,
+          verified.nonce,
+          chatId.toString(),
+          username
+        );
+        if (!linked) {
           await sendTelegramMessage(
             chatId,
-            `❌ *Connection Failed*\n\nThat Budget Manager account no longer exists.`
+            `❌ This connect link was already used or replaced by a newer one.\n\n` +
+              `Press *Connect to Telegram* in your Budget Manager settings to get a new one.`
           );
           return;
         }
-        const email = String(account.email);
-        await upsertTelegramConnectionByEmail(
-          email,
-          {
-            chatId: chatId.toString(),
-            telegramUsername: username,
-            status: 'connected',
-          },
-          String(account.actor_sheet_id)
-        );
+        const email = linked.email;
+        if (linked.replacedChatId) {
+          await sendTelegramMessage(
+            linked.replacedChatId,
+            `ℹ️ Your Budget Manager account was just linked to a different ` +
+              `Telegram chat, so this chat is no longer connected.\n\n` +
+              `If that wasn't you, open Budget Manager → Settings and ` +
+              `disconnect Telegram.`
+          ).catch((error) =>
+            logger.warn('Could not notify the previously linked chat', error)
+          );
+        }
 
         await sendTelegramMessage(
           chatId,
@@ -190,7 +208,7 @@ async function handleMessage(message: TelegramInboundMessage): Promise<void> {
               `return to your app and see the updated status.`,
             {
               text: '🔗 Return to Budget Manager',
-              url: `${frontendUrl}/settings?telegram_connected=true&chat_id=${chatId}&username=${encodeURIComponent(username || 'Unknown')}`,
+              url: `${frontendUrl}/settings?telegram_connected=true&username=${encodeURIComponent(username || 'Unknown')}`,
             }
           ).catch((error) =>
             logger.error('Error sending follow-up Telegram message:', error)

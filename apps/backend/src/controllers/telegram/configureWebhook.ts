@@ -40,6 +40,11 @@ export async function configureWebhook(
         body: JSON.stringify({
           url: validatedData.webhook_url,
           allowed_updates: ['message', 'callback_query'],
+          // Telegram echoes this back in X-Telegram-Bot-Api-Secret-Token
+          // on every update; handleWebhook rejects calls without it.
+          ...(process.env.TELEGRAM_WEBHOOK_SECRET
+            ? { secret_token: process.env.TELEGRAM_WEBHOOK_SECRET }
+            : {}),
         }),
       }
     );

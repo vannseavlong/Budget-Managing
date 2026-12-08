@@ -1,8 +1,7 @@
 jest.mock('longcelot-sheet-db', () => ({}));
-const findActiveTelegramConnection = jest.fn();
+const getLinkedChat = jest.fn();
 jest.mock('../src/controllers/telegram/connectionStore', () => ({
-  findActiveTelegramConnection: (...a: unknown[]) =>
-    findActiveTelegramConnection(...a),
+  getLinkedChat: (...a: unknown[]) => getLinkedChat(...a),
 }));
 const create = jest.fn(async () => ({ _id: 'm1' }));
 const update = jest.fn(async () => 1);
@@ -42,7 +41,7 @@ beforeEach(() => {
     ok: true,
     json: async () => ({ ok: true, result: { message_id: 1 } }),
   });
-  findActiveTelegramConnection.mockResolvedValue({ chat_id: '555' });
+  getLinkedChat.mockResolvedValue({ chatId: '555', linkedAt: 'x' });
 });
 
 describe('POST /telegram/send ownership', () => {
@@ -53,14 +52,13 @@ describe('POST /telegram/send ownership', () => {
   });
 
   it('refuses when the caller has no linked chat', async () => {
-    findActiveTelegramConnection.mockResolvedValue(null);
+    getLinkedChat.mockResolvedValue(null);
     const r = await send('555');
     expect(r.status).toHaveBeenCalledWith(409);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('sends to the caller’s own chat (numeric cell values too)', async () => {
-    findActiveTelegramConnection.mockResolvedValue({ chat_id: 555 });
+  it('sends to the caller’s own chat', async () => {
     const r = await send('555');
     expect(r.status).not.toHaveBeenCalledWith(403);
     expect(fetchMock).toHaveBeenCalledTimes(1);

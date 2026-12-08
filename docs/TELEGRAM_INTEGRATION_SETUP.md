@@ -88,7 +88,13 @@ connectToTelegram(userId)
 ### 3. **Backend Processing**
 **Location**: `apps/backend/src/routes/telegram.ts`
 - ✅ Webhook route positioned before auth middleware
-- ✅ Accepts POST requests from Telegram servers
+- ✅ Accepts POST requests from Telegram servers **only** when they carry
+  `X-Telegram-Bot-Api-Secret-Token`. Set `TELEGRAM_WEBHOOK_SECRET` (any random
+  string, A-Z a-z 0-9 _ -) and re-run `POST /api/v1/telegram/configure` so
+  Telegram starts sending it. In production, an unset secret rejects every update.
+- ✅ Links come from `GET /api/v1/telegram/link` (signed, 15 minutes, single
+  use). Old `connect_<email>` links and chats linked before 2026-12 are ignored:
+  those users press Connect again. The bot works in private chats only.
 - ✅ Processes user connection data
 - ✅ Stores user-bot relationship
 

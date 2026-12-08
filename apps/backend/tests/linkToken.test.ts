@@ -13,21 +13,23 @@ const otherKey = createHmac('sha256', 'other')
   .update('telegram-link-v1')
   .digest();
 const ROW = 'V1StGXR8_Z5jdHi6B-myT'; // nanoid-shaped, 21 chars
+const NONCE = 'n0nce-_8';
 const NOW = Date.UTC(2026, 11, 8, 12);
 
 describe('Telegram link tokens', () => {
   it('round-trips and fits Telegram start-parameter rules', () => {
-    const token = createLinkToken(ROW, NOW, key);
+    const token = createLinkToken(ROW, NONCE, NOW, key);
     expect(token).toMatch(/^c_[A-Za-z0-9_-]+$/);
-    expect(token.length).toBeLessThanOrEqual(64);
+    expect(token.length).toBe(60);
     expect(verifyLinkToken(token, NOW + 1000, key)).toEqual({
       ok: true,
       rowId: ROW,
+      nonce: NONCE,
     });
   });
 
   it('expires after 15 minutes', () => {
-    const token = createLinkToken(ROW, NOW, key);
+    const token = createLinkToken(ROW, NONCE, NOW, key);
     expect(verifyLinkToken(token, NOW + LINK_TTL_MS - 1000, key).ok).toBe(true);
     expect(verifyLinkToken(token, NOW + LINK_TTL_MS + 1000, key)).toEqual({
       ok: false,
@@ -36,11 +38,11 @@ describe('Telegram link tokens', () => {
   });
 
   it('rejects any tampering: other account id, later expiry, edited signature', () => {
-    const token = createLinkToken(ROW, NOW, key);
+    const token = createLinkToken(ROW, NONCE, NOW, key);
     const body = token.slice(2, -22);
     const sig = token.slice(-22);
 
-    const otherRow = `c_${'A'.repeat(21)}${body.slice(-7)}${sig}`;
+    const otherRow = `c_${'A'.repeat(21)}${body.slice(-15)}${sig}`;
     expect(verifyLinkToken(otherRow, NOW, key)).toEqual({
       ok: false,
       error: 'invalid',
@@ -48,6 +50,12 @@ describe('Telegram link tokens', () => {
 
     const later = `c_${body.slice(0, -7)}zzzzzzz${sig}`;
     expect(verifyLinkToken(later, NOW, key)).toEqual({
+      ok: false,
+      error: 'invalid',
+    });
+
+    const otherNonce = `c_${body.slice(0, 21)}AAAAAAAA${body.slice(-7)}${sig}`;
+    expect(verifyLinkToken(otherNonce, NOW, key)).toEqual({
       ok: false,
       error: 'invalid',
     });
@@ -60,7 +68,7 @@ describe('Telegram link tokens', () => {
   });
 
   it('rejects tokens signed with another secret', () => {
-    const token = createLinkToken(ROW, NOW, otherKey);
+    const token = createLinkToken(ROW, NONCE, NOW, otherKey);
     expect(verifyLinkToken(token, NOW, key)).toEqual({
       ok: false,
       error: 'invalid',
@@ -82,8 +90,9 @@ describe('Telegram link tokens', () => {
   });
 
   it('refuses to sign ids that are not lsdb-shaped', () => {
-    expect(() => createLinkToken('a@b.c', NOW, key)).toThrow();
-    expect(() => createLinkToken('x'.repeat(40), NOW, key)).toThrow();
+    expect(() => createLinkToken('a@b.c', NONCE, NOW, key)).toThrow();
+    expect(() => createLinkToken('x'.repeat(40), NONCE, NOW, key)).toThrow();
+    expect(() => createLinkToken(ROW, 'short', NOW, key)).toThrow();
   });
 
   it('needs a secret in production', () => {
