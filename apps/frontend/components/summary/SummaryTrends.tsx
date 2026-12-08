@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import Link from 'next/link';
 import { ArrowDownRight, ArrowUpRight, BarChart3, Scale } from 'lucide-react';
-import { useTransactions } from '@/hooks/useTransactions';
+import { useTransactionsInRange } from '@/hooks/useTransactionsInRange';
 import { useMonthBudgetItems } from '@/hooks/useMonthBudgetItems';
 import {
   biggestChanges,
@@ -38,8 +38,9 @@ interface SummaryTrendsProps {
 /**
  * Summary page trends for the selected month: 6-month spend by category,
  * budget vs actual, and the biggest changes against last month. Loads its
- * own 6-month window so older months aren't cut off by the newest-500
- * default of the page's all-transactions fetch.
+ * own 6-month window, paging through the backend's 500-row pages; if the
+ * page limit is reached first, a note says older months may be incomplete.
+ * A failed budget load only affects the Budget vs Actual card.
  */
 export function SummaryTrends({ year, month }: SummaryTrendsProps) {
   const ref: MonthRef = useMemo(() => ({ year, month }), [year, month]);
@@ -47,10 +48,11 @@ export function SummaryTrends({ year, month }: SummaryTrendsProps) {
 
   const {
     transactions,
+    incomplete,
     loading: txLoading,
     error: txError,
     refetch: refetchTx,
-  } = useTransactions(range);
+  } = useTransactionsInRange(range);
   const {
     items,
     loading: budgetLoading,
@@ -71,17 +73,8 @@ export function SummaryTrends({ year, month }: SummaryTrendsProps) {
     [transactions, ref]
   );
 
-  if (txLoading || budgetLoading) return <TrendsSkeleton />;
-
-  const error = txError ?? budgetError;
-  if (error) {
-    return (
-      <QueryError
-        message={error}
-        onRetry={() => Promise.all([refetchTx(), refetchBudget()])}
-      />
-    );
-  }
+  if (txLoading) return <TrendsSkeleton />;
+  if (txError) return <QueryError message={txError} onRetry={refetchTx} />;
 
   const label = monthLabel(year, month);
   const prev = previousMonth(ref);
@@ -106,11 +99,23 @@ export function SummaryTrends({ year, month }: SummaryTrendsProps) {
           ) : (
             <CategoryTrendChart trend={trend} />
           )}
+          {incomplete && (
+            <p className="mt-3 text-xs text-muted-foreground">
+              You have a lot of transactions in this period, so older months may
+              be incomplete.
+            </p>
+          )}
         </CardContent>
       </Card>
 
       <div className="grid gap-4 md:gap-6 lg:grid-cols-2">
-        <BudgetVsActualCard comparison={comparison} label={label} />
+        <BudgetVsActualCard
+          comparison={comparison}
+          label={label}
+          loading={budgetLoading}
+          error={budgetError}
+          onRetry={refetchBudget}
+        />
         <BiggestChangesCard
           changes={changes}
           prevLabel={monthLabel(prev.year, prev.month)}
@@ -123,11 +128,17 @@ export function SummaryTrends({ year, month }: SummaryTrendsProps) {
 function BudgetVsActualCard({
   comparison,
   label,
+  loading,
+  error,
+  onRetry,
 }: {
   comparison: BudgetVsActual;
   label: string;
+  loading: boolean;
+  error: string | null;
+  onRetry: () => Promise<unknown>;
 }) {
-  const { rows, totalBudget, totalActual } = comparison;
+  const { rows, totalBudget, budgetedActual, unbudgetedActual } = comparison;
   const hasBudget = rows.some((r) => r.budget !== null);
 
   return (
@@ -139,7 +150,14 @@ function BudgetVsActualCard({
         </CardTitle>
       </CardHeader>
       <CardContent>
-        {rows.length === 0 ? (
+        {loading ? (
+          <div role="status" aria-label="Loading budget">
+            <Skeleton className="h-40 rounded-lg" />
+            <span className="sr-only">Loading budget…</span>
+          </div>
+        ) : error ? (
+          <QueryError message={error} onRetry={onRetry} />
+        ) : rows.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             No budget or spending for {label}.{' '}
             <Link href="/budget" className="underline underline-offset-2">
@@ -171,11 +189,10 @@ function BudgetVsActualCard({
               <tbody className="divide-y">
                 {rows.map((row) => (
                   <tr key={row.name}>
-                    <th
-                      scope="row"
-                      className="max-w-28 truncate px-2 py-2 text-left font-medium sm:max-w-none"
-                    >
-                      {row.name}
+                    <th scope="row" className="px-2 py-2 text-left font-medium">
+                      <span className="block max-w-28 truncate sm:max-w-none">
+                        {row.name}
+                      </span>
                     </th>
                     <td className="px-2 py-2 text-right tabular-nums">
                       {row.budget === null ? '—' : money(row.budget)}
@@ -193,18 +210,33 @@ function BudgetVsActualCard({
                 <tfoot>
                   <tr className="border-t font-semibold">
                     <th scope="row" className="px-2 py-2 text-left">
-                      Total
+                      Budgeted total
                     </th>
                     <td className="px-2 py-2 text-right tabular-nums">
                       {money(totalBudget)}
                     </td>
                     <td className="px-2 py-2 text-right tabular-nums">
-                      {money(totalActual)}
+                      {money(budgetedActual)}
                     </td>
                     <td className="px-2 py-2 text-right">
-                      <Variance value={totalBudget - totalActual} />
+                      <Variance value={totalBudget - budgetedActual} />
                     </td>
                   </tr>
+                  {unbudgetedActual > 0 && (
+                    <tr className="text-muted-foreground">
+                      <th
+                        scope="row"
+                        className="px-2 py-2 text-left font-medium"
+                      >
+                        Not budgeted
+                      </th>
+                      <td className="px-2 py-2 text-right">—</td>
+                      <td className="px-2 py-2 text-right tabular-nums">
+                        {money(unbudgetedActual)}
+                      </td>
+                      <td className="px-2 py-2" />
+                    </tr>
+                  )}
                 </tfoot>
               )}
             </table>
@@ -302,9 +334,11 @@ function TrendsSkeleton() {
   return (
     <div
       className="space-y-4 md:space-y-6"
+      role="status"
       aria-busy="true"
       aria-label="Loading trends"
     >
+      <span className="sr-only">Loading trends…</span>
       <Skeleton className="h-96 rounded-xl" />
       <div className="grid gap-4 md:gap-6 lg:grid-cols-2">
         <Skeleton className="h-64 rounded-xl" />

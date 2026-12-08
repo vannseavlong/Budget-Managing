@@ -5,7 +5,7 @@ import {
   TrendTooltip,
   compactMoney,
 } from '@/components/charts/CategoryTrendChart';
-import { useTransactions } from '@/hooks/useTransactions';
+import { useTransactionsInRange } from '@/hooks/useTransactionsInRange';
 import { useMonthBudgetItems } from '@/hooks/useMonthBudgetItems';
 import { categoryTrend } from '@/lib/summary-trends';
 
@@ -24,12 +24,14 @@ jest.mock('recharts', () => {
       ),
   };
 });
-jest.mock('@/hooks/useTransactions', () => ({ useTransactions: jest.fn() }));
+jest.mock('@/hooks/useTransactionsInRange', () => ({
+  useTransactionsInRange: jest.fn(),
+}));
 jest.mock('@/hooks/useMonthBudgetItems', () => ({
   useMonthBudgetItems: jest.fn(),
 }));
 
-const mockTx = useTransactions as jest.Mock;
+const mockTx = useTransactionsInRange as jest.Mock;
 const mockBudget = useMonthBudgetItems as jest.Mock;
 
 const tx = (
@@ -72,6 +74,7 @@ function setup({
   const refetchBudget = jest.fn();
   mockTx.mockReturnValue({
     transactions,
+    incomplete: false,
     loading: false,
     error: null,
     refetch: refetchTx,
@@ -99,14 +102,24 @@ describe('SummaryTrends', () => {
     expect(mockBudget).toHaveBeenCalledWith(2026, 12);
   });
 
-  it('shows a skeleton while loading', () => {
-    setup({ budgetState: { loading: true } });
-    expect(screen.getByLabelText('Loading trends')).toBeInTheDocument();
+  it('shows a skeleton while transactions load', () => {
+    setup({ txState: { loading: true } });
+    expect(
+      screen.getByRole('status', { name: 'Loading trends' })
+    ).toBeInTheDocument();
     expect(screen.queryByText('Spending Trends')).not.toBeInTheDocument();
   });
 
-  it('shows an error with a retry that refetches both', async () => {
-    const { refetchTx, refetchBudget } = setup({
+  it('shows the rest while only the budget is loading', () => {
+    setup({ budgetState: { loading: true } });
+    expect(screen.getByText('Spending Trends')).toBeInTheDocument();
+    expect(
+      screen.getByRole('status', { name: 'Loading budget' })
+    ).toBeInTheDocument();
+  });
+
+  it('shows a transactions error with a retry', async () => {
+    const { refetchTx } = setup({
       txState: { error: 'Sheet is unavailable' },
     });
     expect(screen.getByRole('alert')).toHaveTextContent('Sheet is unavailable');
@@ -114,7 +127,36 @@ describe('SummaryTrends', () => {
       fireEvent.click(screen.getByRole('button', { name: /try again/i }));
     });
     expect(refetchTx).toHaveBeenCalled();
+  });
+
+  it('keeps the chart and changes when only the budget fails', async () => {
+    const { refetchBudget, refetchTx } = setup({
+      items: [],
+      budgetState: { error: 'Budget sheet down' },
+    });
+    expect(screen.getByText('Spending Trends')).toBeInTheDocument();
+    expect(
+      screen.getByRole('list', { name: 'Biggest changes vs November 2026' })
+    ).toBeInTheDocument();
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent('Budget sheet down');
+    expect(alert.closest('[data-slot="card"]')).toHaveTextContent(
+      'Budget vs Actual'
+    );
+    await act(async () => {
+      fireEvent.click(
+        within(alert).getByRole('button', { name: /try again/i })
+      );
+    });
     expect(refetchBudget).toHaveBeenCalled();
+    expect(refetchTx).not.toHaveBeenCalled();
+  });
+
+  it('notes when older months may be incomplete', () => {
+    setup({ txState: { incomplete: true } });
+    expect(
+      screen.getByText(/older months may be incomplete/)
+    ).toBeInTheDocument();
   });
 
   it('renders the stacked chart with a legend and a table view', () => {
@@ -144,7 +186,9 @@ describe('SummaryTrends', () => {
     expect(rows[1]).toHaveTextContent('Rent$600.00$500.00$100.00left');
     expect(rows[2]).toHaveTextContent('Food$150.00$160.00$10.00over');
     expect(rows[3]).toHaveTextContent('Gifts—$25.00Not budgeted');
-    expect(rows[4]).toHaveTextContent('Total$750.00$685.00$65.00left');
+    // Budgeted rows only, so the footer variance is the sum of row variances
+    expect(rows[4]).toHaveTextContent('Budgeted total$750.00$660.00$90.00left');
+    expect(rows[5]).toHaveTextContent('Not budgeted—$25.00');
   });
 
   it('shows the biggest changes vs last month', () => {
@@ -200,5 +244,7 @@ describe('CategoryTrendChart pieces', () => {
     expect(compactMoney(1000)).toBe('$1k');
     expect(compactMoney(1250)).toBe('$1.3k');
     expect(compactMoney(12500)).toBe('$13k');
+    expect(compactMoney(1_000_000)).toBe('$1M');
+    expect(compactMoney(1_540_000)).toBe('$1.5M');
   });
 });
