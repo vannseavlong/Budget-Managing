@@ -7,7 +7,8 @@ import { findConnectionDetails, getLinkedChat } from './connectionStore';
  * GET /api/v1/telegram/status — response shape is a frontend contract,
  * read by both `TelegramConnectionCard.tsx` and `SendToTelegramButton.tsx`:
  * `{ success: true, data: { is_connected, chat_id?, telegram_username?,
- * connected_at? } }`.
+ * connected_at?, bot_username? } }`. `bot_username` lets the app open the
+ * bot's chat without asking for (and so cancelling) a connect link.
  */
 export async function getConnectionStatus(
   req: Request,
@@ -39,6 +40,7 @@ export async function getConnectionStatus(
           chat_id: linked.chatId,
           telegram_username: details?.telegram_username as string | undefined,
           connected_at: linked.linkedAt,
+          bot_username: process.env.TELEGRAM_BOT_USERNAME || undefined,
         },
         message: 'Connection status retrieved successfully',
       });
@@ -49,6 +51,7 @@ export async function getConnectionStatus(
       success: true,
       data: {
         is_connected: false,
+        bot_username: process.env.TELEGRAM_BOT_USERNAME || undefined,
       },
       message: 'No Telegram connection found',
     });

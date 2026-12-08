@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePendingAction } from '@/hooks/usePendingAction';
 import { showToast } from '@/hooks/useToast';
 import Image from 'next/image';
@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
 import {
-  botUrlOf,
   disconnectTelegram,
   getConnectLink,
   getTelegramStatus,
@@ -26,28 +25,34 @@ const failed = (title: string) =>
 export function TelegramConnectionCard() {
   const [status, setStatus] = useState<TelegramStatus | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const checking = useRef(false);
   // Set after the bot opened: the link is finished in Telegram, so the card
   // checks again when the user comes back to this tab.
   const [waiting, setWaiting] = useState(false);
 
   const refresh = useCallback(async () => {
+    // Coming back to the tab fires both focus and visibilitychange.
+    if (checking.current) return;
+    checking.current = true;
     try {
       const next = await getTelegramStatus();
       setStatus(next);
+      setLoadFailed(false);
       if (next.isConnected) setWaiting(false);
     } catch {
-      // Keep what is shown; the next focus or reload tries again.
+      // Keep what is shown. With nothing shown yet, say so rather than
+      // "Not connected": a linked user would otherwise link again.
+      setLoadFailed(true);
     } finally {
+      checking.current = false;
       setIsLoading(false);
     }
   }, []);
 
+  // `?telegram_connected=true` is read and cleared by the Settings page.
   useEffect(() => {
     refresh();
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('telegram_connected') === 'true') {
-      window.history.replaceState({}, document.title, window.location.pathname);
-    }
   }, [refresh]);
 
   useEffect(() => {
@@ -72,13 +77,11 @@ export function TelegramConnectionCard() {
     }
   });
 
-  const [handleOpenBot, openingBot] = usePendingAction(async () => {
-    try {
-      await openInNewTab(async () => botUrlOf((await getConnectLink()).url));
-    } catch {
-      failed("Couldn't open Telegram");
+  const openBot = () => {
+    if (status?.botUrl) {
+      window.open(status.botUrl, '_blank', 'noopener,noreferrer');
     }
-  });
+  };
 
   const [handleDisconnect, disconnecting] = usePendingAction(async () => {
     if (
@@ -109,6 +112,22 @@ export function TelegramConnectionCard() {
             </p>
           </div>
         </div>
+      </div>
+    );
+  }
+
+  if (!status && loadFailed) {
+    return (
+      <div className="p-4 border rounded-lg space-y-3">
+        <div>
+          <h3 className="font-medium">Telegram</h3>
+          <p className="text-sm text-muted-foreground">
+            Couldn&apos;t load your Telegram connection.
+          </p>
+        </div>
+        <Button variant="outline" size="sm" onClick={refresh}>
+          Try again
+        </Button>
       </div>
     );
   }
@@ -163,8 +182,8 @@ export function TelegramConnectionCard() {
             <Button
               variant="outline"
               size="sm"
-              onClick={handleOpenBot}
-              loading={openingBot}
+              onClick={openBot}
+              disabled={!status.botUrl}
             >
               Open Bot
             </Button>

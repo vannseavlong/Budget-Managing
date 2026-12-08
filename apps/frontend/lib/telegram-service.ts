@@ -14,7 +14,11 @@ export type TelegramStatus = {
   isConnected: boolean;
   username?: string;
   connectedAt?: Date;
+  /** `https://t.me/<bot>`, when the server has a bot configured. */
+  botUrl?: string;
 };
+
+const BOT_USERNAME = /^[A-Za-z0-9_]{1,64}$/;
 
 export type TelegramConnectLink = { url: string; expiresAt: Date };
 
@@ -36,25 +40,29 @@ export async function getConnectLink(): Promise<TelegramConnectLink> {
   return { url, expiresAt: new Date(data.data!.expires_at) };
 }
 
-/** The bot's chat page, without a connect parameter. */
-export function botUrlOf(link: string): string {
-  return link.split('?')[0];
-}
-
 export async function getTelegramStatus(): Promise<TelegramStatus> {
   const { data } = await httpClient.get<
     ApiResponse<{
       is_connected: boolean;
       telegram_username?: string;
       connected_at?: string;
+      bot_username?: string;
     }>
   >(API_ENDPOINTS.TELEGRAM.STATUS);
   const d = data.data;
-  if (!data.success || !d?.is_connected) return { isConnected: false };
+  if (!data.success || !d) {
+    throw new Error(data.message || 'Could not load Telegram status');
+  }
+  const botUrl =
+    d.bot_username && BOT_USERNAME.test(d.bot_username)
+      ? `https://t.me/${d.bot_username}`
+      : undefined;
+  if (!d.is_connected) return { isConnected: false, botUrl };
   return {
     isConnected: true,
     username: d.telegram_username || undefined,
     connectedAt: d.connected_at ? new Date(d.connected_at) : undefined,
+    botUrl,
   };
 }
 

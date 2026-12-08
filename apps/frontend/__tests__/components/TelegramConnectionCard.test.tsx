@@ -87,4 +87,56 @@ describe('TelegramConnectionCard', () => {
     ).toBeInTheDocument();
     expect(t.disconnectTelegram).toHaveBeenCalled();
   });
+
+  it('opens the bot chat without asking for a new connect link', async () => {
+    t.getTelegramStatus.mockResolvedValue({
+      isConnected: true,
+      username: 'al',
+      botUrl: 'https://t.me/budget_bot',
+    });
+    const open = jest.spyOn(window, 'open').mockReturnValue(null);
+    render(<TelegramConnectionCard />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Open Bot' }));
+    expect(open).toHaveBeenCalledWith(
+      'https://t.me/budget_bot',
+      '_blank',
+      'noopener,noreferrer'
+    );
+    expect(t.getConnectLink).not.toHaveBeenCalled();
+  });
+
+  it('says loading failed instead of "Not connected", and retries', async () => {
+    t.getTelegramStatus.mockRejectedValueOnce(new Error('offline'));
+    render(<TelegramConnectionCard />);
+    expect(await screen.findByText(/Couldn.t load/)).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Connect to Telegram' })
+    ).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(
+      await screen.findByRole('button', { name: 'Connect to Telegram' })
+    ).toBeInTheDocument();
+  });
+
+  it('checks status once when focus and visibility fire together', async () => {
+    render(<TelegramConnectionCard />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Connect to Telegram' })
+    );
+    await screen.findByText(/link works once/);
+    t.getTelegramStatus.mockClear();
+    await act(async () => {
+      window.dispatchEvent(new Event('focus'));
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect(t.getTelegramStatus).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves ?telegram_connected for the Settings page to read', async () => {
+    window.history.replaceState({}, '', '/settings?telegram_connected=true');
+    render(<TelegramConnectionCard />);
+    await screen.findByRole('button', { name: 'Connect to Telegram' });
+    expect(window.location.search).toBe('?telegram_connected=true');
+    window.history.replaceState({}, '', '/');
+  });
 });

@@ -1,6 +1,5 @@
 import httpClient from '../../lib/http-client';
 import {
-  botUrlOf,
   disconnectTelegram,
   getConnectLink,
   getTelegramStatus,
@@ -59,6 +58,7 @@ describe('status and disconnect', () => {
           is_connected: true,
           telegram_username: 'al',
           connected_at: '2026-12-08T09:00:00.000Z',
+          bot_username: 'budget_bot',
         },
       },
     });
@@ -66,6 +66,7 @@ describe('status and disconnect', () => {
       isConnected: true,
       username: 'al',
       connectedAt: new Date('2026-12-08T09:00:00.000Z'),
+      botUrl: 'https://t.me/budget_bot',
     });
   });
 
@@ -74,6 +75,21 @@ describe('status and disconnect', () => {
       data: { success: true, data: { is_connected: false } },
     });
     expect(await getTelegramStatus()).toEqual({ isConnected: false });
+  });
+
+  it('ignores a bot username that is not a Telegram name', async () => {
+    http.get.mockResolvedValue({
+      data: {
+        success: true,
+        data: { is_connected: false, bot_username: 'evil.example/x' },
+      },
+    });
+    expect((await getTelegramStatus()).botUrl).toBeUndefined();
+  });
+
+  it('throws on a failed status response', async () => {
+    http.get.mockResolvedValue({ data: { success: false } });
+    await expect(getTelegramStatus()).rejects.toThrow();
   });
 
   it('throws when disconnect fails', async () => {
@@ -105,9 +121,5 @@ describe('openInNewTab', () => {
       })
     ).rejects.toThrow('nope');
     expect(tab.close).toHaveBeenCalled();
-  });
-
-  it('botUrlOf drops the connect parameter', () => {
-    expect(botUrlOf(LINK)).toBe('https://t.me/budget_bot');
   });
 });
