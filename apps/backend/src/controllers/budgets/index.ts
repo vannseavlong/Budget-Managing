@@ -3,6 +3,7 @@ export { getBudgets } from './getBudgets';
 export { createBudget } from './createBudget';
 export { updateBudget } from './updateBudget';
 export { deleteBudget } from './deleteBudget';
+export { copyBudget } from './copyBudget';
 
 // Budget items
 export { getBudgetItems } from './getBudgetItems';
