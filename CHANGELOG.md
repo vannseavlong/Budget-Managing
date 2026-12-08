@@ -2,6 +2,13 @@
 
 Merges to `develop` across all projects, newest first. Tags: `[Backend]`/`[Frontend]`, plus `[Cross]` for work that spans projects. Format and rules: `Tasks/README.md`.
 
+## 2026-12-08 · [Backend] feat(backend): copy a month's budget
+- Owner: SNLRLONG
+- Task: Tasks/4-testing/Backend-budget-copy.md
+- Branch/PR: feat/budget-copy · merged locally to main
+- What changed: `POST /api/v1/budgets/copy` copies a month's budget items (spent reset to 0) and incomes (as pending, expected dates moved into the new month) to another month; refuses if the target already has items or a copy is running
+- Needs: Frontend-budget-copy for the button
+
 ## 2026-12-08 · [Frontend] fix(frontend): connect Telegram with server-signed links
 - Owner: SNLRLONG
 - Task: Tasks/4-testing/Frontend-telegram-secure-linking.md
