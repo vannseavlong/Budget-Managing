@@ -2,6 +2,20 @@
 
 Merges to `develop` across all projects, newest first. Tags: `[Backend]`/`[Frontend]`, plus `[Cross]` for work that spans projects. Format and rules: `Tasks/README.md`.
 
+## 2026-12-08 · [Frontend] feat(frontend): Tracker and Dashboard share one period
+- Owner: SNLRLONG
+- Task: Tasks/4-testing/Frontend-shared-period.md
+- Branch/PR: feat/shared-period · merged locally to main
+- What changed: Tracker opens on This month (no more All time default) with the new range picker; the period is shared with the Dashboard and kept for the browser session; Tracker dates use the local day
+- Needs: visual check
+
+## 2026-12-08 · [Backend] feat(backend): Telegram goal alerts
+- Owner: SNLRLONG
+- Task: Tasks/4-testing/Backend-goal-alerts.md
+- Branch/PR: feat/goal-alerts · merged locally to main
+- What changed: after each new transaction the bot sends an alert when a goal reaches 80% and 100% of its period limit (once per level per period); goals get a `last_alert_level` column; changing a goal's limit or period resets it
+- Needs: first request per user adds the goals column (auto-sync); a linked Telegram chat with notifications on
+
 ## 2026-12-08 · [Frontend] feat(frontend): income status on the budget page
 - Owner: SNLRLONG
 - Task: Tasks/4-testing/Frontend-income-status.md
