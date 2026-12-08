@@ -2,6 +2,13 @@
 
 Merges to `develop` across all projects, newest first. Tags: `[Backend]`/`[Frontend]`, plus `[Cross]` for work that spans projects. Format and rules: `Tasks/README.md`.
 
+## 2026-12-08 · [Frontend] fix(frontend): connect Telegram with server-signed links
+- Owner: SNLRLONG
+- Task: Tasks/4-testing/Frontend-telegram-secure-linking.md
+- Branch/PR: fix/telegram-secure-linking-ui · merged locally to main
+- What changed: Connect asks the backend for a signed, single-use link instead of building `connect_<email>`; bot name comes from the backend (`/telegram/status` now returns `bot_username`), so the frontend needs no `NEXT_PUBLIC_TELEGRAM_*` settings; card rechecks status when you return to the tab, shows load errors with Try again, and no longer logs part of the JWT
+- Needs: backend restart (status change); users with old links press Connect again
+
 ## 2026-12-08 · [Backend] feat(backend): Telegram quick-add
 - Owner: SNLRLONG
 - Task: Tasks/4-testing/Backend-telegram-quick-add.md

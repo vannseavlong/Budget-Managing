@@ -16,12 +16,12 @@ The Connect button asks the backend for a fresh signed link instead of building 
 ## Gates (T3: all gates)
 - [x] G1 scope  - [x] G2 static (frontend and backend type-check clean)  - [x] G3 tests (frontend 82 pass, 21 new: link check, pop-up tab, toasts, return-to-tab check, Open Bot, load error, disconnect; backend 94 pass)  - [ ] G4 run it
 - [x] G5 code review (strict, fresh agent; pass)  - [x] G6 security (fresh agent; pass)  - [x] G7 docs sync (rebuild plan §7 status shape)
-- [ ] G8 PR message  - [ ] G9 human review  - [ ] G10 release plan (ship together with the backend)  - [ ] G11 changelog
+- [ ] G8 PR message  - [ ] G9 human review (skipped: user asked to merge directly on 2026-12-08)  - [ ] G10 release plan (ship together with the backend)  - [x] G11 changelog
 
 ## Done when (acceptance checks)
 - [x] No code builds `connect_<email>` any more (grep is clean)
 - [x] Connect fetches `GET /telegram/link` on click, with a loading state, then opens the link; errors show a toast
-- [ ] Root `CHANGELOG.md` entry added
+- [x] Root `CHANGELOG.md` entry added
 - [ ] Worktree and branch removed after merge
 
 ## Notes (2026-12-08)
