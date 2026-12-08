@@ -82,6 +82,8 @@ describe('PeriodProvider', () => {
       '{"preset":"yearly"}',
       '{"preset":"custom","from":"2026-12-09","to":"2026-12-01"}',
       '{"preset":"custom","from":"bad"}',
+      // 31 February would roll over to 3 March
+      '{"preset":"custom","from":"2026-02-31","to":"2026-03-05"}',
     ]) {
       window.sessionStorage.setItem(PERIOD_STORAGE_KEY, junk);
       const { result, unmount } = renderPeriod();

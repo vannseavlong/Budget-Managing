@@ -33,8 +33,14 @@ function parseDay(value: unknown): Date | null {
   if (typeof value !== 'string') return null;
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   if (!m) return null;
-  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-  return Number.isNaN(d.getTime()) ? null : d;
+  const [year, month, day] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const d = new Date(year, month - 1, day);
+  // Reject days that roll over (2026-02-31 would become 3 March).
+  return d.getFullYear() === year &&
+    d.getMonth() === month - 1 &&
+    d.getDate() === day
+    ? d
+    : null;
 }
 
 export function serializePeriod(period: DateRangeValue): string {
