@@ -18,6 +18,8 @@ interface PlannerHeaderProps {
   onToday: () => void;
   /** Tapping the title opens the plan for the whole visible period. */
   onTitleClick: () => void;
+  /** While data loads (or failed), the plan for the period can't be set. */
+  titleDisabled?: boolean;
 }
 
 export function PlannerHeader({
@@ -29,6 +31,7 @@ export function PlannerHeader({
   onNext,
   onToday,
   onTitleClick,
+  titleDisabled = false,
 }: PlannerHeaderProps) {
   const unit = PERIOD_LABEL[view].toLowerCase();
   return (
@@ -37,8 +40,9 @@ export function PlannerHeader({
         <button
           type="button"
           onClick={onTitleClick}
+          disabled={titleDisabled}
           aria-label={`Set plan for ${title}`}
-          className="rounded-md text-left text-lg font-semibold text-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring md:text-xl"
+          className="rounded-md text-left text-lg font-semibold text-foreground outline-none enabled:hover:underline focus-visible:ring-2 focus-visible:ring-ring md:text-xl"
         >
           {title}
         </button>

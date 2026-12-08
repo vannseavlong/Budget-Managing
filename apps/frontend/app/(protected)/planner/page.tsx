@@ -16,6 +16,7 @@ import {
   formatLongDate,
   formatMoney,
   formatMonthTitle,
+  formatShortDate,
   formatWeekTitle,
   sourceHint,
 } from '@/components/planner/format';
@@ -94,17 +95,16 @@ export default function PlannerPage() {
     return Array.from({ length: 7 }, (_, i) => addDays(monday, i));
   }, [weekKey]);
 
-  // The exact local days on screen
-  const [rangeFrom, rangeTo] =
-    view === 'month'
-      ? [weeks[0][0], weeks[weeks.length - 1][6]]
-      : view === 'week'
-        ? [weekFrom, weekTo]
-        : [selected, selected];
+  // Every view loads the whole month grid around the selected day: the
+  // week and the day (and the rail's "This week's plan") always fall inside
+  // it, and stepping within a month needs no new request.
+  const rangeFrom = weeks[0][0];
+  const rangeTo = weeks[weeks.length - 1][6];
 
   const {
     plans,
     loading: plansLoading,
+    isStale: plansStale,
     error: plansError,
     refetch: refetchPlans,
     savePlan,
@@ -113,14 +113,18 @@ export default function PlannerPage() {
   const {
     transactions,
     loading: transactionsLoading,
+    isStale: transactionsStale,
     error: transactionsError,
     refetch: refetchTransactions,
   } = useTransactions(
     {
-      // The visible range's exact local days, so older periods aren't cut
-      // off by the newest-500 default
-      date_from: rangeFrom.toISOString(),
-      date_to: endOfDay(rangeTo).toISOString(),
+      // The grid's local days (so older months aren't cut off by the
+      // newest-500 default), padded a day each side: the API compares bare
+      // YYYY-MM-DD dates as UTC midnight, which drops edge days west of
+      // UTC. spentByDay buckets by exact local day, so the extra rows are
+      // simply never shown.
+      date_from: addDays(rangeFrom, -1).toISOString(),
+      date_to: endOfDay(addDays(rangeTo, 1)).toISOString(),
     },
     { keepPreviousData: true }
   );
@@ -147,8 +151,6 @@ export default function PlannerPage() {
   const weekPlanned = plannedBetween(index, weekFrom, weekTo);
   const weekSpent = spentBetween(spent, weekFrom, weekTo);
   const weekHasPlan = hasPlanBetween(index, weekFrom, weekTo);
-  const shortDay = (d: Date) =>
-    d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
   /** Show a month; select today in the current month, else its 1st. */
   const showMonth = (date: Date) => {
@@ -209,7 +211,10 @@ export default function PlannerPage() {
   };
 
   const error = plansError ?? transactionsError;
-  const loading = plansLoading || transactionsLoading;
+  // Stale: the previous month is still on screen while this one loads.
+  // Show the skeleton rather than its numbers under the new title.
+  const loading =
+    plansLoading || transactionsLoading || plansStale || transactionsStale;
 
   const targetPlan = planTarget
     ? findPlan(index, planTarget.period, planTarget.date)
@@ -274,6 +279,7 @@ export default function PlannerPage() {
         onNext={() => step(1)}
         onToday={goToday}
         onTitleClick={() => setPlanTarget({ period: view, date: selected })}
+        titleDisabled={loading || !!error}
       />
 
       <div className="lg:flex lg:items-start lg:gap-6">
@@ -283,8 +289,9 @@ export default function PlannerPage() {
             selected={selected}
             onSelect={setSelected}
             onMonthChange={showMonth}
+            loading={loading || !!error}
             week={{
-              label: `${shortDay(weekFrom)} – ${shortDay(weekTo)}`,
+              label: `${formatShortDate(weekFrom)} – ${formatShortDate(weekTo)}`,
               planned: weekPlanned,
               spent: weekSpent,
               hasPlan: weekHasPlan,
