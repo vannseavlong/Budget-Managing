@@ -45,13 +45,10 @@ const ROWS = [
   income({ id: 'c', source: 'Bonus', amount: 800, status: 'cancelled' }),
 ];
 
-// The hook writes through swr's global `mutate`, so the tests share the
-// default cache; a new year per test keeps their cache keys apart.
-let year = 2100;
+const year = 2026;
 function renderCard() {
-  year += 1;
   return render(
-    <SWRConfig value={{ dedupingInterval: 0 }}>
+    <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
       <MonthlyIncomeCard year={year} month={12} />
     </SWRConfig>
   );
