@@ -4,6 +4,7 @@ import { ValidationError } from 'longcelot-sheet-db';
 import { AuthenticatedRequest } from '../../middleware/auth';
 import { getUserTable } from '../../services/sheetDb/userContext';
 import { logger } from '../../utils/logger';
+import { DEBT_LINKED_MESSAGE } from '../debts/types';
 import { SAVINGS_LINKED_MESSAGE, updateTransactionSchema } from './types';
 import { toTransactionResponse, TransactionRecord } from './mapper';
 
@@ -39,6 +40,14 @@ export async function updateTransaction(
       res.status(409).json({
         success: false,
         message: SAVINGS_LINKED_MESSAGE,
+      });
+      return;
+    }
+
+    if (existingTransaction.source === 'debt') {
+      res.status(409).json({
+        success: false,
+        message: DEBT_LINKED_MESSAGE,
       });
       return;
     }

@@ -13,6 +13,8 @@ import settingsSchema from './schemas/user/settings';
 import spendingPlansSchema from './schemas/user/spendingPlans';
 import savingsGoalsSchema from './schemas/user/savingsGoals';
 import savingsEntriesSchema from './schemas/user/savingsEntries';
+import debtsSchema from './schemas/user/debts';
+import debtPaymentsSchema from './schemas/user/debtPayments';
 
 export interface AdminOAuthTokens {
   access_token: string;
@@ -120,6 +122,8 @@ export async function getAdapter(): Promise<SheetAdapter> {
     adapter.registerSchema(spendingPlansSchema);
     adapter.registerSchema(savingsGoalsSchema);
     adapter.registerSchema(savingsEntriesSchema);
+    adapter.registerSchema(debtsSchema);
+    adapter.registerSchema(debtPaymentsSchema);
 
     return adapter;
   })();
