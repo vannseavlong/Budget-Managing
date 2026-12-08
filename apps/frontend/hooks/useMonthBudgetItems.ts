@@ -4,6 +4,15 @@ import BudgetsService, { Budget, BudgetItem } from '@/lib/budgets-service';
 const NO_ITEMS: BudgetItem[] = [];
 
 /**
+ * Cache key for a budget's raw items. It starts with 'budget-items' so
+ * filters that revalidate every `['budget-items', …]` key (budget copy)
+ * cover it too; the third part keeps it apart from useBudget's UI-shaped
+ * entry. useBudget drops it after every item save or delete.
+ */
+export const rawBudgetItemsKey = (budgetId: string) =>
+  ['budget-items', budgetId, 'raw'] as const;
+
+/**
  * Read-only budget items for one month, with their category ids (the
  * budget page's `useBudget` maps items to a UI shape without them). Shares
  * the `['budgets', year, month]` cache entry with `useBudget`; the items
@@ -23,9 +32,8 @@ export function useMonthBudgetItems(year: number, month: number) {
     data: itemsData,
     error: itemsError,
     mutate: mutateItems,
-  } = useSWR<BudgetItem[]>(
-    budget ? ['summary-budget-items', budget.id] : null,
-    () => BudgetsService.getBudgetItems(budget!.id)
+  } = useSWR<BudgetItem[]>(budget ? rawBudgetItemsKey(budget.id) : null, () =>
+    BudgetsService.getBudgetItems(budget!.id)
   );
 
   const loading =

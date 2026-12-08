@@ -1,7 +1,8 @@
 import { createElement, type ReactNode } from 'react';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { SWRConfig } from 'swr';
 import { useMonthBudgetItems } from '../../hooks/useMonthBudgetItems';
+import { useBudget } from '../../hooks/useBudget';
 import BudgetsService from '../../lib/budgets-service';
 
 jest.mock('../../lib/budgets-service');
@@ -63,5 +64,41 @@ describe('useMonthBudgetItems', () => {
     });
     await waitFor(() => expect(result.current.error).toBe('Sheet down'));
     expect(result.current.loading).toBe(false);
+  });
+});
+
+describe('editing on the budget page', () => {
+  // useBudget writes through SWR's global mutate, so this test uses the
+  // global cache (a month no other test uses).
+  const globalWrapper = ({ children }: { children: ReactNode }) =>
+    createElement(
+      SWRConfig,
+      { value: { dedupingInterval: 0, shouldRetryOnError: false } },
+      children
+    );
+
+  it('reloads the summary copy of the items after a save', async () => {
+    const june = { id: 'b-june', year: 2026, month: 6 } as never;
+    const before = { ...(item as object), id: 'j1', amount: 100 } as never;
+    const after = { ...(item as object), id: 'j1', amount: 250 } as never;
+    mocked.getBudgets.mockResolvedValue([june]);
+    mocked.getBudgetItems.mockResolvedValue([before]);
+    mocked.updateBudgetItem.mockResolvedValue(after);
+
+    const { result } = renderHook(
+      () => ({
+        summary: useMonthBudgetItems(2026, 6),
+        budget: useBudget({ year: 2026, month: 6 }),
+      }),
+      { wrapper: globalWrapper }
+    );
+    await waitFor(() => expect(result.current.summary.items).toEqual([before]));
+    await waitFor(() => expect(result.current.budget.loading).toBe(false));
+
+    mocked.getBudgetItems.mockResolvedValue([after]);
+    await act(async () => {
+      await result.current.budget.updateBudgetItem('j1', { amount: 250 });
+    });
+    await waitFor(() => expect(result.current.summary.items).toEqual([after]));
   });
 });
