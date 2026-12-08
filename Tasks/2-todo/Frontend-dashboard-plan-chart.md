@@ -20,6 +20,7 @@ A card for the selected month with two cumulative lines by day (planned vs. spen
 - G6 not required: no auth/data handling beyond existing validated endpoints. G9 optional. G10 not required for T2
 
 ## Done when (acceptance checks)
+- [ ] The chart card links to `/planner` (the only way to reach the planner on phones: the bottom nav has no Planner item; found in the Frontend-planner-month review)
 - [ ] Two lines (planned and actual) using `--chart-*` colours, a legend, and a tooltip showing both values plus the difference for the day
 - [ ] Actual line stops at today for the current month; past months show the full month
 - [ ] No plans set → empty state "Set a plan in Planner" linking to `/planner`
