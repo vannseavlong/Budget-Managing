@@ -91,18 +91,15 @@ export function MonthGrid({
             const isSelected = key === selectedKey;
             const label = `${formatDayTitle(date)}: ${
               stats.source ? `planned ${formatMoney(stats.planned)}` : 'no plan'
-            }, spent ${formatMoney(stats.spent)}`;
+            }, spent ${formatMoney(stats.spent)}${isToday ? ', today' : ''}`;
 
             return (
-              <div
-                key={key}
-                role="cell"
-                aria-current={isSelected ? 'date' : undefined}
-                className="border-r last:border-r-0"
-              >
+              <div key={key} role="cell" className="border-r last:border-r-0">
                 <button
                   type="button"
                   aria-label={label}
+                  aria-current={isToday ? 'date' : undefined}
+                  aria-pressed={isSelected}
                   data-today={isToday || undefined}
                   onClick={() => onDayClick(date)}
                   className={cn(
