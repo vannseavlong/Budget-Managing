@@ -2,6 +2,13 @@
 
 Merges to `develop` across all projects, newest first. Tags: `[Backend]`/`[Frontend]`, plus `[Cross]` for work that spans projects. Format and rules: `Tasks/README.md`.
 
+## 2026-12-08 · [Frontend] feat(frontend): plan vs actual chart on the dashboard
+- Owner: SNLRLONG
+- Task: Tasks/4-testing/Frontend-dashboard-plan-chart.md
+- Branch/PR: feat/dashboard-plan-chart · merged locally to main
+- What changed: Dashboard card with cumulative planned vs. spent lines for the selected month, a Today marker, tooltip with over/under plan, screen-reader summary, "Open planner" link (the phone route to /planner) and a "Set a plan in Planner" empty state
+- Needs: visual check (desktop + 360 px, light + dark)
+
 ## 2026-12-08 · [Frontend] feat(frontend): planner week and day views
 - Owner: SNLRLONG
 - Task: Tasks/4-testing/Frontend-planner-week-day.md

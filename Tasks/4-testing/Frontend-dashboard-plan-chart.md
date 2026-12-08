@@ -14,9 +14,9 @@
 A card for the selected month with two cumulative lines by day (planned vs. spent) and a today marker, built with recharts like the existing charts.
 
 ## Gates (T2)
-- [ ] G1 scope  - [ ] G2 static (`pnpm --filter ./apps/frontend run type-check`; lint script is a stub)  - [ ] G3 tests (new, jest/jsdom)  - [ ] G4 run it (browser, desktop + 360 px, light + dark)
-- [ ] G5 code review (fresh agent)  - [ ] G7 docs sync (if a contract or shared component changes)
-- [ ] G8 PR message  - [ ] G11 changelog
+- [x] G1 scope  - [x] G2 static (`pnpm --filter ./apps/frontend run type-check`; lint script is a stub)  - [x] G3 tests (new, jest/jsdom)  - [ ] G4 run it (browser, desktop + 360 px, light + dark)
+- [x] G5 code review (fresh agent; no must-fix, should-fixes applied)  - [x] G7 docs sync (if a contract or shared component changes)
+- [x] G8 PR message  - [x] G11 changelog
 - G6 not required: no auth/data handling beyond existing validated endpoints. G9 optional. G10 not required for T2
 
 ## Done when (acceptance checks)
@@ -28,3 +28,10 @@ A card for the selected month with two cumulative lines by day (planned vs. spen
 - [ ] Readable at 360 px (fewer axis ticks)
 - [ ] Root `CHANGELOG.md` entry added
 - [ ] Worktree and branch removed after merge
+
+## Notes
+- G4 not run: no browser pass yet; check on production after deploy.
+- G5 fixes: screen-reader summary of the chart; Today moves past midnight; skeleton matches the card; Today label not clipped at month end; leap-year test; loading uses `usePlans().isStale` instead of reading SWR's cache key.
+- Decisions: chart shows the month the selected period ends in; plan/transaction errors stay inside the card; switching month shows the skeleton.
+- Touched outside Touches: two shared-period tests mock `usePlanVsActual` (they render the dashboard).
+- G9 skipped: the user asked to merge straight to main.
