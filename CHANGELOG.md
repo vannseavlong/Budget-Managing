@@ -2,6 +2,34 @@
 
 Merges to `develop` across all projects, newest first. Tags: `[Backend]`/`[Frontend]`, plus `[Cross]` for work that spans projects. Format and rules: `Tasks/README.md`.
 
+## 2026-12-08 · [Frontend] feat(ui): date range picker with presets and Monday weeks
+- Owner: SNLRLONG
+- Task: Tasks/4-testing/Frontend-date-range-picker.md
+- Branch/PR: feat/date-range-picker · merged locally to main
+- What changed: new `DateRangePicker` (presets Today / Last 7-90 days / This and last month / Custom / All time, two months on desktop and one on phones, Apply / Cancel / Reset); calendar no longer remounts on every click; weekly stats now start on Monday
+- Needs: visual check (desktop + 360 px, light + dark); not used by a page yet (Frontend-shared-period wires it in)
+
+## 2026-12-08 · [Backend] feat(backend): spending plans API
+- Owner: SNLRLONG
+- Task: Tasks/4-testing/Backend-spending-plans.md
+- Branch/PR: feat/spending-plans · merged locally to main
+- What changed: new `spending_plans` user tab and `GET/PUT/DELETE /api/v1/plans` for day, week (Monday start) and month spending plans, with duplicate healing
+- Needs: first request per user adds the `spending_plans` tab (auto-sync)
+
+## 2026-12-08 · [Backend] feat(backend): income status
+- Owner: SNLRLONG
+- Task: Tasks/4-testing/Backend-income-status.md
+- Branch/PR: feat/income-status · merged locally to main
+- What changed: incomes get `status` (pending / received / cancelled, old rows read as received) and `expected_date`; income sum returns `{ total (received), received, pending }`; Telegram `/summary` counts received income only
+- Needs: first request per user adds the two columns (auto-sync)
+
+## 2026-12-08 · [Backend] fix(backend): secure Telegram account linking
+- Owner: SNLRLONG
+- Task: Tasks/4-testing/Backend-telegram-secure-linking.md
+- Branch/PR: fix/telegram-secure-linking · merged locally to main
+- What changed: signed, single-use 15-minute connect links (`GET /api/v1/telegram/link`); webhook requires `TELEGRAM_WEBHOOK_SECRET`; bot works in private chats only; `/send` only to your own chat; `/configure` admin-only; debug/test/fix-connection routes removed; chat ids no longer logged
+- Needs: set `TELEGRAM_WEBHOOK_SECRET` (and optionally `TELEGRAM_LINK_SECRET`), re-run `/configure`; every existing Telegram user must reconnect; ship with Frontend-telegram-secure-linking or nobody can connect
+
 ## 2026-12-07 · [Frontend] feat(ui): button loading states and one-pass page skeletons
 - Owner: SNLRLONG
 - Task: Tasks/4-testing/Frontend-loading-states.md
