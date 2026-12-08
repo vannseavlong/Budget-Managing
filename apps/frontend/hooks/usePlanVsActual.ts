@@ -1,9 +1,43 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { unstable_serialize, useSWRConfig } from 'swr';
 import { usePlans } from '@/hooks/usePlans';
 import { useTransactions } from '@/hooks/useTransactions';
-import { dayKey } from '@/lib/plan-math';
+import { dayKey, parseDayKey } from '@/lib/plan-math';
 import { buildPlanVsActualSeries } from '@/lib/plan-chart';
+
+/**
+ * Today's local day as `YYYY-MM-DD`. Moves on at midnight, and is checked
+ * again when the tab comes back into view (timers sleep with the device).
+ */
+export function useTodayKey(): string {
+  const [today, setToday] = useState(() => dayKey(new Date()));
+
+  useEffect(() => {
+    const update = () => setToday(dayKey(new Date()));
+    const now = new Date();
+    const nextMidnight = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() + 1
+    );
+    const timer = window.setTimeout(
+      update,
+      nextMidnight.getTime() - now.getTime() + 1000
+    );
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') update();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', update);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', update);
+    };
+  }, [today]);
+
+  return today;
+}
 
 /**
  * Plans and spending for one month, as the Plan vs Actual chart's series.
@@ -29,6 +63,9 @@ export function usePlanVsActual(year: number, month: number) {
     error: transactionsError,
     refetch: refetchTransactions,
   } = useTransactions({
+    // The backend filters by date before paging (newest first, at most
+    // 500 a page), so the cap only bites past 500 transactions in one
+    // month; the oldest days of such a month would be missing.
     date_from: first.toISOString(),
     date_to: new Date(year, monthIndex + 1, 0, 23, 59, 59, 999).toISOString(),
   });
@@ -43,6 +80,7 @@ export function usePlanVsActual(year: number, month: number) {
   const error = plansError ?? transactionsError;
   const loading = !error && (!plansLoaded || transactionsLoading);
 
+  const todayKey = useTodayKey();
   const series = useMemo(
     () =>
       buildPlanVsActualSeries(
@@ -50,9 +88,9 @@ export function usePlanVsActual(year: number, month: number) {
         monthIndex,
         plans,
         transactions,
-        new Date()
+        parseDayKey(todayKey)
       ),
-    [year, monthIndex, plans, transactions]
+    [year, monthIndex, plans, transactions, todayKey]
   );
 
   return {

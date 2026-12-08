@@ -1,7 +1,7 @@
 import { createElement, type ReactNode } from 'react';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { SWRConfig } from 'swr';
-import { usePlanVsActual } from '../../hooks/usePlanVsActual';
+import { usePlanVsActual, useTodayKey } from '../../hooks/usePlanVsActual';
 import { PlansService } from '../../lib/plans-service';
 import { TransactionsService } from '../../lib/transactions-service';
 import type { Plan } from '../../types/plans';
@@ -68,23 +68,25 @@ describe('usePlanVsActual', () => {
   });
 
   it("stays loading on a month change until that month's plans arrive", async () => {
-    let resolveDec: (value: Plan[]) => void = () => {};
+    let resolveNov: (value: Plan[]) => void = () => {};
     plans.getPlans
       .mockResolvedValueOnce([])
-      .mockReturnValueOnce(new Promise((r) => (resolveDec = r)));
-    const { result, rerender } = renderMonth(2026, 11);
+      .mockReturnValueOnce(new Promise((r) => (resolveNov = r)));
+    const { result, rerender } = renderMonth(2026, 10);
     await waitFor(() => expect(result.current.loading).toBe(false));
 
-    rerender({ y: 2026, m: 12 });
-    // usePlans still holds November's (empty) plans here
+    rerender({ y: 2026, m: 11 });
+    // November's transactions arrive (12 spent on the 2nd) while usePlans
+    // still holds October's (empty) plans
     await waitFor(() =>
-      expect(transactions.getTransactions).toHaveBeenCalledTimes(2)
+      expect(result.current.series.points[1]).toMatchObject({
+        date: '2026-11-02',
+        actual: 12,
+      })
     );
-    // Let December's transactions settle; only its plans are still pending
-    await new Promise((r) => setTimeout(r, 20));
     expect(result.current.loading).toBe(true);
 
-    resolveDec([decPlan]);
+    resolveNov([{ ...decPlan, start_date: '2026-11-01', amount: 300 }]);
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.series.hasPlan).toBe(true);
   });
@@ -96,5 +98,30 @@ describe('usePlanVsActual', () => {
       expect(result.current.error).toBe('Plans are unavailable')
     );
     expect(result.current.loading).toBe(false);
+  });
+});
+
+describe('useTodayKey', () => {
+  afterEach(() => jest.useRealTimers());
+
+  it('moves to the next day after midnight', () => {
+    jest.useFakeTimers({ now: new Date(2026, 11, 8, 23, 59, 30) });
+    const { result } = renderHook(() => useTodayKey());
+    expect(result.current).toBe('2026-12-08');
+    act(() => {
+      jest.advanceTimersByTime(60_000);
+    });
+    expect(result.current).toBe('2026-12-09');
+  });
+
+  it('catches up when the tab comes back into view', () => {
+    jest.useFakeTimers({ now: new Date(2026, 11, 8, 12) });
+    const { result } = renderHook(() => useTodayKey());
+    // The device slept through midnight: no timer fired
+    jest.setSystemTime(new Date(2026, 11, 9, 9));
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect(result.current).toBe('2026-12-09');
   });
 });
