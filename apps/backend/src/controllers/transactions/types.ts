@@ -58,20 +58,23 @@ export const IMPORT_MAX_ROWS = 500;
  * `YYYY-MM-DD` that is a real calendar day (rejects 2026-02-30), from 1970
  * to a year ahead.
  */
-const isoDay = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD')
-  .refine((value) => {
-    const parsed = new Date(`${value}T00:00:00.000Z`);
-    return (
-      !Number.isNaN(parsed.getTime()) &&
-      parsed.toISOString().slice(0, 10) === value
-    );
-  }, 'Invalid calendar date')
-  .refine((value) => {
-    const at = Date.parse(`${value}T00:00:00.000Z`);
-    return at >= 0 && at <= Date.now() + 366 * 24 * 60 * 60 * 1000;
-  }, 'Date must be between 1970-01-01 and one year from now');
+const isoDay = z.string().superRefine((value, ctx) => {
+  // One issue per bad date: Zod would run every check otherwise.
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    ctx.addIssue({ code: 'custom', message: 'Date must be YYYY-MM-DD' });
+    return;
+  }
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  const at = parsed.getTime();
+  if (Number.isNaN(at) || parsed.toISOString().slice(0, 10) !== value) {
+    ctx.addIssue({ code: 'custom', message: 'Invalid calendar date' });
+  } else if (at < 0 || at > Date.now() + 366 * 24 * 60 * 60 * 1000) {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'Date must be between 1970-01-01 and one year from now',
+    });
+  }
+});
 
 /**
  * One parsed bank-statement row. Same money/name rules as a manual

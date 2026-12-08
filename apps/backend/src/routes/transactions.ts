@@ -21,6 +21,8 @@ const router: Router = Router();
 export const importLimiter = rateLimit({
   windowMs: 60 * 1000,
   limit: 10,
+  // Only imports that ran count: fixing a 400 or waiting out a 409 is free.
+  skipFailedRequests: true,
   keyGenerator: (req) => (req as AuthenticatedRequest).user!.email,
   message: {
     success: false,

@@ -135,7 +135,8 @@ export async function importTransactions(
       transactionsTable.findMany({ includeDeleted: true }),
     ]);
 
-    // Only the user's own categories (hard-deleted); name from the sheet.
+    // The user's own categories (hard-deleted, so every row is live); the
+    // stored name comes from here, not the client.
     const categoryNames = new Map<string, string>();
     for (const category of categories) {
       categoryNames.set(String(category._id), String(category.name ?? ''));

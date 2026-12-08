@@ -412,20 +412,38 @@ describe('POST /api/v1/transactions/import', () => {
     expect(res.body.errors.map((e: any) => e.index)).toEqual([0, 1]);
   });
 
-  it('checks goal alerts once, with the latest date not in the future', async () => {
-    const today = new Date().toISOString().slice(0, 10);
+  it('checks goal alerts once, with the latest imported date', async () => {
     await post({
       rows: [
         row({ date: '2026-01-05' }),
-        row({ date: today }),
+        row({ date: '2026-03-09' }),
         row({ date: '2026-01-02' }),
       ],
     });
     expect(scheduleGoalAlerts).toHaveBeenCalledTimes(1);
     expect(scheduleGoalAlerts).toHaveBeenCalledWith(
       { email: currentUser.email, spreadsheetId: 'sheetA' },
-      `${today}T12:00:00.000Z`
+      '2026-03-09T12:00:00.000Z'
     );
+  });
+
+  it('checks goal alerts with now when a row is dated after now', async () => {
+    const tomorrow = new Date(Date.now() + 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    const before = Date.now();
+    await post({
+      rows: [row({ date: '2026-01-05' }), row({ date: tomorrow })],
+    });
+    const [, date] = (scheduleGoalAlerts.mock.calls[0] as unknown[]) ?? [];
+    const at = Date.parse(String(date));
+    expect(at).toBeGreaterThanOrEqual(before);
+    expect(at).toBeLessThanOrEqual(Date.now());
+  });
+
+  it('reports one error per bad date', async () => {
+    const res = await post({ rows: [row({ date: 'abc' })] });
+    expect(res.body.errors).toHaveLength(1);
   });
 
   it('limits each user to 10 imports a minute', async () => {
@@ -435,5 +453,12 @@ describe('POST /api/v1/transactions/import', () => {
     }
     expect(statuses.slice(0, 10).every((s) => s === 200)).toBe(true);
     expect(statuses[10]).toBe(429);
+  });
+
+  it('does not count failed requests against the import limit', async () => {
+    for (let i = 0; i < 12; i += 1) {
+      expect((await post({ rows: [] })).status).toBe(400);
+    }
+    expect((await post({ rows: [row()] })).status).toBe(200);
   });
 });
