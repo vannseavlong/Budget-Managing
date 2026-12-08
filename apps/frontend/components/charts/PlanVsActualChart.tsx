@@ -85,13 +85,51 @@ const compactMoney = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 1,
 });
 
+const shortDate = (key: string) =>
+  parseDayKey(key).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+  });
+
+function differenceText(planned: number, actual: number): string {
+  const diff = Math.round((actual - planned) * 100) / 100;
+  if (diff > 0) return `${formatMoney(diff)} over plan`;
+  if (diff < 0) return `${formatMoney(-diff)} under plan`;
+  return 'On plan';
+}
+
+/**
+ * Text alternative for the chart, e.g. `Through Dec 8: planned $80,
+ * spent $92.5, $12.5 over plan. Month plan $310.` Uses the last day with
+ * spending data (the month's last day for a past month); a future month
+ * only states its plan.
+ */
+export function describePlanVsActual(series: PlanVsActualSeries): string {
+  const { points } = series;
+  if (points.length === 0) return '';
+  const monthPlan = `Month plan ${formatMoney(points[points.length - 1].planned)}.`;
+  const last = [...points].reverse().find((p) => p.actual !== null);
+  if (!last || last.actual === null) return `${monthPlan} No spending yet.`;
+  return (
+    `Through ${shortDate(last.date)}: planned ${formatMoney(last.planned)}, ` +
+    `spent ${formatMoney(last.actual)}, ` +
+    `${differenceText(last.planned, last.actual)}. ${monthPlan}`
+  );
+}
+
 /** The two cumulative lines with a today marker. */
 export function PlanVsActualChart({ series }: { series: PlanVsActualSeries }) {
   const wide = useMediaQuery('(min-width: 640px)');
   const days = series.points.length;
+  // Centred over the line the label would be cut off on the last days
+  const todayNearEnd = series.todayDay !== null && series.todayDay > days - 2;
 
   return (
-    <div className="w-full h-64 md:h-80">
+    <div
+      className="w-full h-64 md:h-80"
+      role="img"
+      aria-label={`Plan vs actual spending. ${describePlanVsActual(series)}`}
+    >
       <ResponsiveContainer width="100%" height="100%">
         <LineChart
           data={series.points}
@@ -135,7 +173,7 @@ export function PlanVsActualChart({ series }: { series: PlanVsActualSeries }) {
               strokeDasharray="4 4"
               label={{
                 value: 'Today',
-                position: 'top',
+                position: todayNearEnd ? 'insideTopRight' : 'top',
                 fontSize: 12,
                 fill: 'var(--muted-foreground)',
               }}
@@ -178,10 +216,7 @@ interface TooltipProps {
 export function PlanVsActualTooltip({ active, payload }: TooltipProps) {
   const point = payload?.[0]?.payload;
   if (!active || !point) return null;
-  const date = parseDayKey(point.date).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-  });
+  const date = shortDate(point.date);
   const diff =
     point.actual === null
       ? null
@@ -215,11 +250,7 @@ export function PlanVsActualTooltip({ active, payload }: TooltipProps) {
               : 'text-emerald-600 dark:text-emerald-400'
           )}
         >
-          {diff > 0
-            ? `${formatMoney(diff)} over plan`
-            : diff < 0
-              ? `${formatMoney(-diff)} under plan`
-              : 'On plan'}
+          {differenceText(point.planned, point.actual as number)}
         </p>
       )}
     </div>

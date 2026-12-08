@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import {
   PlanVsActualCard,
   PlanVsActualTooltip,
+  describePlanVsActual,
 } from '../../components/charts/PlanVsActualChart';
 import { buildPlanVsActualSeries } from '../../lib/plan-chart';
 
@@ -102,6 +103,44 @@ describe('PlanVsActualCard', () => {
     expect(onRetry).toHaveBeenCalled();
     // The header link stays usable
     expect(screen.getByRole('link', { name: 'Open planner' })).toBeVisible();
+  });
+});
+
+describe('text alternative', () => {
+  it('labels the chart with a summary through today', () => {
+    renderCard({});
+    // Dec 1-8 planned 10 a day; 50 spent on Dec 2
+    expect(
+      screen.getByRole('img', {
+        name: 'Plan vs actual spending. Through Dec 8: planned $80, spent $50, $30 under plan. Month plan $310.',
+      })
+    ).toBeInTheDocument();
+  });
+
+  it('summarises a past month through its last day', () => {
+    const series = buildPlanVsActualSeries(
+      2026,
+      10,
+      [{ period: 'month', start_date: '2026-11-01', amount: 300 }],
+      [{ date: '2026-11-03', amount: 312.5 }],
+      NOW
+    );
+    expect(describePlanVsActual(series)).toBe(
+      'Through Nov 30: planned $300, spent $312.5, $12.5 over plan. Month plan $300.'
+    );
+  });
+
+  it('states only the plan for a future month', () => {
+    const series = buildPlanVsActualSeries(
+      2027,
+      0,
+      [{ period: 'month', start_date: '2027-01-01', amount: 310 }],
+      [],
+      NOW
+    );
+    expect(describePlanVsActual(series)).toBe(
+      'Month plan $310. No spending yet.'
+    );
   });
 });
 
