@@ -1,4 +1,4 @@
-import useSWR from 'swr';
+import useSWR, { unstable_serialize, useSWRConfig } from 'swr';
 import { TransactionsService } from '@/lib/transactions-service';
 import type {
   Transaction,
@@ -17,7 +17,10 @@ export const ALL_TRANSACTIONS_PER_PAGE = 500;
 
 const NO_TRANSACTIONS: Transaction[] = [];
 
-export function useTransactions(filters?: TransactionFilters) {
+export function useTransactions(
+  filters?: TransactionFilters,
+  options?: { keepPreviousData?: boolean }
+) {
   const perPage = filters?.per_page ?? ALL_TRANSACTIONS_PER_PAGE;
   const categoryId = filters?.category_id;
   const dateFrom = filters?.date_from;
@@ -25,13 +28,17 @@ export function useTransactions(filters?: TransactionFilters) {
 
   const key = ['transactions', perPage, categoryId, dateFrom, dateTo];
 
-  const { data, error, mutate } = useSWR<Transaction[]>(key, () =>
-    TransactionsService.getTransactions({
-      per_page: perPage,
-      category_id: categoryId,
-      date_from: dateFrom,
-      date_to: dateTo,
-    })
+  const { cache } = useSWRConfig();
+  const { data, error, mutate } = useSWR<Transaction[]>(
+    key,
+    () =>
+      TransactionsService.getTransactions({
+        per_page: perPage,
+        category_id: categoryId,
+        date_from: dateFrom,
+        date_to: dateTo,
+      }),
+    { keepPreviousData: options?.keepPreviousData ?? false }
   );
   const transactions = data ?? NO_TRANSACTIONS;
   // Loading only until the first data (or a final error) arrives; later
@@ -65,10 +72,11 @@ export function useTransactions(filters?: TransactionFilters) {
   return {
     transactions,
     loading,
-    // Only a failed first load is reported; if we already have data, a
-    // failed background refresh keeps showing it.
+    // A failed refresh of data this key already has keeps showing it. A
+    // failed load of a new key is reported even when keepPreviousData is
+    // still showing the previous key's rows.
     error:
-      data === undefined && error
+      error && cache.get(unstable_serialize(key))?.data === undefined
         ? error instanceof Error
           ? error.message
           : 'Failed to load'

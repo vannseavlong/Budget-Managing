@@ -94,6 +94,13 @@ export const API_ENDPOINTS = {
   ADMIN: {
     STATS: `${API_BASE_URL}/api/v1/admin/stats`,
   },
+
+  // Spending plans (planner calendar)
+  PLANS: {
+    LIST: `${API_BASE_URL}/api/v1/plans`,
+    UPSERT: `${API_BASE_URL}/api/v1/plans`,
+    DELETE: (id: string) => `${API_BASE_URL}/api/v1/plans/${id}`,
+  },
 } as const;
 
 export default API_ENDPOINTS;
