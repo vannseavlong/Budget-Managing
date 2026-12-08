@@ -102,6 +102,18 @@ export const API_ENDPOINTS = {
     UPSERT: `${API_BASE_URL}/api/v1/plans`,
     DELETE: (id: string) => `${API_BASE_URL}/api/v1/plans/${id}`,
   },
+
+  // Savings pots and their deposits / withdrawals
+  SAVINGS: {
+    LIST: `${API_BASE_URL}/api/v1/savings`,
+    CREATE: `${API_BASE_URL}/api/v1/savings`,
+    GET: (id: string) => `${API_BASE_URL}/api/v1/savings/${id}`,
+    UPDATE: (id: string) => `${API_BASE_URL}/api/v1/savings/${id}`,
+    DELETE: (id: string) => `${API_BASE_URL}/api/v1/savings/${id}`,
+    ENTRIES: (id: string) => `${API_BASE_URL}/api/v1/savings/${id}/entries`,
+    ENTRY: (id: string, entryId: string) =>
+      `${API_BASE_URL}/api/v1/savings/${id}/entries/${entryId}`,
+  },
 } as const;
 
 export default API_ENDPOINTS;
