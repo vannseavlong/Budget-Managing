@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { unstable_serialize, useSWRConfig } from 'swr';
 import { usePlans } from '@/hooks/usePlans';
 import { useTransactions } from '@/hooks/useTransactions';
 import { dayKey, parseDayKey } from '@/lib/plan-math';
@@ -54,6 +53,8 @@ export function usePlanVsActual(year: number, month: number) {
 
   const {
     plans,
+    loading: plansLoading,
+    isStale: plansStale,
     error: plansError,
     refetch: refetchPlans,
   } = usePlans(from, to);
@@ -70,15 +71,11 @@ export function usePlanVsActual(year: number, month: number) {
     date_to: new Date(year, monthIndex + 1, 0, 23, 59, 59, 999).toISOString(),
   });
 
-  // usePlans keeps the previous range's plans on screen while a new one
-  // loads; the chart counts as loading until this month's plans are in, so
-  // it never draws another month's plans (or "no plans") for a moment.
-  const { cache } = useSWRConfig();
-  const plansLoaded =
-    cache.get(unstable_serialize(['plans', from, to]))?.data !== undefined;
-
   const error = plansError ?? transactionsError;
-  const loading = !error && (!plansLoaded || transactionsLoading);
+  // usePlans keeps the previous range's plans on screen while a new one
+  // loads (isStale); the chart counts as loading until this month's plans
+  // are in, so it never draws another month's plans (or "no plans").
+  const loading = !error && (plansLoading || plansStale || transactionsLoading);
 
   const todayKey = useTodayKey();
   const series = useMemo(
