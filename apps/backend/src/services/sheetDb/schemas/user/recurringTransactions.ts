@@ -20,13 +20,14 @@ export default defineTable({
   softDelete: true,
   columns: {
     name: string().required().min(1).max(100),
-    amount: number().required().min(0),
+    amount: number().required().min(0.01),
     category_id: string().required().ref('categories._id'),
     category_name: string(),
     frequency: string().enum(['weekly', 'monthly', 'yearly']).required(),
     start_date: string().required().pattern(DAY),
     end_date: string().pattern(DAY),
-    // Empty reads as active.
+    // Empty reads as active; lsdb reads only TRUE/1 as true, so a
+    // hand-typed `yes` pauses the rule.
     active: boolean().default(true),
     // The last occurrence already generated (or skipped as existing).
     last_generated_date: string().pattern(DAY),

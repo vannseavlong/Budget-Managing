@@ -1,12 +1,23 @@
 import { Response } from 'express';
 import { SheetUser } from '../../services/linkedExpense';
 import { getUserTable } from '../../services/sheetDb/userContext';
+import { RunGuard } from '../../utils/runGuard';
 import { LsdbRecord } from './types';
 
 export { sendError } from '../../utils/sendError';
 export type { SheetUser };
 
 type Table = Awaited<ReturnType<typeof getUserTable>>;
+
+/**
+ * Sheets with a run going in this process. Besides refusing a second run,
+ * PUT/DELETE of a rule wait it out (409): the run's final write of
+ * `last_generated_date` would otherwise undo a resume made meanwhile.
+ */
+export const runsInProgress = new RunGuard();
+
+export const RUN_IN_PROGRESS_MESSAGE =
+  'Recurring transactions are being generated; try again in a moment.';
 
 export const INVALID_CATEGORY_MESSAGE =
   'Invalid category ID or category does not belong to user';

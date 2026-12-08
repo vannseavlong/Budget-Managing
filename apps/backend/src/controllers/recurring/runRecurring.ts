@@ -8,14 +8,13 @@ import {
 } from '../../services/transactions/createTransactionRecord';
 import { logger } from '../../utils/logger';
 import { dayToTimestamp, utcToday } from '../../utils/money';
-import { RunGuard } from '../../utils/runGuard';
 import { safeError } from '../../utils/safeError';
 import {
   TransactionRecord,
   toTransactionResponse,
 } from '../transactions/mapper';
 import { dueOccurrences, isValidSchedule } from './schedule';
-import { SheetUser, rulesTable } from './store';
+import { SheetUser, rulesTable, runsInProgress } from './store';
 import {
   LsdbRecord,
   MAX_OCCURRENCES_PER_RULE,
@@ -24,9 +23,6 @@ import {
   ruleAmount,
   scheduleOf,
 } from './types';
-
-/** Sheets with a run going in this process (one at a time, see RunGuard). */
-const runsInProgress = new RunGuard();
 
 /** Dedupe key of an occurrence; unique per rule and day. */
 export const occurrenceSourceId = (ruleId: string, day: string) =>
@@ -59,8 +55,12 @@ function lastDoneDay(plan: RulePlan, written: number): string | null {
 
 /**
  * Moves each rule's `last_generated_date` up to its last done occurrence.
- * Best effort: a failed update is logged, and the next run recomputes the
- * same occurrences and skips them by `source_id`, so nothing duplicates.
+ * lsdb has no bulk update, so each is a tab read plus a row write (about 2
+ * Sheets calls per rule that had something due).
+ *
+ * Best effort: on the first failed update (most likely a quota error) the
+ * rest are left too; the next run recomputes the same occurrences and skips
+ * them by `source_id`, so nothing duplicates.
  */
 async function advanceRules(
   user: SheetUser,
@@ -78,9 +78,10 @@ async function advanceRules(
       });
     } catch (error) {
       logger.warn(
-        `Could not advance recurring rule ${plan.rule._id}`,
+        `Could not advance recurring rule ${plan.rule._id}; left the rest`,
         safeError(error)
       );
+      return;
     }
   }
 }
@@ -199,7 +200,7 @@ export async function runRecurring(req: Request, res: Response): Promise<void> {
           // The category's current name, not the copy on the rule.
           category_name: categoryName,
           date: dayToTimestamp(day),
-          notes: rule.notes ? String(rule.notes) : undefined,
+          notes: rule.notes ? String(rule.notes).slice(0, 500) : undefined,
           source: 'recurring',
           source_id: sourceId,
         });

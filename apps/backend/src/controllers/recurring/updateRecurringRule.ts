@@ -3,6 +3,9 @@ import { AuthenticatedRequest } from '../../middleware/auth';
 import { formatDay } from '../plans/planDates';
 import { utcToday } from '../../utils/money';
 import {
+  RUN_IN_PROGRESS_MESSAGE,
+  conflict,
+  runsInProgress,
   findCategory,
   findRule,
   invalidCategory,
@@ -28,8 +31,10 @@ const DAY_MS = 86_400_000;
  * - `end_date` and `notes` take null to clear; the merged rule must still
  *   have `end_date` ≥ `start_date`.
  * - `active: false` pauses. Resuming (`active: true` on a paused rule) skips
- *   the occurrences that fell while it was paused: `last_generated_date`
+ *   every occurrence not generated yet before today: `last_generated_date`
  *   moves to yesterday (UTC) if it was earlier, so today's is still made.
+ *   (Usually that is just the paused period, since the app runs on open.)
+ * - 409 while a run for this sheet is going (see runsInProgress).
  */
 export async function updateRecurringRule(
   req: Request,
@@ -38,6 +43,9 @@ export async function updateRecurringRule(
   try {
     const user = (req as AuthenticatedRequest).user!;
     const body = updateRuleSchema.parse(req.body);
+    if (runsInProgress.isRunning(user.spreadsheetId)) {
+      return conflict(res, RUN_IN_PROGRESS_MESSAGE);
+    }
     const rules = await rulesTable(user);
 
     const rule = await findRule(rules, req.params.id);

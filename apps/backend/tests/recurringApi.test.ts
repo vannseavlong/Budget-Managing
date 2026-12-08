@@ -594,9 +594,11 @@ describe('POST /recurring/run', () => {
 
   it('does not block another user’s run', async () => {
     readDelayMs = 50;
-    const mine = run();
+    // supertest only sends once .then is called; let mine pass auth first.
+    const mine = run().then((r) => r);
+    await new Promise((r) => setTimeout(r, 10));
     currentUser = { email: 'b@x.io', spreadsheetId: 'sheetB' };
-    const theirs = run();
+    const theirs = run().then((r) => r);
     expect((await mine).status).toBe(200);
     expect((await theirs).status).toBe(200);
   });
@@ -613,6 +615,80 @@ describe('POST /recurring/run', () => {
     expect(res.body.message).toBe('Failed to run recurring transactions');
     expect(txs()).toHaveLength(0);
     expect((await run()).status).toBe(200);
+  });
+
+  it('refuses rule edits and deletes while a run is going', async () => {
+    const id = (
+      await create(rent({ frequency: 'weekly', start_date: '2026-11-24' }))
+    ).body.data.id;
+    readDelayMs = 50;
+    // supertest only sends once .then is called.
+    const running = run().then((r) => r);
+    await new Promise((r) => setTimeout(r, 10));
+    const put = await request(app).put(`${api}/${id}`).send({ active: false });
+    const del = await request(app).delete(`${api}/${id}`);
+    expect([put.status, del.status]).toEqual([409, 409]);
+    expect(put.body.message).toMatch(/being generated/);
+    expect((await running).status).toBe(200);
+    readDelayMs = 0;
+    expect(
+      (await request(app).put(`${api}/${id}`).send({ active: false })).status
+    ).toBe(200);
+  });
+
+  it('stops advancing rules after the first failed update', async () => {
+    await create(rent({ frequency: 'weekly', start_date: '2026-11-24' }));
+    await create(rent({ name: 'Gym', start_date: '2026-11-30' }));
+    fail.ruleUpdate = true;
+    const { getUserTable } = jest.requireMock(
+      '../src/services/sheetDb/userContext'
+    );
+    const before = getUserTable.mock.results.length;
+    expect((await run()).status).toBe(200);
+    const updates = await Promise.all(
+      getUserTable.mock.results
+        .slice(before)
+        .map((r: { value: Promise<Row> }) => r.value)
+    );
+    const calls = updates.reduce(
+      (n: number, t: Row) => n + t.update.mock.calls.length,
+      0
+    );
+    expect(calls).toBe(1);
+  });
+
+  it('never backfills before last_generated_date when the schedule changes', async () => {
+    const id = (
+      await create(rent({ frequency: 'weekly', start_date: '2026-11-24' }))
+    ).body.data.id;
+    await run(); // 11-24, 12-01, 12-08
+    const changed = await request(app)
+      .put(`${api}/${id}`)
+      .send({ frequency: 'monthly', start_date: '2026-10-05' });
+    expect(changed.body.data.next_date).toBe('2027-01-05');
+    expect((await run()).body.data.created).toBe(0);
+    expect(txs()).toHaveLength(3);
+  });
+
+  it('resuming after weeks paused skips the paused weeks only', async () => {
+    const id = (
+      await create(rent({ frequency: 'weekly', start_date: '2026-11-03' }))
+    ).body.data.id;
+    jest.setSystemTime(new Date('2026-11-10T13:00:00.000Z'));
+    try {
+      expect((await run()).body.data.created).toBe(2); // 11-03, 11-10
+      await request(app).put(`${api}/${id}`).send({ active: false });
+    } finally {
+      jest.setSystemTime(NOW);
+    }
+    expect((await run()).body.data.created).toBe(0);
+    await request(app).put(`${api}/${id}`).send({ active: true });
+    expect((await run()).body.data.created).toBe(1);
+    expect(txs().map((t) => t.date.slice(0, 10))).toEqual([
+      '2026-11-03',
+      '2026-11-10',
+      '2026-12-08',
+    ]);
   });
 
   it('limits successful runs per user', async () => {

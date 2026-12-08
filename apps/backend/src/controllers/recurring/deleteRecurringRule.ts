@@ -1,6 +1,14 @@
 import { Request, Response } from 'express';
 import { AuthenticatedRequest } from '../../middleware/auth';
-import { findRule, notFound, rulesTable, sendError } from './store';
+import {
+  RUN_IN_PROGRESS_MESSAGE,
+  conflict,
+  findRule,
+  notFound,
+  rulesTable,
+  runsInProgress,
+  sendError,
+} from './store';
 
 /**
  * DELETE /api/v1/recurring/:id — soft-deletes the rule. Transactions it
@@ -12,6 +20,9 @@ export async function deleteRecurringRule(
 ): Promise<void> {
   try {
     const user = (req as AuthenticatedRequest).user!;
+    if (runsInProgress.isRunning(user.spreadsheetId)) {
+      return conflict(res, RUN_IN_PROGRESS_MESSAGE);
+    }
     const rules = await rulesTable(user);
     const rule = await findRule(rules, req.params.id);
     if (!rule) return notFound(res);
