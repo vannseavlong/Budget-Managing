@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useProtectedRoute } from '@/hooks/useProtectedRoute';
 import { useTransactions } from '@/hooks/useTransactions';
@@ -10,8 +10,12 @@ import {
   categoryBreakdown,
   monthlyTrend,
   monthLabel,
-  currentMonthOption,
 } from '@/lib/transaction-stats';
+import { usePeriod } from '@/hooks/usePeriod';
+import {
+  monthOfPeriod,
+  periodForMonth,
+} from '@/components/providers/period-provider';
 import { useIncomeSum } from '@/hooks/useIncomes';
 import { QueryError } from '@/components/common/QueryError';
 import { DashboardHeroCard } from '@/components/common/DashboardHeroCard';
@@ -41,7 +45,13 @@ export default function DashboardPage() {
     refetch: refetchTransactions,
   } = useTransactions();
 
-  const [selected, setSelected] = useState(() => currentMonthOption());
+  // Shared with Tracker. Income and budget are monthly, so a range that is
+  // not a whole month shows the month it ends in (this month for All time).
+  const { period, setPeriod } = usePeriod();
+  const selected = useMemo(() => {
+    const { year, month } = monthOfPeriod(period);
+    return { year, month, label: monthLabel(year, month) };
+  }, [period]);
 
   const {
     total: incomeSum,
@@ -97,11 +107,7 @@ export default function DashboardPage() {
             value={selected}
             onChange={(next) => {
               if (!next) return;
-              setSelected({
-                year: next.year,
-                month: next.month,
-                label: monthLabel(next.year, next.month),
-              });
+              setPeriod(periodForMonth(next.year, next.month));
             }}
           />
         </div>
