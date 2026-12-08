@@ -11,6 +11,7 @@ import {
   isAuthenticWebhook,
   SECRET_HEADER,
 } from '../../services/telegram/webhookSecret';
+import { sumIncomes } from '../budgets/mappers';
 
 // Telegram Bot API update shapes — only the fields this handler reads.
 interface TelegramUser {
@@ -318,10 +319,8 @@ async function handleSummaryCommand(chatId: number): Promise<void> {
     const incomes = await incomesTable.findMany({
       where: { year: currentYear, month: currentMonth },
     });
-    const totalIncome = incomes.reduce(
-      (sum: number, r: any) => sum + (parseFloat(String(r.amount ?? 0)) || 0),
-      0
-    );
+    // Received income only, same figure as GET /budgets/incomes/sum `total`.
+    const totalIncome = sumIncomes(incomes as Record<string, unknown>[]).total;
 
     const netIncome = totalIncome - totalSpent;
     const monthName = now.toLocaleString('en-US', { month: 'long' });

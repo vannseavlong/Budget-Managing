@@ -66,11 +66,32 @@ export interface BudgetItemResponse {
 // Budget incomes
 // ---------------------------------------------------------------------------
 
+export const INCOME_STATUSES = ['pending', 'received', 'cancelled'] as const;
+export type IncomeStatus = (typeof INCOME_STATUSES)[number];
+
+// YYYY-MM-DD (date only); null clears it. Round-tripped through a UTC date
+// so impossible days (2026-02-30) are rejected instead of rolling over.
+const expectedDateSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'expected_date must be YYYY-MM-DD')
+  .refine((v) => {
+    const d = new Date(`${v}T00:00:00Z`);
+    const year = d.getUTCFullYear();
+    return (
+      !Number.isNaN(d.getTime()) &&
+      d.toISOString().slice(0, 10) === v &&
+      year >= 2000 &&
+      year <= 3000
+    );
+  }, 'expected_date is not a real date');
+
 export const createIncomeSchema = z.object({
   year: z.number().int().min(2000).max(3000),
   month: z.number().int().min(1).max(12),
   amount: z.number().nonnegative('Amount must be non-negative'),
   source: z.string().optional(),
+  status: z.enum(INCOME_STATUSES).default('received'),
+  expected_date: expectedDateSchema.nullable().optional(),
 });
 
 export const updateIncomeSchema = z.object({
@@ -78,6 +99,9 @@ export const updateIncomeSchema = z.object({
   month: z.number().int().min(1).max(12),
   amount: z.number().nonnegative('Amount must be non-negative'),
   source: z.string().optional(),
+  // Omitted = keep the stored value.
+  status: z.enum(INCOME_STATUSES).optional(),
+  expected_date: expectedDateSchema.nullable().optional(),
 });
 
 export type CreateIncomeRequest = z.infer<typeof createIncomeSchema>;
@@ -89,9 +113,18 @@ export interface BudgetIncomeResponse {
   month: number;
   amount: number;
   source: string;
+  status: IncomeStatus;
+  expected_date: string | null;
   user_id: string;
   created_at: string | undefined;
   updated_at: string | undefined;
+}
+
+export interface IncomeSum {
+  /** Same as `received`, kept so existing callers see unchanged numbers. */
+  total: number;
+  received: number;
+  pending: number;
 }
 
 export interface BudgetQueryParams {

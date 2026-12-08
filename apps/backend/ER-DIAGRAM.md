@@ -32,6 +32,8 @@ erDiagram
         number month
         number amount
         string source
+        string status
+        date expected_date
         date _created_at
         date _updated_at
         string _id PK

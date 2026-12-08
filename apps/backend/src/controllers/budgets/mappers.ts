@@ -3,6 +3,9 @@ import {
   BudgetResponse,
   BudgetItemResponse,
   BudgetIncomeResponse,
+  INCOME_STATUSES,
+  IncomeStatus,
+  IncomeSum,
 } from './types';
 
 type LsdbRecord = Record<string, unknown> & {
@@ -60,7 +63,39 @@ export function toBudgetIncomeResponse(
   return {
     ...mapped,
     source: mapped.source || '',
+    status: incomeStatus(record),
+    expected_date: toDateOnly(record.expected_date),
     user_id: email,
     ...mapTimestamps(record, 'snake'),
   };
+}
+
+/**
+ * Rows created before `status` existed have an empty cell. They were all
+ * counted as money in, so they read as 'received'.
+ */
+export function incomeStatus(record: Record<string, unknown>): IncomeStatus {
+  const raw = record.status;
+  return typeof raw === 'string' &&
+    (INCOME_STATUSES as readonly string[]).includes(raw)
+    ? (raw as IncomeStatus)
+    : 'received';
+}
+
+function toDateOnly(value: unknown): string | null {
+  if (value === undefined || value === null || value === '') return null;
+  const str = value instanceof Date ? value.toISOString() : String(value);
+  return str.slice(0, 10);
+}
+
+export function sumIncomes(records: Record<string, unknown>[]): IncomeSum {
+  let received = 0;
+  let pending = 0;
+  for (const r of records) {
+    const amount = parseFloat(String(r.amount ?? 0)) || 0;
+    const status = incomeStatus(r);
+    if (status === 'received') received += amount;
+    else if (status === 'pending') pending += amount;
+  }
+  return { total: received, received, pending };
 }
