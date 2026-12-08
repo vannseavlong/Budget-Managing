@@ -124,6 +124,8 @@ erDiagram
         string time
         string notes
         string receipt_url
+        string source
+        string source_id
         date _created_at
         date _updated_at
         date _deleted_at

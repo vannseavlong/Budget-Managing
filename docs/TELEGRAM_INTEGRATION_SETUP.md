@@ -95,6 +95,9 @@ connectToTelegram(userId)
 - ✅ Links come from `GET /api/v1/telegram/link` (signed, 15 minutes, single
   use). Old `connect_<email>` links and chats linked before 2026-12 are ignored:
   those users press Connect again. The bot works in private chats only.
+- ✅ Quick-add: any plain message such as `coffee 3.5`, `12 lunch #food` or
+  `/add 45,90 groceries #home` is saved as a transaction, with Undo (15 min)
+  and Change category buttons
 - ✅ Processes user connection data
 - ✅ Stores user-bot relationship
 

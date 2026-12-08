@@ -8,6 +8,13 @@ import {
   verifyLinkToken,
 } from '../../services/telegram/linkToken';
 import {
+  handleQuickAdd,
+  handleQuickAddCallback,
+  isQuickAddText,
+  quickAddHelp,
+} from '../../services/telegram/quickAdd';
+import { sendText } from '../../services/telegram/botApi';
+import {
   isAuthenticWebhook,
   SECRET_HEADER,
 } from '../../services/telegram/webhookSecret';
@@ -27,6 +34,7 @@ interface TelegramChat {
 
 interface TelegramInboundMessage {
   message_id: number;
+  date?: number;
   from: TelegramUser;
   chat: TelegramChat;
   text?: string;
@@ -78,7 +86,12 @@ export async function handleWebhook(
     }
 
     if (update.callback_query) {
-      logger.info('Ignored callback query', { updateId: update.update_id });
+      const handled = await handleQuickAddCallback(update.callback_query);
+      if (!handled) {
+        logger.info('Ignored unknown callback query', {
+          updateId: update.update_id,
+        });
+      }
     }
 
     res.status(200).json({ success: true });
@@ -245,9 +258,11 @@ async function handleMessage(message: TelegramInboundMessage): Promise<void> {
         `/start - Start the bot\n` +
         `/help - Show this help message\n` +
         `/status - Check your connection status\n` +
-        `/summary - This month's income/expense summary\n\n` +
+        `/summary - This month's income/expense summary\n` +
+        `/add - Log a spend (or just send it, see below)\n\n` +
         `To link your account, use the Connect button in your app settings.`
     );
+    await handleQuickAddHelp(chatId);
   } else if (text === '/status') {
     const user = await resolveUserByChatId(chatId.toString());
     if (!user) {
@@ -267,7 +282,15 @@ async function handleMessage(message: TelegramInboundMessage): Promise<void> {
     );
   } else if (text === '/summary') {
     await handleSummaryCommand(chatId);
+  } else if (text && isQuickAddText(text)) {
+    await handleQuickAdd(message);
   }
+}
+
+// Sent separately and as plain text: the examples contain characters that
+// Markdown would treat as formatting.
+async function handleQuickAddHelp(chatId: number): Promise<void> {
+  await sendText(chatId, quickAddHelp());
 }
 
 async function handleSummaryCommand(chatId: number): Promise<void> {
