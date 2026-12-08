@@ -10,9 +10,13 @@ import { MonthGrid, type DayStats } from '@/components/planner/MonthGrid';
 import { MiniCalendarRail } from '@/components/planner/MiniCalendarRail';
 import { SetPlanDialog } from '@/components/planner/SetPlanDialog';
 import { DaySheet } from '@/components/planner/DaySheet';
+import { WeekView } from '@/components/planner/WeekView';
+import { DayView } from '@/components/planner/DayView';
 import {
+  formatLongDate,
   formatMoney,
   formatMonthTitle,
+  formatWeekTitle,
   sourceHint,
 } from '@/components/planner/format';
 import { usePlans } from '@/hooks/usePlans';
@@ -27,6 +31,7 @@ import {
   hasPlanBetween,
   indexPlans,
   monthGrid,
+  parseDayKey,
   periodStartKey,
   planTone,
   plannedBetween,
@@ -38,8 +43,8 @@ import {
 } from '@/lib/plan-math';
 import type { Plan, PlanPeriod } from '@/types/plans';
 
-/** Periods the Set plan dialog offers in Month view. */
-const DIALOG_PERIODS: PlanPeriod[] = ['day', 'month'];
+/** Periods the Set plan dialog can switch between. */
+const DIALOG_PERIODS: PlanPeriod[] = ['day', 'week', 'month'];
 
 function endOfDay(date: Date) {
   return new Date(
@@ -63,10 +68,14 @@ export default function PlannerPage() {
   const todayKey = dayKey(today);
   const isDesktop = useMediaQuery('(min-width: 768px)');
 
-  const [month, setMonth] = useState(
-    () => new Date(today.getFullYear(), today.getMonth(), 1)
-  );
+  const [view, setView] = useState<PlanPeriod>('month');
+  // The one selected day; every view shows the period that contains it, so
+  // it carries across view switches.
   const [selected, setSelected] = useState(today);
+  const month = useMemo(
+    () => new Date(selected.getFullYear(), selected.getMonth(), 1),
+    [selected]
+  );
   const [planTarget, setPlanTarget] = useState<{
     period: PlanPeriod;
     date: Date;
@@ -77,8 +86,21 @@ export default function PlannerPage() {
     () => monthGrid(month.getFullYear(), month.getMonth()),
     [month]
   );
-  const gridFrom = weeks[0][0];
-  const gridTo = weeks[weeks.length - 1][6];
+  const weekFrom = startOfWeek(selected);
+  const weekTo = addDays(weekFrom, 6);
+  const weekKey = dayKey(weekFrom);
+  const weekDays = useMemo(() => {
+    const monday = parseDayKey(weekKey);
+    return Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+  }, [weekKey]);
+
+  // The exact local days on screen
+  const [rangeFrom, rangeTo] =
+    view === 'month'
+      ? [weeks[0][0], weeks[weeks.length - 1][6]]
+      : view === 'week'
+        ? [weekFrom, weekTo]
+        : [selected, selected];
 
   const {
     plans,
@@ -87,7 +109,7 @@ export default function PlannerPage() {
     refetch: refetchPlans,
     savePlan,
     deletePlan,
-  } = usePlans(dayKey(gridFrom), dayKey(gridTo));
+  } = usePlans(dayKey(rangeFrom), dayKey(rangeTo));
   const {
     transactions,
     loading: transactionsLoading,
@@ -95,10 +117,10 @@ export default function PlannerPage() {
     refetch: refetchTransactions,
   } = useTransactions(
     {
-      // The grid's exact local days, so older months aren't cut off by
-      // the newest-500 default
-      date_from: gridFrom.toISOString(),
-      date_to: endOfDay(gridTo).toISOString(),
+      // The visible range's exact local days, so older periods aren't cut
+      // off by the newest-500 default
+      date_from: rangeFrom.toISOString(),
+      date_to: endOfDay(rangeTo).toISOString(),
     },
     { keepPreviousData: true }
   );
@@ -122,8 +144,6 @@ export default function PlannerPage() {
   const monthSpent = spentBetween(spent, month, monthEnd);
   const monthHasPlan = hasPlanBetween(index, month, monthEnd);
 
-  const weekFrom = startOfWeek(selected);
-  const weekTo = addDays(weekFrom, 6);
   const weekPlanned = plannedBetween(index, weekFrom, weekTo);
   const weekSpent = spentBetween(spent, weekFrom, weekTo);
   const weekHasPlan = hasPlanBetween(index, weekFrom, weekTo);
@@ -133,7 +153,6 @@ export default function PlannerPage() {
   /** Show a month; select today in the current month, else its 1st. */
   const showMonth = (date: Date) => {
     const first = new Date(date.getFullYear(), date.getMonth(), 1);
-    setMonth(first);
     setSelected(
       first.getFullYear() === today.getFullYear() &&
         first.getMonth() === today.getMonth()
@@ -142,10 +161,12 @@ export default function PlannerPage() {
     );
   };
 
-  const selectDate = (date: Date) => {
-    setMonth(new Date(date.getFullYear(), date.getMonth(), 1));
-    setSelected(date);
+  const step = (direction: 1 | -1) => {
+    if (view === 'month') showMonth(addMonths(month, direction));
+    else setSelected(addDays(selected, direction * (view === 'week' ? 7 : 1)));
   };
+
+  const goToday = () => setSelected(today);
 
   const handleDayClick = (date: Date) => {
     setSelected(date);
@@ -193,40 +214,66 @@ export default function PlannerPage() {
   const targetPlan = planTarget
     ? findPlan(index, planTarget.period, planTarget.date)
     : undefined;
-  const targetHint =
-    planTarget?.period === 'day'
-      ? (() => {
-          const r = resolveDailyPlan(index, planTarget.date);
-          return r.source
-            ? `Now ${formatMoney(r.amount)} from the ${sourceHint(r.source).toLowerCase()}. A day plan replaces it for this day.`
-            : undefined;
-        })()
-      : undefined;
+  const targetHint = (() => {
+    if (planTarget?.period === 'day') {
+      const r = resolveDailyPlan(index, planTarget.date);
+      return r.source
+        ? `Now ${formatMoney(r.amount)} from the ${sourceHint(r.source).toLowerCase()}. A day plan replaces it for this day.`
+        : undefined;
+    }
+    if (planTarget?.period === 'week') {
+      const from = startOfWeek(planTarget.date);
+      const to = addDays(from, 6);
+      return hasPlanBetween(index, from, to)
+        ? `Now ${formatMoney(plannedBetween(index, from, to))} this week from other plans. A week plan replaces the month plan here; day plans still win.`
+        : undefined;
+    }
+    return undefined;
+  })();
 
   const selectedKey = dayKey(selected);
   const selectedTransactions = transactions.filter(
     (t) => transactionDayKey(t.date) === selectedKey
   );
 
+  const selectedStats = getStats(selected);
+  const summary =
+    view === 'month'
+      ? { planned: monthPlanned, spent: monthSpent, hasPlan: monthHasPlan }
+      : view === 'week'
+        ? { planned: weekPlanned, spent: weekSpent, hasPlan: weekHasPlan }
+        : {
+            planned: selectedStats.planned,
+            spent: selectedStats.spent,
+            hasPlan: selectedStats.source !== null,
+          };
   const subtitle =
     loading || error
       ? 'Plan how much you want to spend'
-      : monthHasPlan
-        ? `Planned ${formatMoney(monthPlanned)} · Spent ${formatMoney(monthSpent)}`
-        : `No plan yet · Spent ${formatMoney(monthSpent)}`;
+      : summary.hasPlan
+        ? `Planned ${formatMoney(summary.planned)} · Spent ${formatMoney(summary.spent)}`
+        : `No plan yet · Spent ${formatMoney(summary.spent)}`;
+
+  const title =
+    view === 'month'
+      ? formatMonthTitle(month)
+      : view === 'week'
+        ? formatWeekTitle(weekFrom)
+        : formatLongDate(selected);
+
+  const openDayPlan = () => setPlanTarget({ period: 'day', date: selected });
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-4 p-4 md:space-y-6 md:p-6">
       <PlannerHeader
-        title={formatMonthTitle(month)}
+        title={title}
         subtitle={subtitle}
-        view="month"
-        enabledViews={['month']}
-        onViewChange={() => undefined}
-        onPrev={() => showMonth(addMonths(month, -1))}
-        onNext={() => showMonth(addMonths(month, 1))}
-        onToday={() => showMonth(today)}
-        onTitleClick={() => setPlanTarget({ period: 'month', date: month })}
+        view={view}
+        onViewChange={setView}
+        onPrev={() => step(-1)}
+        onNext={() => step(1)}
+        onToday={goToday}
+        onTitleClick={() => setPlanTarget({ period: view, date: selected })}
       />
 
       <div className="lg:flex lg:items-start lg:gap-6">
@@ -234,7 +281,7 @@ export default function PlannerPage() {
           <MiniCalendarRail
             month={month}
             selected={selected}
-            onSelect={selectDate}
+            onSelect={setSelected}
             onMonthChange={showMonth}
             week={{
               label: `${shortDay(weekFrom)} – ${shortDay(weekTo)}`,
@@ -255,10 +302,48 @@ export default function PlannerPage() {
               }
             />
           ) : loading ? (
-            <div aria-busy="true" className="space-y-2">
-              <Skeleton className="h-8 rounded-lg" />
-              <Skeleton className="h-[22rem] rounded-xl md:h-[32rem]" />
-            </div>
+            view === 'month' ? (
+              <div aria-busy="true" className="space-y-2">
+                <Skeleton className="h-8 rounded-lg" />
+                <Skeleton className="h-[22rem] rounded-xl md:h-[32rem]" />
+              </div>
+            ) : view === 'week' ? (
+              <div aria-busy="true" className="space-y-3">
+                <Skeleton className="h-[26rem] rounded-xl md:h-44" />
+                <Skeleton className="h-24 rounded-xl" />
+              </div>
+            ) : (
+              <div aria-busy="true" className="space-y-3">
+                <Skeleton className="h-44 rounded-xl" />
+                <Skeleton className="h-48 rounded-xl" />
+              </div>
+            )
+          ) : view === 'week' ? (
+            <WeekView
+              days={weekDays}
+              todayKey={todayKey}
+              selectedKey={selectedKey}
+              getStats={getStats}
+              onDayClick={handleDayClick}
+              total={{
+                planned: weekPlanned,
+                spent: weekSpent,
+                hasPlan: weekHasPlan,
+                tone: planTone(weekSpent, weekPlanned, weekHasPlan),
+              }}
+              weekPlan={findPlan(index, 'week', selected)}
+              onSetWeekPlan={() =>
+                setPlanTarget({ period: 'week', date: selected })
+              }
+              compact={!isDesktop}
+            />
+          ) : view === 'day' ? (
+            <DayView
+              stats={selectedStats}
+              dayPlan={findPlan(index, 'day', selected)}
+              transactions={selectedTransactions}
+              onSetPlan={openDayPlan}
+            />
           ) : (
             <MonthGrid
               weeks={weeks}
@@ -277,7 +362,12 @@ export default function PlannerPage() {
       <Button
         size="icon-lg"
         aria-label="Set plan"
-        onClick={() => setPlanTarget({ period: 'day', date: selected })}
+        onClick={() =>
+          setPlanTarget({
+            period: view === 'week' ? 'week' : 'day',
+            date: selected,
+          })
+        }
         disabled={loading || !!error}
         className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-4 z-40 rounded-full shadow-lg md:bottom-6 md:right-6"
       >
@@ -289,11 +379,11 @@ export default function PlannerPage() {
           open={sheetOpen}
           onOpenChange={setSheetOpen}
           date={selected}
-          stats={getStats(selected)}
+          stats={selectedStats}
           transactions={selectedTransactions}
           onSetPlan={() => {
             setSheetOpen(false);
-            setPlanTarget({ period: 'day', date: selected });
+            openDayPlan();
           }}
         />
       )}

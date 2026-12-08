@@ -12,8 +12,6 @@ interface PlannerHeaderProps {
   title: string;
   subtitle?: string;
   view: PlanPeriod;
-  /** Views that can be picked; the rest show as disabled ("coming soon"). */
-  enabledViews: PlanPeriod[];
   onViewChange: (view: PlanPeriod) => void;
   onPrev: () => void;
   onNext: () => void;
@@ -26,13 +24,13 @@ export function PlannerHeader({
   title,
   subtitle,
   view,
-  enabledViews,
   onViewChange,
   onPrev,
   onNext,
   onToday,
   onTitleClick,
 }: PlannerHeaderProps) {
+  const unit = PERIOD_LABEL[view].toLowerCase();
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
@@ -55,7 +53,7 @@ export function PlannerHeader({
             variant="outline"
             size="icon-sm"
             onClick={onPrev}
-            aria-label="Previous month"
+            aria-label={`Previous ${unit}`}
           >
             <ChevronLeft className="h-4 w-4" />
           </Button>
@@ -66,7 +64,7 @@ export function PlannerHeader({
             variant="outline"
             size="icon-sm"
             onClick={onNext}
-            aria-label="Next month"
+            aria-label={`Next ${unit}`}
           >
             <ChevronRight className="h-4 w-4" />
           </Button>
@@ -78,18 +76,15 @@ export function PlannerHeader({
           className="inline-flex rounded-lg border bg-muted p-0.5"
         >
           {VIEWS.map((v) => {
-            const enabled = enabledViews.includes(v);
             const active = v === view;
             return (
               <button
                 key={v}
                 type="button"
                 aria-pressed={active}
-                disabled={!enabled}
-                title={enabled ? undefined : 'Coming soon'}
                 onClick={() => onViewChange(v)}
                 className={cn(
-                  'h-8 rounded-md px-3 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50',
+                  'h-8 rounded-md px-3 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
                   active
                     ? 'bg-background text-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
