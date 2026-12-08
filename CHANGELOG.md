@@ -2,6 +2,13 @@
 
 Merges to `develop` across all projects, newest first. Tags: `[Backend]`/`[Frontend]`, plus `[Cross]` for work that spans projects. Format and rules: `Tasks/README.md`.
 
+## 2026-12-08 · [Frontend] feat(frontend): summary trends
+- Owner: SNLRLONG
+- Task: Tasks/4-testing/Frontend-summary-trends.md
+- Branch/PR: feat/summary-trends · merged locally to main
+- What changed: Summary page shows 6 months of spending by top 5 categories + Other, a budget vs actual table for the month (budgeted total and unbudgeted spend apart), and the 3 biggest category changes vs last month
+- Needs: visual check (desktop + 360 px, light + dark)
+
 ## 2026-12-08 · [Frontend] feat(frontend): plan vs actual chart on the dashboard
 - Owner: SNLRLONG
 - Task: Tasks/4-testing/Frontend-dashboard-plan-chart.md
