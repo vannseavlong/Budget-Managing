@@ -22,7 +22,8 @@ export function startOfPeriod(period: GoalPeriod, now: Date): Date {
     case 'daily':
       return start;
     case 'weekly':
-      start.setDate(start.getDate() - start.getDay());
+      // Weeks start on Monday everywhere (decided 2026-12-08).
+      start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
       return start;
     case 'monthly':
       start.setDate(1);
