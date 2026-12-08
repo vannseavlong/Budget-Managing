@@ -24,6 +24,41 @@ export function formatDayTitle(date: Date): string {
   });
 }
 
+/** `Dec 8`. */
+export function formatShortDate(date: Date): string {
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+/** `Tuesday, December 8, 2026`. */
+export function formatLongDate(date: Date): string {
+  return date.toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
+
+/**
+ * A Monday-to-Sunday week: `Dec 7 – 13, 2026`, `Nov 30 – Dec 6, 2026` or
+ * `Dec 28, 2026 – Jan 3, 2027`.
+ */
+export function formatWeekTitle(monday: Date): string {
+  const sunday = new Date(
+    monday.getFullYear(),
+    monday.getMonth(),
+    monday.getDate() + 6
+  );
+  if (monday.getFullYear() !== sunday.getFullYear()) {
+    return `${formatShortDate(monday)}, ${monday.getFullYear()} – ${formatShortDate(sunday)}, ${sunday.getFullYear()}`;
+  }
+  const end =
+    monday.getMonth() === sunday.getMonth()
+      ? String(sunday.getDate())
+      : formatShortDate(sunday);
+  return `${formatShortDate(monday)} – ${end}, ${sunday.getFullYear()}`;
+}
+
 export const PERIOD_LABEL: Record<PlanPeriod, string> = {
   day: 'Day',
   week: 'Week',

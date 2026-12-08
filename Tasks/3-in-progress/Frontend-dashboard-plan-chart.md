@@ -2,8 +2,8 @@
 
 - **Repo:** apps/frontend
 - **Owner:** SNLRLONG
-- **Claimed by:** none
-- **Started / updated:** — / 2026-12-08
+- **Claimed by:** Claude Code (parallel agent), 2026-12-08
+- **Started / updated:** 2026-12-08 / 2026-12-08
 - **Tier:** T2 · new feature on an existing screen, new chart component
 - **Worktree:** `.worktrees/dashboard-plan-chart/` · **Branch:** `feat/dashboard-plan-chart`
 - **Docs:** `Tasks/_plans/Cross-spending-planner.md`

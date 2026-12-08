@@ -2,6 +2,31 @@
 
 Merges to `develop` across all projects, newest first. Tags: `[Backend]`/`[Frontend]`, plus `[Cross]` for work that spans projects. Format and rules: `Tasks/README.md`.
 
+## 2026-12-08 · [Frontend] feat(frontend): planner week and day views
+- Owner: SNLRLONG
+- Task: Tasks/4-testing/Frontend-planner-week-day.md
+- Branch/PR: feat/planner-week-day · merged locally to main
+- What changed: Planner Week view (Monday–Sunday plan vs. spent, week total, Set week plan) and Day view (plan, spent, remaining, the day's transactions); ‹ › and Today work in every view; no stale numbers while a new range loads
+- Needs: visual check (desktop + 360 px, light + dark)
+
+## 2026-12-08 · [Frontend] fix(frontend): goals count only their own period
+- Owner: SNLRLONG
+- Task: Tasks/4-testing/Frontend-goals-future-dates.md
+- Branch/PR: fix/goals-future-dates · merged locally to main
+- What changed: Goal progress counts only transactions in [period start, next period start), so spending logged early for next month no longer fills this month's goal
+
+## 2026-12-08 · [Frontend] fix(frontend): settings loads the profile through the shared client
+- Owner: SNLRLONG
+- Task: Tasks/4-testing/Frontend-settings-cleanup.md
+- Branch/PR: fix/settings-cleanup · merged locally to main
+- What changed: The token-key bug and the old password modal were already gone; Settings now loads the profile via the shared http client (no `Bearer null`, refresh on 401, redirects to /login when the session cannot be refreshed)
+
+## 2026-12-08 · [Frontend] chore(frontend): remove unused categories pages
+- Owner: SNLRLONG
+- Task: Tasks/4-testing/Frontend-categories-dedupe.md
+- Branch/PR: chore/categories-dedupe · merged locally to main
+- What changed: Deleted the unrouted `categories/page-new.tsx`, `new-page.tsx` and the `CategoriesList`/`CategoryForm` components only they used
+
 ## 2026-12-08 · [Frontend] feat(frontend): copy a budget from another month
 - Owner: SNLRLONG
 - Task: Tasks/4-testing/Frontend-budget-copy.md

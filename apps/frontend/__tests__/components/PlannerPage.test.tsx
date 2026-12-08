@@ -52,6 +52,38 @@ const spend: Transaction = {
   user_id: 'u1',
 };
 
+const ymd = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/** Serve plans like the API: those overlapping from..to (inclusive). */
+function servePlans(all: Plan[]) {
+  plans.getPlans.mockImplementation(async (from, to) =>
+    all.filter((p) => {
+      const [y, m, d] = p.start_date.split('-').map(Number);
+      const end =
+        p.period === 'day'
+          ? new Date(y, m - 1, d)
+          : p.period === 'week'
+            ? new Date(y, m - 1, d + 6)
+            : new Date(y, m, 0);
+      return p.start_date <= to && ymd(end) >= from;
+    })
+  );
+}
+
+/** Serve transactions like the API: new Date(date) within the bounds. */
+function serveTransactions(all: Transaction[]) {
+  transactions.getTransactions.mockImplementation(async (f) =>
+    all.filter((t) => {
+      const at = new Date(t.date);
+      return (
+        (!f?.date_from || at >= new Date(f.date_from)) &&
+        (!f?.date_to || at <= new Date(f.date_to))
+      );
+    })
+  );
+}
+
 function renderPage() {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
@@ -91,8 +123,8 @@ afterAll(() => jest.useRealTimers());
 beforeEach(() => {
   jest.clearAllMocks();
   mediaQuery.mockReturnValue(true);
-  plans.getPlans.mockResolvedValue([monthPlan, dayPlan]);
-  transactions.getTransactions.mockResolvedValue([spend]);
+  servePlans([monthPlan, dayPlan]);
+  serveTransactions([spend]);
 });
 
 describe('PlannerPage (Month view)', () => {
@@ -102,19 +134,27 @@ describe('PlannerPage (Month view)', () => {
       await screen.findByRole('button', { name: 'Set plan for December 2026' })
     ).toBeInTheDocument();
     expect(plans.getPlans).toHaveBeenCalledWith('2026-11-30', '2027-01-03');
-    // Spending for exactly the grid's local days, not the newest 500
+    // Spending for the grid's local days (padded a day each side for
+    // bare-date rows), not the newest 500
     expect(transactions.getTransactions).toHaveBeenCalledWith(
       expect.objectContaining({
-        date_from: new Date(2026, 10, 30).toISOString(),
-        date_to: new Date(2027, 0, 3, 23, 59, 59, 999).toISOString(),
+        date_from: new Date(2026, 10, 29).toISOString(),
+        date_to: new Date(2027, 0, 4, 23, 59, 59, 999).toISOString(),
       })
     );
 
     const today = await dayCell('Tuesday, December 8');
     expect(today).toHaveAccessibleName(
-      'Tuesday, December 8: planned $25, spent $12'
+      'Tuesday, December 8: planned $25, spent $12, today'
     );
     expect(today).toHaveAttribute('data-today', 'true');
+    // Today is the current date; the selection is a pressed button
+    expect(today).toHaveAttribute('aria-current', 'date');
+    expect(today).toHaveAttribute('aria-pressed', 'true');
+    expect(await dayCell('Wednesday, December 9')).toHaveAttribute(
+      'aria-pressed',
+      'false'
+    );
     // Other days inherit the month plan ÷ 31
     expect(await dayCell('Wednesday, December 9')).toHaveAccessibleName(
       'Wednesday, December 9: planned $10, spent $0'
@@ -130,11 +170,11 @@ describe('PlannerPage (Month view)', () => {
     ).toEqual(['30', '1', '2', '3']);
   });
 
-  it('shows Day and Week as disabled until they are built', async () => {
+  it('offers Day, Week and Month views, starting on Month', async () => {
     renderPage();
     const group = await screen.findByRole('group', { name: 'Calendar view' });
-    expect(within(group).getByRole('button', { name: 'Day' })).toBeDisabled();
-    expect(within(group).getByRole('button', { name: 'Week' })).toBeDisabled();
+    expect(within(group).getByRole('button', { name: 'Day' })).toBeEnabled();
+    expect(within(group).getByRole('button', { name: 'Week' })).toBeEnabled();
     expect(
       within(group).getByRole('button', { name: 'Month' })
     ).toHaveAttribute('aria-pressed', 'true');
@@ -156,8 +196,8 @@ describe('PlannerPage (Month view)', () => {
     await waitFor(() =>
       expect(transactions.getTransactions).toHaveBeenLastCalledWith(
         expect.objectContaining({
-          date_from: new Date(2026, 11, 28).toISOString(),
-          date_to: new Date(2027, 0, 31, 23, 59, 59, 999).toISOString(),
+          date_from: new Date(2026, 11, 27).toISOString(),
+          date_to: new Date(2027, 1, 1, 23, 59, 59, 999).toISOString(),
         })
       )
     );
@@ -226,7 +266,7 @@ describe('PlannerPage (Month view)', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save plan' }));
 
     expect(await dayCell('Tuesday, December 8')).toHaveAccessibleName(
-      'Tuesday, December 8: planned $30, spent $12'
+      'Tuesday, December 8: planned $30, spent $12, today'
     );
   });
 
@@ -241,7 +281,7 @@ describe('PlannerPage (Month view)', () => {
     expect(showToast).toHaveBeenCalledWith({ title: 'Plan removed' });
     // The day falls back to the month plan
     expect(await dayCell('Tuesday, December 8')).toHaveAccessibleName(
-      'Tuesday, December 8: planned $10, spent $12'
+      'Tuesday, December 8: planned $10, spent $12, today'
     );
   });
 

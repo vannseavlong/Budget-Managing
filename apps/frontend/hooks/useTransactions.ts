@@ -44,6 +44,10 @@ export function useTransactions(
   // Loading only until the first data (or a final error) arrives; later
   // revalidations keep showing the data we have.
   const loading = data === undefined && !error;
+  // keepPreviousData: rows on screen that belong to the previous key while
+  // this key's first load is still in flight. Don't present them as fact.
+  const hasOwnData = cache.get(unstable_serialize(key))?.data !== undefined;
+  const isStale = data !== undefined && !hasOwnData;
 
   const createTransaction = async (payload: CreateTransactionRequest) => {
     const created = await TransactionsService.createTransaction(payload);
@@ -72,11 +76,12 @@ export function useTransactions(
   return {
     transactions,
     loading,
+    isStale,
     // A failed refresh of data this key already has keeps showing it. A
     // failed load of a new key is reported even when keepPreviousData is
     // still showing the previous key's rows.
     error:
-      error && cache.get(unstable_serialize(key))?.data === undefined
+      error && !hasOwnData
         ? error instanceof Error
           ? error.message
           : 'Failed to load'
