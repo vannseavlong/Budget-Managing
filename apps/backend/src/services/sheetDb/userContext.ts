@@ -25,6 +25,14 @@ const contextCache = new Map<string, ContextualAdapter>();
  * one `values.get` per table as each endpoint is hit. `telegram_messages`
  * is left out on purpose — it's the one table that grows unbounded and is
  * only read by the Telegram screen.
+ *
+ * `savings_goals`/`savings_entries` (2026-12) are left out on purpose too:
+ * for an existing user those tabs don't exist until auto-sync creates them,
+ * and a missing tab is not harmless to prefetch. lsdb's getAllRowsBatch
+ * (0.1.48) gets a 400 for the whole batchGet, falls back to one values.get
+ * per tab — N reads instead of 1 — and then rejects the whole prefetch on
+ * the missing tab's own 400. Only the Savings page reads them anyway.
+ * Revisit once every active sheet has the tabs.
  */
 export const WARM_USER_TABLES = [
   'categories',
