@@ -35,6 +35,7 @@ export const WARM_USER_TABLES = [
   'goals',
   'settings',
   'telegram_connections',
+  'spending_plans',
 ] as const;
 
 async function getContext(

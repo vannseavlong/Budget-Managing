@@ -10,6 +10,7 @@ import goalsSchema from './schemas/user/goals';
 import telegramConnectionsSchema from './schemas/user/telegramConnections';
 import telegramMessagesSchema from './schemas/user/telegramMessages';
 import settingsSchema from './schemas/user/settings';
+import spendingPlansSchema from './schemas/user/spendingPlans';
 
 export interface AdminOAuthTokens {
   access_token: string;
@@ -114,6 +115,7 @@ export async function getAdapter(): Promise<SheetAdapter> {
     adapter.registerSchema(telegramConnectionsSchema);
     adapter.registerSchema(telegramMessagesSchema);
     adapter.registerSchema(settingsSchema);
+    adapter.registerSchema(spendingPlansSchema);
 
     return adapter;
   })();

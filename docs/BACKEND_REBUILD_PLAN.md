@@ -238,6 +238,7 @@ tables live in the one central admin spreadsheet.
 | `telegram_connections` | user | `chat_id`, `telegram_username`, `status` (`enum: connected/pending/disconnected`), `connected_at` | **New table** — replaces `backend-v1`'s in-memory `TelegramConnectionStore` (its own comment already flagged it as dev-only and meant to be replaced with real storage). |
 | `telegram_messages` | user | `chat_id`, `payload` (json), `status` (`enum: pending/sent/failed`), `error?`, `telegram_message_id?`, `sent_at?` | |
 | `settings` | user | `currency`, `language`, `dark_mode` (bool), `telegram_notifications` (bool), `onboarding_complete` (bool, default false) | **New** — `backend-v1` left this as a pure placeholder that never touched Sheets at all, even though the frontend settings page really does call `GET`/`PUT /api/v1/settings`. Implementing it for real this time. |
+| `spending_plans` | user | `period` (`enum: day/week/month`), `start_date` (`YYYY-MM-DD` string, normalised to the day / Monday / 1st of month), `amount`, `note?` | **New 2026-12** (`Backend-spending-plans`): Planner calendar. One row per (period, start_date); POST upserts. |
 | `user_stats` | admin | *(dropped — folded into `admin.users`)* | `last_login_at` already lives on `users`; a separate stats table added nothing `users` doesn't already have. Aggregate stats are computed by querying `admin.users` directly. |
 
 ## 6. Auth flow specs
@@ -324,6 +325,7 @@ from `api-config.ts` alone).
 | `POST /api/v1/telegram/webhook` | Telegram's servers, not the frontend |
 | `GET /api/v1/telegram/link` | **New 2026-12** (`Backend-telegram-secure-linking`): returns a signed, 15-minute `https://t.me/<bot>?start=c_<token>` connect link for the signed-in user. It replaces the forgeable `connect_<email>` deep link and `POST /telegram/connect` (both removed). `POST /telegram/configure` is admin-only and uses only the server's bot token. `POST /telegram/send` only sends to the caller's own linked chat. The `debug-*`, `test-*` and `fix-connection` routes were removed. Each link works once (a nonce stored on `users.link_nonce`; asking for a new link cancels the old one). One chat belongs to one account, and linking a new chat tells the old one. `POST /telegram/webhook` rejects updates without `TELEGRAM_WEBHOOK_SECRET` in the `X-Telegram-Bot-Api-Secret-Token` header (all of them in production when the secret is unset), and the bot answers in private chats only. The per-user `telegram_connections` tab is display data, never trusted for access. |
 | `GET /api/v1/sheets/connect`, `/sync`, `/disconnect` | Defined in `api-config.ts`; **no live frontend call site found**. Confirm before building — may be entirely vestigial. |
+| `GET /api/v1/plans?from&to`, `POST /api/v1/plans` (upsert), `DELETE /api/v1/plans/:id` | **New 2026-12**: Planner page + Dashboard plan-vs-actual chart (`Frontend-planner-month`, `Frontend-dashboard-plan-chart`) |
 | `GET /api/v1/admin/stats?activeWindowDays=` | `admin-service.ts` |
 
 **Frontend issues found during this audit, not backend problems** (flagging
