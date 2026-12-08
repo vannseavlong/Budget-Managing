@@ -1,5 +1,10 @@
 import useSWR, { mutate as globalMutate } from 'swr';
 import BudgetsService, { Budget } from '@/lib/budgets-service';
+import { rawBudgetItemsKey } from '@/hooks/useMonthBudgetItems';
+
+/** Drops the Summary page's raw copy of a budget's items so it reloads. */
+const dropRawItems = (budgetId: string) =>
+  globalMutate(rawBudgetItemsKey(budgetId), undefined, { revalidate: true });
 
 export type UiBudgetItem = {
   id: string;
@@ -142,6 +147,7 @@ export function useBudget({ year, month }: { year: number; month: number }) {
       (prev = []) => [...prev, toUiItem({ ...payload, ...created })],
       { revalidate: false }
     );
+    void dropRawItems(target.id);
     return created;
   };
 
@@ -158,6 +164,7 @@ export function useBudget({ year, month }: { year: number; month: number }) {
           prev.map((it) => (it.id === id ? applyUpdate(it, payload) : it)),
         { revalidate: false }
       );
+      void dropRawItems(key[1]);
     }
     return updated;
   };
@@ -171,6 +178,7 @@ export function useBudget({ year, month }: { year: number; month: number }) {
         (prev = []) => prev.filter((it) => it.id !== id),
         { revalidate: false }
       );
+      void dropRawItems(key[1]);
     }
     return true;
   };

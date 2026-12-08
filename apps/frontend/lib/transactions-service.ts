@@ -11,6 +11,7 @@ import type {
   TransactionFilters,
   TransactionsListResponse,
   TransactionResponse,
+  Pagination,
 } from '../types/transactions';
 
 class TransactionServiceError extends Error {}
@@ -19,6 +20,13 @@ export class TransactionsService {
   static async getTransactions(
     filters?: TransactionFilters
   ): Promise<Transaction[]> {
+    return (await TransactionsService.getTransactionsPage(filters)).data;
+  }
+
+  /** One page of transactions with the backend's pagination info. */
+  static async getTransactionsPage(
+    filters?: TransactionFilters
+  ): Promise<{ data: Transaction[]; pagination?: Pagination }> {
     const params = new URLSearchParams();
     if (filters?.page) params.append('page', String(filters.page));
     if (filters?.per_page) params.append('per_page', String(filters.per_page));
@@ -37,7 +45,30 @@ export class TransactionsService {
         response.data.message || 'Failed to fetch transactions'
       );
     }
-    return response.data.data || [];
+    return {
+      data: response.data.data || [],
+      pagination: response.data.pagination,
+    };
+  }
+
+  /**
+   * Every page matching `filters` (newest first), up to `maxPages` pages of
+   * `per_page` rows. `complete` is false when more pages were left unread.
+   */
+  static async getAllTransactions(
+    filters: Omit<TransactionFilters, 'page'>,
+    maxPages: number
+  ): Promise<{ transactions: Transaction[]; complete: boolean }> {
+    const transactions: Transaction[] = [];
+    for (let page = 1; page <= maxPages; page++) {
+      const { data, pagination } =
+        await TransactionsService.getTransactionsPage({ ...filters, page });
+      transactions.push(...data);
+      if (!pagination?.has_next || data.length === 0) {
+        return { transactions, complete: true };
+      }
+    }
+    return { transactions, complete: false };
   }
 
   static async createTransaction(
