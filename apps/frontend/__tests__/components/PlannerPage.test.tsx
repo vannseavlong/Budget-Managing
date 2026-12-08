@@ -102,6 +102,13 @@ describe('PlannerPage (Month view)', () => {
       await screen.findByRole('button', { name: 'Set plan for December 2026' })
     ).toBeInTheDocument();
     expect(plans.getPlans).toHaveBeenCalledWith('2026-11-30', '2027-01-03');
+    // Spending for exactly the grid's local days, not the newest 500
+    expect(transactions.getTransactions).toHaveBeenCalledWith(
+      expect.objectContaining({
+        date_from: new Date(2026, 10, 30).toISOString(),
+        date_to: new Date(2027, 0, 3, 23, 59, 59, 999).toISOString(),
+      })
+    );
 
     const today = await dayCell('Tuesday, December 8');
     expect(today).toHaveAccessibleName(
@@ -116,8 +123,8 @@ describe('PlannerPage (Month view)', () => {
     expect(screen.getByText('Planned $325 · Spent $12')).toBeInTheDocument();
     // Days of other months are greyed, not buttons
     expect(
-      within(screen.getByRole('grid', { name: 'Month plan' }))
-        .getAllByRole('gridcell')
+      within(screen.getByRole('table', { name: 'Month plan' }))
+        .getAllByRole('cell')
         .filter((c) => c.getAttribute('data-outside') === 'true')
         .map((c) => c.textContent)
     ).toEqual(['30', '1', '2', '3']);
@@ -144,6 +151,14 @@ describe('PlannerPage (Month view)', () => {
       expect(plans.getPlans).toHaveBeenLastCalledWith(
         '2026-12-28',
         '2027-01-31'
+      )
+    );
+    await waitFor(() =>
+      expect(transactions.getTransactions).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          date_from: new Date(2026, 11, 28).toISOString(),
+          date_to: new Date(2027, 0, 31, 23, 59, 59, 999).toISOString(),
+        })
       )
     );
     fireEvent.click(screen.getByRole('button', { name: 'Today' }));

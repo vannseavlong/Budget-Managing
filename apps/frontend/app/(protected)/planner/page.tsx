@@ -41,6 +41,18 @@ import type { Plan, PlanPeriod } from '@/types/plans';
 /** Periods the Set plan dialog offers in Month view. */
 const DIALOG_PERIODS: PlanPeriod[] = ['day', 'month'];
 
+function endOfDay(date: Date) {
+  return new Date(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate(),
+    23,
+    59,
+    59,
+    999
+  );
+}
+
 function startOfToday() {
   const now = new Date();
   return new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -81,7 +93,15 @@ export default function PlannerPage() {
     loading: transactionsLoading,
     error: transactionsError,
     refetch: refetchTransactions,
-  } = useTransactions();
+  } = useTransactions(
+    {
+      // The grid's exact local days, so older months aren't cut off by
+      // the newest-500 default
+      date_from: gridFrom.toISOString(),
+      date_to: endOfDay(gridTo).toISOString(),
+    },
+    { keepPreviousData: true }
+  );
 
   const index = useMemo(() => indexPlans(plans), [plans]);
   const spent = useMemo(() => spentByDay(transactions), [transactions]);

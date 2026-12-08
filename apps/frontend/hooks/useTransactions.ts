@@ -17,7 +17,10 @@ export const ALL_TRANSACTIONS_PER_PAGE = 500;
 
 const NO_TRANSACTIONS: Transaction[] = [];
 
-export function useTransactions(filters?: TransactionFilters) {
+export function useTransactions(
+  filters?: TransactionFilters,
+  options?: { keepPreviousData?: boolean }
+) {
   const perPage = filters?.per_page ?? ALL_TRANSACTIONS_PER_PAGE;
   const categoryId = filters?.category_id;
   const dateFrom = filters?.date_from;
@@ -25,13 +28,16 @@ export function useTransactions(filters?: TransactionFilters) {
 
   const key = ['transactions', perPage, categoryId, dateFrom, dateTo];
 
-  const { data, error, mutate } = useSWR<Transaction[]>(key, () =>
-    TransactionsService.getTransactions({
-      per_page: perPage,
-      category_id: categoryId,
-      date_from: dateFrom,
-      date_to: dateTo,
-    })
+  const { data, error, mutate } = useSWR<Transaction[]>(
+    key,
+    () =>
+      TransactionsService.getTransactions({
+        per_page: perPage,
+        category_id: categoryId,
+        date_from: dateFrom,
+        date_to: dateTo,
+      }),
+    { keepPreviousData: options?.keepPreviousData ?? false }
   );
   const transactions = data ?? NO_TRANSACTIONS;
   // Loading only until the first data (or a final error) arrives; later
