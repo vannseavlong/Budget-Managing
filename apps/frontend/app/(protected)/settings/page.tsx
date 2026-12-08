@@ -99,22 +99,6 @@ export default function SettingsPage() {
     fetchProfile();
   }, []);
 
-  const handleTelegramConnect = () => {
-    // Redirect to Telegram bot with deep linking
-    const botUsername =
-      process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME || 'YourBudgetBot';
-    const startParam = `connect_${userProfile?.email?.replace('@', '_at_').replace('.', '_dot_')}`;
-    const telegramUrl = `https://t.me/${botUsername}?start=${startParam}`;
-
-    // Open Telegram in new tab
-    window.open(telegramUrl, '_blank');
-
-    // Optional: Show instructions dialog
-    alert(
-      'Please click &quot;Start&quot; in Telegram bot and follow the instructions to connect your account.'
-    );
-  };
-
   const handleExportBackup = () => {
     console.log('Exporting backup...');
   };
@@ -137,7 +121,9 @@ export default function SettingsPage() {
           <h1 className="text-lg md:text-xl font-semibold text-foreground">
             Hello, {user?.name || 'Demo User'} 👋
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">Manage your preferences</p>
+          <p className="text-sm text-muted-foreground mt-1">
+            Manage your preferences
+          </p>
         </div>
       </div>
 
@@ -162,7 +148,6 @@ export default function SettingsPage() {
           </CardContent>
         </Card>
       )}
-
 
       {/* Linked Accounts */}
       <Card>
@@ -385,4 +370,3 @@ export default function SettingsPage() {
     </div>
   );
 }
-

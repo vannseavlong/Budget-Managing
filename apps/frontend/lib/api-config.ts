@@ -83,6 +83,13 @@ export const API_ENDPOINTS = {
     DISCONNECT: `${API_BASE_URL}/api/v1/sheets/disconnect`,
   },
 
+  // Telegram bot linking (all need the app JWT)
+  TELEGRAM: {
+    LINK: `${API_BASE_URL}/api/v1/telegram/link`,
+    STATUS: `${API_BASE_URL}/api/v1/telegram/status`,
+    DISCONNECT: `${API_BASE_URL}/api/v1/telegram/disconnect`,
+  },
+
   // Admin-only endpoints
   ADMIN: {
     STATS: `${API_BASE_URL}/api/v1/admin/stats`,

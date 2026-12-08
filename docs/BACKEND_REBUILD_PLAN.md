@@ -319,7 +319,7 @@ from `api-config.ts` alone).
 | `GET/POST /api/v1/transactions`, `PUT/DELETE /api/v1/transactions/:id`, `GET /api/v1/transactions/summary` | Defined in `api-config.ts`; **no live frontend call site found** — `TransactionTable.tsx` is presentational, takes data via props. Build the API (parity with `backend-v1`'s controllers) since it's clearly intended, but note the frontend page itself isn't wired to fetch yet — that's a frontend follow-up, not blocked on this backend. |
 | `GET/POST /api/v1/goals`, `PUT/DELETE /api/v1/goals/:id` | Same situation as transactions — `EditGoalDialog.tsx` is presentational, no live fetch found. Build for parity; frontend wiring is a separate follow-up. |
 | `GET/PUT /api/v1/settings` | `settings/page.tsx` (direct fetch) — **live**, and this time backed by a real table (§5), not a placeholder |
-| `GET /api/v1/telegram/status` | `TelegramConnectionCard.tsx`, `SendToTelegramButton.tsx` |
+| `GET /api/v1/telegram/status` | `TelegramConnectionCard.tsx`, `SendToTelegramButton.tsx`. Returns `{ is_connected, chat_id?, telegram_username?, connected_at?, bot_username? }`; `bot_username` (2026-12) lets the app open the bot chat without requesting a connect link. |
 | `POST /api/v1/telegram/disconnect` | `TelegramConnectionCard.tsx` |
 | `POST /api/v1/telegram/send` | `SendToTelegramButton.tsx` |
 | `POST /api/v1/telegram/webhook` | Telegram's servers, not the frontend. Requires `X-Telegram-Bot-Api-Secret-Token` = `TELEGRAM_WEBHOOK_SECRET` (rejects every update in production when unset). Handles quick-add messages and their Undo / Change category buttons. |

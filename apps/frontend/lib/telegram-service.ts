@@ -1,158 +1,97 @@
 /**
- * Telegram Integration Utilities
- * Handles Telegram bot connection flow and user data capture
+ * Telegram bot linking.
+ *
+ * The connect link is made and signed by the backend (`GET /telegram/link`):
+ * it names the signed-in account, works once and expires after 15 minutes.
+ * The browser never builds a link itself. Links built here used to carry
+ * the user's email, which anyone could forge to link someone else's
+ * account.
  */
+import httpClient from './http-client';
+import { API_ENDPOINTS } from './api-config';
 
-// Telegram user data from bot authentication
-export type TelegramUserData = {
-  id: number;
-  first_name: string;
-  last_name?: string;
-  username?: string;
-  photo_url?: string;
-  auth_date: number;
-  hash: string;
-};
-
-// Local storage connection data
-export type TelegramConnectionData = {
-  chatId: string;
-  username?: string;
-  firstName: string;
-  lastName?: string;
-  phoneNumber?: string;
+export type TelegramStatus = {
   isConnected: boolean;
+  username?: string;
   connectedAt?: Date;
+  /** `https://t.me/<bot>`, when the server has a bot configured. */
+  botUrl?: string;
 };
 
-/**
- * Telegram Service Class
- */
-class TelegramService {
-  private readonly botUsername: string;
-  private readonly botUrl: string;
-  private readonly startParam: string;
-  private readonly frontendUrl: string;
+const BOT_USERNAME = /^[A-Za-z0-9_]{1,64}$/;
 
-  constructor() {
-    this.botUsername = process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME || '';
-    this.botUrl = process.env.NEXT_PUBLIC_TELEGRAM_BOT_URL || '';
-    this.startParam =
-      process.env.NEXT_PUBLIC_TELEGRAM_START_PARAM || 'connect_budget_app';
-    this.frontendUrl =
-      process.env.NEXT_PUBLIC_FRONTEND_URL || 'http://localhost:3000';
+export type TelegramConnectLink = { url: string; expiresAt: Date };
+
+type ApiResponse<T> = { success: boolean; data?: T; message?: string };
+
+// Only ever open a Telegram bot link: never a URL the response could
+// otherwise point anywhere.
+const TELEGRAM_LINK =
+  /^https:\/\/t\.me\/[A-Za-z0-9_]{1,64}\?start=c_[A-Za-z0-9_-]{1,62}$/;
+
+export async function getConnectLink(): Promise<TelegramConnectLink> {
+  const { data } = await httpClient.get<
+    ApiResponse<{ url: string; expires_at: string }>
+  >(API_ENDPOINTS.TELEGRAM.LINK);
+  const url = data.data?.url;
+  if (!data.success || !url || !TELEGRAM_LINK.test(url)) {
+    throw new Error(data.message || 'Could not create a Telegram link');
   }
+  return { url, expiresAt: new Date(data.data!.expires_at) };
+}
 
-  /**
-   * Generate Telegram bot connection URL
-   */
-  generateConnectionUrl(userEmail?: string): string {
-    // Use user email if provided, otherwise fallback to default
-    let startParam = this.startParam;
-    if (userEmail) {
-      // Encode email for Telegram start parameter
-      const encodedEmail = userEmail
-        .replace('@', '_at_')
-        .replace(/\./g, '_dot_');
-      startParam = `connect_${encodedEmail}`;
-    }
-
-    const params = new URLSearchParams({
-      start: startParam,
-    });
-
-    return `${this.botUrl}?${params.toString()}`;
+export async function getTelegramStatus(): Promise<TelegramStatus> {
+  const { data } = await httpClient.get<
+    ApiResponse<{
+      is_connected: boolean;
+      telegram_username?: string;
+      connected_at?: string;
+      bot_username?: string;
+    }>
+  >(API_ENDPOINTS.TELEGRAM.STATUS);
+  const d = data.data;
+  if (!data.success || !d) {
+    throw new Error(data.message || 'Could not load Telegram status');
   }
+  const botUrl =
+    d.bot_username && BOT_USERNAME.test(d.bot_username)
+      ? `https://t.me/${d.bot_username}`
+      : undefined;
+  if (!d.is_connected) return { isConnected: false, botUrl };
+  return {
+    isConnected: true,
+    username: d.telegram_username || undefined,
+    connectedAt: d.connected_at ? new Date(d.connected_at) : undefined,
+    botUrl,
+  };
+}
 
-  /**
-   * Open Telegram bot in new window
-   */
-  openTelegramBot(userEmail?: string): void {
-    const url = this.generateConnectionUrl(userEmail);
-    console.log('🔗 Opening Telegram with URL:', url);
-    console.log('🔗 User email:', userEmail);
-    window.open(url, '_blank', 'noopener,noreferrer');
-  }
-
-  /**
-   * Check if user is connected to Telegram
-   */
-  isConnected(): boolean {
-    if (typeof window === 'undefined') return false;
-
-    try {
-      const connection = localStorage.getItem('telegram_connection');
-      if (!connection) return false;
-
-      const data = JSON.parse(connection);
-      return data?.isConnected || false;
-    } catch {
-      return false;
-    }
-  }
-
-  /**
-   * Get stored Telegram connection
-   */
-  getTelegramConnection(): TelegramConnectionData | null {
-    if (typeof window === 'undefined') return null;
-
-    try {
-      const stored = localStorage.getItem('telegram_connection');
-      if (!stored) return null;
-
-      const data = JSON.parse(stored);
-      return {
-        ...data,
-        connectedAt: data.connectedAt ? new Date(data.connectedAt) : undefined,
-      };
-    } catch {
-      return null;
-    }
-  }
-
-  /**
-   * Store Telegram connection data
-   */
-  storeTelegramConnection(data: TelegramConnectionData): void {
-    if (typeof window === 'undefined') return;
-
-    try {
-      localStorage.setItem(
-        'telegram_connection',
-        JSON.stringify({
-          ...data,
-          connectedAt: new Date().toISOString(),
-        })
-      );
-    } catch (error) {
-      console.error('Error storing Telegram connection:', error);
-    }
-  }
-
-  /**
-   * Clear Telegram connection
-   */
-  clearTelegramConnection(): void {
-    if (typeof window === 'undefined') return;
-
-    try {
-      localStorage.removeItem('telegram_connection');
-    } catch (error) {
-      console.error('Error clearing Telegram connection:', error);
-    }
+export async function disconnectTelegram(): Promise<void> {
+  const { data } = await httpClient.post<ApiResponse<unknown>>(
+    API_ENDPOINTS.TELEGRAM.DISCONNECT
+  );
+  if (!data.success) {
+    throw new Error(data.message || 'Could not disconnect Telegram');
   }
 }
 
-// Export singleton instance
-export const telegramService = new TelegramService();
-
-// Export React hook
-export const useTelegram = () => {
-  return {
-    connectToTelegram: telegramService.openTelegramBot.bind(telegramService),
-    isConnected: telegramService.isConnected.bind(telegramService),
-    getConnection: telegramService.getTelegramConnection.bind(telegramService),
-    disconnect: telegramService.clearTelegramConnection.bind(telegramService),
-  };
-};
+/**
+ * Opens `getUrl()` in a new tab. The tab is opened before the request so
+ * browsers that only allow pop-ups straight from a click (Safari, iOS)
+ * do not block it; it is closed again if the request fails.
+ */
+export async function openInNewTab(getUrl: () => Promise<string>) {
+  const tab = window.open('', '_blank');
+  try {
+    const url = await getUrl();
+    if (tab) {
+      tab.opener = null;
+      tab.location.href = url;
+    } else {
+      window.location.href = url;
+    }
+  } catch (error) {
+    tab?.close();
+    throw error;
+  }
+}
