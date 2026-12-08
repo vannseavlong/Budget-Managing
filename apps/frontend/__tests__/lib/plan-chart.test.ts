@@ -112,6 +112,19 @@ describe('buildPlanVsActualSeries', () => {
     expect(points[7].planned).toBe(2.86);
   });
 
+  it('spreads a month plan over 29 days in a leap-year February', () => {
+    const { points } = buildPlanVsActualSeries(
+      2028,
+      1,
+      [plan('month', '2028-02-01', 290)],
+      [],
+      NOW
+    );
+    expect(points).toHaveLength(29);
+    expect(points[28]).toMatchObject({ date: '2028-02-29', planned: 290 });
+    expect(points[0].planned).toBe(10);
+  });
+
   it('reports no plan when nothing covers the month', () => {
     const { hasPlan, points } = buildPlanVsActualSeries(
       2026,
