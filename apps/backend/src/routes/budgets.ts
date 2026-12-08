@@ -15,6 +15,7 @@ import {
   updateIncome,
   deleteIncome,
   getIncomeSum,
+  copyBudget,
 } from '../controllers/budgets';
 
 // budgets, budget_items, and budget_incomes all mount under this one
@@ -27,6 +28,9 @@ router.use(authenticateToken, warmCache);
 // IMPORTANT: /items/* and /incomes/* routes MUST come before /:id routes,
 // otherwise Express would match "items"/"incomes" as a budget id.
 // ---------------------------------------------------------------------------
+
+// Copy one month's budget into another (POST /copy, before /:id)
+router.post('/copy', copyBudget);
 
 // Budget items
 router.get('/items', getBudgetItems);

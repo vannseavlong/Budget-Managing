@@ -131,3 +131,39 @@ export interface BudgetQueryParams {
   year?: number;
   month?: number;
 }
+
+// ---------------------------------------------------------------------------
+// Copy budget
+// ---------------------------------------------------------------------------
+
+/** Most items/incomes one copy will write (more than any real budget). */
+export const COPY_BUDGET_MAX_ROWS = 100;
+
+const monthRefSchema = z.object({
+  year: z.number().int().min(2000).max(3000),
+  month: z.number().int().min(1).max(12),
+});
+
+export const copyBudgetSchema = z
+  .object({
+    from: monthRefSchema,
+    to: monthRefSchema,
+    includeIncomes: z.boolean().default(true),
+  })
+  .refine((v) => v.from.year !== v.to.year || v.from.month !== v.to.month, {
+    message: 'from and to must be different months',
+    path: ['to'],
+  });
+
+export type CopyBudgetRequest = z.infer<typeof copyBudgetSchema>;
+
+export interface CopyBudgetResponse {
+  budget: BudgetResponse;
+  items: BudgetItemResponse[];
+  incomes: BudgetIncomeResponse[];
+  /**
+   * True when includeIncomes was set but the target month already had
+   * income rows, so none were copied (avoids duplicating them).
+   */
+  incomes_skipped: boolean;
+}
