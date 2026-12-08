@@ -959,6 +959,60 @@ describe('robustness', () => {
     expect(del.body.data.deleted_transaction).toBe(false);
   });
 
+  it('refuses a balance that would push the stored opening balance past the cap', async () => {
+    const id = await newDebt({ original_amount: 1e9 });
+    await pay(id, { amount: 5e8, count_as_spending: false });
+    const r = await call(updateDebt, {
+      params: { id },
+      body: { balance: 1e9 },
+    });
+    expect(r.status).toBe(409);
+    expect(rows(alice, 'debts')[0].opening_balance).toBe(1e9);
+    const ok = await call(updateDebt, {
+      params: { id },
+      body: { balance: 5e8 },
+    });
+    expect(ok.status).toBe(200);
+    expect(ok.body.data.balance).toBe(5e8);
+  });
+
+  it('a debt stored as paid_off with money left takes a payment and heals', async () => {
+    store['sheetA/debts'] = [
+      {
+        _id: 'd1',
+        name: 'Stale',
+        original_amount: 100,
+        opening_balance: 100,
+        status: 'paid_off',
+      },
+    ];
+    const r = await pay('d1', { amount: 10, count_as_spending: false });
+    expect(r.status).toBe(201);
+    expect(r.body.data.debt).toMatchObject({ balance: 90, status: 'active' });
+    expect(rows(alice, 'debts')[0].status).toBe('active');
+  });
+
+  it('a failed expense update leaves the payment unchanged', async () => {
+    const id = await newDebt();
+    const p = await pay(id, { amount: 40 });
+    failOn.table = 'transactions';
+    failOn.op = 'update';
+    const r = await call(updateDebtPayment, {
+      params: { id, paymentId: p.body.data.payment.id },
+      body: { amount: 60 },
+    });
+    expect(r.status).toBe(500);
+    expect(rows(alice, 'debt_payments')[0].amount).toBe(40);
+    expect(rows(alice, 'transactions')[0].amount).toBe(40);
+  });
+
+  it('treats a stored minimum payment that rounds to 0 as none', () => {
+    expect(payoffEstimate(100, null, 0.004, 'active', today)).toEqual({
+      payoff: null,
+      payoff_unreachable: false,
+    });
+  });
+
   it('never logs the raw error object', async () => {
     const id = await newDebt();
     const gaxiosLike = Object.assign(new Error('Request failed'), {

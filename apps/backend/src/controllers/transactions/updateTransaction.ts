@@ -4,6 +4,7 @@ import { ValidationError } from 'longcelot-sheet-db';
 import { AuthenticatedRequest } from '../../middleware/auth';
 import { getUserTable } from '../../services/sheetDb/userContext';
 import { logger } from '../../utils/logger';
+import { safeError } from '../../utils/safeError';
 import { DEBT_LINKED_MESSAGE } from '../debts/types';
 import { SAVINGS_LINKED_MESSAGE, updateTransactionSchema } from './types';
 import { toTransactionResponse, TransactionRecord } from './mapper';
@@ -87,7 +88,7 @@ export async function updateTransaction(
       return;
     }
 
-    logger.error('Error updating transaction:', error);
+    logger.error('Error updating transaction:', safeError(error));
     res.status(500).json({
       success: false,
       message: 'Failed to update transaction',

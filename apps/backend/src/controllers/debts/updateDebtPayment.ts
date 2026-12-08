@@ -55,8 +55,9 @@ export async function updateDebtPayment(
       return conflict(res, 'This change would pay more than the debt balance');
     }
 
-    await payments.update({ where: { _id: payment._id }, data });
-
+    // Expense first: if it fails, nothing has changed and the PUT can be
+    // retried; the reverse would leave the payment and its expense apart,
+    // and the expense can't be fixed from Tracker (409).
     const linked = await linkedTransaction(user, payment);
     if (linked) {
       const txData: Record<string, unknown> = {};
@@ -68,6 +69,7 @@ export async function updateDebtPayment(
         data: txData,
       });
     }
+    await payments.update({ where: { _id: payment._id }, data });
 
     const updatedDebt = await syncStatus(debts, debt, allPayments);
 

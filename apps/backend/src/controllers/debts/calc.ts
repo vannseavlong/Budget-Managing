@@ -110,9 +110,10 @@ export function payoffEstimate(
   status: DebtStatus,
   today: Date
 ): PayoffResult {
-  if (status !== 'active' || balance <= 0 || !payment || payment <= 0) {
-    return NONE;
-  }
+  // Compare in whole cents: a stored 0.004 is no payment at all.
+  const paymentCents = Math.round((payment ?? 0) * 100);
+  if (status !== 'active' || balance <= 0 || paymentCents <= 0) return NONE;
+  payment = paymentCents / 100;
   const rate = aprPercent && aprPercent > 0 ? aprPercent / 100 / 12 : 0;
 
   let months: number;
@@ -120,7 +121,6 @@ export function payoffEstimate(
   if (rate === 0) {
     // Whole cents, so 100 / 33.34 is 3 payments, not 2.9994…
     const balanceCents = Math.round(balance * 100);
-    const paymentCents = Math.round(payment * 100);
     months = Math.ceil(balanceCents / paymentCents);
     totalPaid = balance;
   } else {
@@ -129,13 +129,14 @@ export function payoffEstimate(
     const exact =
       -Math.log(1 - (rate * balance) / payment) / Math.log(1 + rate);
     months = Math.max(1, Math.ceil(exact - EPSILON));
+    if (!Number.isFinite(months) || months > MAX_PAYOFF_MONTHS) return NEVER;
     // Balance left before the last payment, then that payment with interest.
     const growth = Math.pow(1 + rate, months - 1);
     const before = balance * growth - (payment * (growth - 1)) / rate;
     const last = Math.max(before, 0) * (1 + rate);
     totalPaid = payment * (months - 1) + last;
   }
-  if (!Number.isFinite(months) || months > MAX_PAYOFF_MONTHS) return NEVER;
+  if (months > MAX_PAYOFF_MONTHS) return NEVER;
 
   return {
     payoff: {

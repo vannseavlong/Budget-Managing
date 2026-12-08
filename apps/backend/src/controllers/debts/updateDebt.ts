@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { AuthenticatedRequest } from '../../middleware/auth';
-import { roundCents } from '../../utils/money';
+import { MAX_AMOUNT, roundCents } from '../../utils/money';
 import { totalsFor } from './calc';
 import {
   conflict,
@@ -53,7 +53,16 @@ export async function updateDebt(req: Request, res: Response): Promise<void> {
       data.original_amount = body.original_amount;
     if (body.balance !== undefined) {
       const { paid } = totalsFor(0, debtPayments);
-      data.opening_balance = roundCents(body.balance + paid);
+      const opening = roundCents(body.balance + paid);
+      // Reads cap amounts at MAX_AMOUNT, so a larger opening balance would
+      // not read back as the balance the user just entered.
+      if (opening > MAX_AMOUNT) {
+        return conflict(
+          res,
+          `Balance plus payments made can be at most ${MAX_AMOUNT}`
+        );
+      }
+      data.opening_balance = opening;
     }
     if (body.apr !== undefined) data.apr = body.apr;
     if (body.min_payment !== undefined) data.min_payment = body.min_payment;

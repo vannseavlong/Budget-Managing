@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { AuthenticatedRequest } from '../../middleware/auth';
 import { getUserTable } from '../../services/sheetDb/userContext';
 import { logger } from '../../utils/logger';
+import { safeError } from '../../utils/safeError';
 import { DEBT_LINKED_MESSAGE } from '../debts/types';
 import { SAVINGS_LINKED_MESSAGE } from './types';
 
@@ -55,7 +56,7 @@ export async function deleteTransaction(
       message: 'Transaction deleted successfully',
     });
   } catch (error) {
-    logger.error('Error deleting transaction:', error);
+    logger.error('Error deleting transaction:', safeError(error));
     res.status(500).json({
       success: false,
       message: 'Failed to delete transaction',

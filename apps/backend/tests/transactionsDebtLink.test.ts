@@ -85,4 +85,21 @@ describe('expenses linked to debt payments', () => {
     await deleteTransaction({ user, params: { id: 't2' } } as any, del);
     expect(del.status).toHaveBeenCalledWith(200);
   });
+
+  it('logs only a redacted summary when the sheet call fails', async () => {
+    const { logger } = jest.requireMock('../src/utils/logger');
+    const err = Object.assign(new Error('Request failed'), {
+      config: { headers: { Authorization: 'Bearer ya29.SECRET' } },
+    });
+    table.findOne.mockRejectedValueOnce(err).mockRejectedValueOnce(err);
+    await updateTransaction(
+      { user, params: { id: 't2' }, body: { amount: 1 } } as any,
+      mockRes()
+    );
+    await deleteTransaction({ user, params: { id: 't2' } } as any, mockRes());
+    const logged = JSON.stringify(logger.error.mock.calls);
+    expect(logger.error).toHaveBeenCalledTimes(2);
+    expect(logged).not.toContain('SECRET');
+    expect(logged).toContain('Request failed');
+  });
 });
