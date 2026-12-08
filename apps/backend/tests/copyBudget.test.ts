@@ -10,6 +10,8 @@ type Row = Record<string, any>;
 let sheets: Record<string, Record<string, Row[]>>;
 let nextId: number;
 const createManyCalls: { table: string; options: any }[] = [];
+// Table names whose next createMany throws (simulates a Sheets API failure).
+const failNextCreateMany = new Set<string>();
 
 const matches = (row: Row, where: Row = {}) =>
   Object.entries(where).every(([k, v]) => row[k] === v);
@@ -28,6 +30,7 @@ function fakeTable(sheetId: string, name: string) {
     create: jest.fn(async (data: Row) => insert(data)),
     createMany: jest.fn(async (list: Row[], options: any = {}) => {
       createManyCalls.push({ table: name, options });
+      if (failNextCreateMany.delete(name)) throw new Error('Sheets API 503');
       return list.map(insert);
     }),
   };
@@ -104,6 +107,7 @@ beforeEach(() => {
   sheets = {};
   nextId = 1;
   createManyCalls.length = 0;
+  failNextCreateMany.clear();
 });
 
 describe('POST /budgets/copy', () => {
@@ -251,6 +255,98 @@ describe('POST /budgets/copy', () => {
     const { status } = await call({ from: NOV, to: DEC });
     expect(status).toBe(400);
     expect(sheets.s1.budgets).toHaveLength(1);
+  });
+
+  it('rejects more than 100 incomes before writing anything', async () => {
+    seedSource();
+    sheets.s1.budget_incomes = Array.from({ length: 101 }, (_, i) => ({
+      _id: `inc${i}`,
+      ...NOV,
+      amount: 1,
+      status: 'received',
+    }));
+    const { status, body } = await call({ from: NOV, to: DEC });
+    expect(status).toBe(400);
+    expect(body.message).toMatch(/100 incomes/);
+    expect(sheets.s1.budgets).toHaveLength(1);
+    expect(createManyCalls).toHaveLength(0);
+  });
+
+  it('still copies incomes when the target only has cancelled ones', async () => {
+    seedSource();
+    sheets.s1.budget_incomes.push({
+      _id: 'in9',
+      ...DEC,
+      amount: 1,
+      status: 'cancelled',
+    });
+    const { status, body } = await call({ from: NOV, to: DEC });
+    expect(status).toBe(201);
+    expect(body.data.incomes_skipped).toBe(false);
+    expect(body.data.incomes).toHaveLength(2);
+  });
+
+  it('clamps negative amounts typed into the sheet to 0', async () => {
+    seedSource();
+    sheets.s1.budget_items[0].amount = -50;
+    sheets.s1.budget_incomes[0].amount = '-10';
+    const { status, body } = await call({ from: NOV, to: DEC });
+    expect(status).toBe(201);
+    expect(body.data.items[0].amount).toBe(0);
+    expect(body.data.incomes[0].amount).toBe(0);
+  });
+
+  it('can be retried after items fail to write, without duplicating incomes', async () => {
+    seedSource();
+    failNextCreateMany.add('budget_items');
+    const first = await call({ from: NOV, to: DEC });
+    expect(first.status).toBe(500);
+    const decBudgets = () =>
+      sheets.s1.budgets.filter((b) => b.year === 2026 && b.month === 12);
+    const decIncomes = () =>
+      sheets.s1.budget_incomes.filter((i) => i.year === 2026 && i.month === 12);
+    expect(decBudgets()).toHaveLength(1);
+    expect(decIncomes()).toHaveLength(2);
+
+    const retry = await call({ from: NOV, to: DEC });
+    expect(retry.status).toBe(201);
+    expect(retry.body.data.budget.id).toBe(decBudgets()[0]._id);
+    expect(retry.body.data.items).toHaveLength(2);
+    expect(retry.body.data.incomes).toEqual([]);
+    expect(retry.body.data.incomes_skipped).toBe(true);
+    expect(decBudgets()).toHaveLength(1);
+    expect(decIncomes()).toHaveLength(2);
+  });
+
+  it('refuses a second concurrent copy for the same sheet', async () => {
+    seedSource();
+    const [a, b] = await Promise.all([
+      call({ from: NOV, to: DEC }),
+      call({ from: NOV, to: DEC }),
+    ]);
+    expect([a.status, b.status].sort()).toEqual([201, 409]);
+    expect([a, b].find((r) => r.status === 409)!.body.message).toMatch(
+      /already in progress/
+    );
+    expect(sheets.s1.budgets).toHaveLength(2);
+    expect(sheets.s1.budget_items).toHaveLength(4);
+    expect(sheets.s1.budget_incomes).toHaveLength(5);
+
+    // The lock is released afterwards (here: the target now has items).
+    expect((await call({ from: NOV, to: DEC })).status).toBe(409);
+    expect(
+      (await call({ from: NOV, to: { year: 2027, month: 1 } })).status
+    ).toBe(201);
+  });
+
+  it('does not block concurrent copies for different sheets', async () => {
+    seedSource('s1');
+    seedSource('s2');
+    const [a, b] = await Promise.all([
+      call({ from: NOV, to: DEC }, 's1'),
+      call({ from: NOV, to: DEC }, 's2'),
+    ]);
+    expect([a.status, b.status]).toEqual([201, 201]);
   });
 
   it.each([
