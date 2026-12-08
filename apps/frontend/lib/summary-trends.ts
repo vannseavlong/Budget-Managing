@@ -71,7 +71,11 @@ export function monthWindowRange(
   return { date_from: from.toISOString(), date_to: to.toISOString() };
 }
 
-/** Spend per category name for every transaction in `ref`'s month. */
+/**
+ * Spend per category name for every transaction in `ref`'s month. Grouping
+ * is by the name stored on each transaction, so a category renamed within
+ * the window shows as two series (old and new name).
+ */
 export function spendByCategory(
   transactions: Transaction[],
   ref: MonthRef
@@ -186,8 +190,12 @@ export interface BudgetVsActualRow {
 
 export interface BudgetVsActual {
   rows: BudgetVsActualRow[];
+  /** Sum of budgets. */
   totalBudget: number;
-  totalActual: number;
+  /** Spending in budgeted categories (pairs with totalBudget). */
+  budgetedActual: number;
+  /** Spending in categories with no budget item. */
+  unbudgetedActual: number;
 }
 
 const normalize = (name: string) => name.trim().toLowerCase();
@@ -216,6 +224,10 @@ export function budgetVsActual(
     const amount = Number(item.amount) || 0;
     if (existing) {
       existing.budget = (existing.budget ?? 0) + amount;
+      // Same category under another id: its transactions belong here too
+      if (item.category_id && !byId.has(item.category_id)) {
+        byId.set(item.category_id, existing);
+      }
     } else {
       const row: BudgetVsActualRow = {
         name,
@@ -253,10 +265,15 @@ export function budgetVsActual(
     ...Array.from(unbudgeted.values()).sort((a, b) => b.actual - a.actual),
   ];
 
+  const sum = (
+    list: BudgetVsActualRow[],
+    pick: (r: BudgetVsActualRow) => number
+  ) => list.reduce((total, r) => total + pick(r), 0);
   return {
     rows,
-    totalBudget: budgeted.reduce((sum, r) => sum + (r.budget ?? 0), 0),
-    totalActual: rows.reduce((sum, r) => sum + r.actual, 0),
+    totalBudget: sum(budgeted, (r) => r.budget ?? 0),
+    budgetedActual: sum(budgeted, (r) => r.actual),
+    unbudgetedActual: sum(Array.from(unbudgeted.values()), (r) => r.actual),
   };
 }
 

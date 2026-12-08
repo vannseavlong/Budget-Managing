@@ -169,7 +169,24 @@ describe('budgetVsActual', () => {
       { name: 'Taxi', budget: null, actual: 30, variance: null },
     ]);
     expect(result.totalBudget).toBe(650);
-    expect(result.totalActual).toBe(170);
+    // Totals pair budgets with budgeted spending; Taxi is reported apart
+    expect(result.budgetedActual).toBe(140);
+    expect(result.unbudgetedActual).toBe(30);
+  });
+
+  it('keeps the id of an item merged into another by name', () => {
+    const result = budgetVsActual(
+      [
+        { category_id: 'A', category_name: 'Food', amount: 100 },
+        { category_id: 'B', category_name: 'food', amount: 50 },
+      ],
+      [tx('Groceries', 40, day(2026, 12), 'B')],
+      ref
+    );
+    expect(result.rows).toEqual([
+      { name: 'Food', budget: 150, actual: 40, variance: 110 },
+    ]);
+    expect(result.unbudgetedActual).toBe(0);
   });
 
   it('adds up duplicate items for the same category', () => {
@@ -190,7 +207,8 @@ describe('budgetVsActual', () => {
     expect(budgetVsActual([], [], ref)).toEqual({
       rows: [],
       totalBudget: 0,
-      totalActual: 0,
+      budgetedActual: 0,
+      unbudgetedActual: 0,
     });
   });
 });
