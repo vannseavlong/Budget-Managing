@@ -126,3 +126,22 @@ describe('Telegram webhook', () => {
     expect(sentTexts()[0].text).toMatch(/Connection Failed/);
   });
 });
+
+describe('webhook secret rule', () => {
+  const { isAuthenticWebhook } = jest.requireActual(
+    '../src/services/telegram/webhookSecret'
+  );
+  it('rejects everything in production when no secret is set', () => {
+    expect(isAuthenticWebhook(undefined, undefined, true)).toBe(false);
+    expect(isAuthenticWebhook('x', '', true)).toBe(false);
+    expect(isAuthenticWebhook(undefined, undefined, false)).toBe(true);
+    expect(isAuthenticWebhook(['s'], 's', true)).toBe(false);
+    expect(isAuthenticWebhook('s', 's', true)).toBe(true);
+  });
+
+  it('answers 200 when an authenticated update fails, so Telegram does not redeliver', async () => {
+    resolveUserByChatId.mockRejectedValueOnce(new Error('quota'));
+    const r = await post(msg('/summary'));
+    expect(r.status).toHaveBeenCalledWith(200);
+  });
+});

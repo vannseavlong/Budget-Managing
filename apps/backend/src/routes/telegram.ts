@@ -15,8 +15,7 @@ import {
 const router: Router = Router();
 
 // Public: Telegram's servers call the webhook, which checks the secret
-// token header itself (services/telegram/webhookSecret.ts once quick-add
-// lands). The debug/test/fix-connection routes that used to sit here let
+// token header itself (services/telegram/webhookSecret.ts). The debug/test/fix-connection routes that used to sit here let
 // anyone read or rewrite Telegram links without logging in, and were
 // removed (docs/BACKEND_REBUILD_PLAN.md §7).
 router.post('/webhook', handleWebhook);

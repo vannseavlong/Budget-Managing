@@ -32,6 +32,20 @@ export async function configureWebhook(
       return;
     }
 
+    // Without a secret the webhook would be registered but every update
+    // rejected (401) in production: the bot would go silent while this
+    // call reported success.
+    if (
+      !process.env.TELEGRAM_WEBHOOK_SECRET &&
+      process.env.NODE_ENV === 'production'
+    ) {
+      res.status(503).json({
+        success: false,
+        message: 'TELEGRAM_WEBHOOK_SECRET is not configured on the server.',
+      });
+      return;
+    }
+
     const telegramResponse = await fetch(
       `https://api.telegram.org/bot${botToken}/setWebhook`,
       {
@@ -62,9 +76,7 @@ export async function configureWebhook(
       return;
     }
 
-    logger.info(
-      `Configured Telegram webhook: ${validatedData.webhook_url} for bot: ${botToken.substring(0, 10)}...`
-    );
+    logger.info(`Configured Telegram webhook: ${validatedData.webhook_url}`);
 
     // Populates the "/" menu/autocomplete in Telegram's client — separate
     // from the webhook itself, and from `/help`'s plain-text listing.

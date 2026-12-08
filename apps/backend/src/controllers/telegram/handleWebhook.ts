@@ -70,8 +70,6 @@ export async function handleWebhook(
         : update.callback_query
           ? 'callback'
           : 'other',
-      chatId:
-        update.message?.chat?.id || update.callback_query?.message?.chat?.id,
     });
 
     if (update.message) {
@@ -84,11 +82,11 @@ export async function handleWebhook(
 
     res.status(200).json({ success: true });
   } catch (error) {
+    // Authenticated but failed (Sheets quota, admin tokens not cached
+    // yet, ...). Answer 200 anyway: a 5xx makes Telegram redeliver the same
+    // update, repeating sheet reads and bot replies.
     logger.error('Error handling Telegram webhook:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Internal server error',
-    });
+    res.status(200).json({ success: false });
   }
 }
 
@@ -117,7 +115,6 @@ async function handleMessage(message: TelegramInboundMessage): Promise<void> {
     logger.info('Processing /start command:', {
       hasParam: Boolean(startParam),
       paramKind: startParam?.slice(0, 2),
-      chatId,
     });
 
     if (startParam && startParam.startsWith('connect_')) {
@@ -141,7 +138,6 @@ async function handleMessage(message: TelegramInboundMessage): Promise<void> {
       if (!verified.ok) {
         logger.warn('Rejected Telegram connect link', {
           reason: verified.error,
-          chatId,
         });
         await sendTelegramMessage(
           chatId,
@@ -378,7 +374,7 @@ async function sendTelegramMessage(
       const error = await response.text();
       logger.error('Failed to send Telegram message:', error);
     } else {
-      logger.info(`Telegram message sent to ${chatId}`);
+      logger.info('Telegram message sent');
     }
   } catch (error) {
     logger.error('Error sending Telegram message:', error);
@@ -420,7 +416,7 @@ async function sendTelegramMessageWithButton(
       const error = await response.text();
       logger.error('Failed to send Telegram message with button:', error);
     } else {
-      logger.info(`Telegram message with button sent to ${chatId}`);
+      logger.info('Telegram message with button sent');
     }
   } catch (error) {
     logger.error('Error sending Telegram message with button:', error);

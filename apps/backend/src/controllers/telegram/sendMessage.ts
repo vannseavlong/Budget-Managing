@@ -112,14 +112,12 @@ export async function sendMessage(req: Request, res: Response): Promise<void> {
         status = 'sent';
         logger.info(`Telegram message sent successfully: ${messageId}`, {
           telegram_message_id: telegramMessageId,
-          chat_id: validatedData.chat_id,
         });
       } else {
         status = 'failed';
         error = telegramResult.description || 'Failed to send message';
         logger.error(`Failed to send Telegram message: ${messageId}`, {
           error: telegramResult,
-          chat_id: validatedData.chat_id,
         });
       }
     } catch (telegramError) {
