@@ -1,7 +1,7 @@
 import useSWR, { mutate as globalMutate } from 'swr';
 import BudgetsService, { Budget } from '@/lib/budgets-service';
 
-type UiBudgetItem = {
+export type UiBudgetItem = {
   id: string;
   name: string;
   cost: number;
@@ -26,7 +26,7 @@ async function fetchBudgetItems(budgetId: string): Promise<UiBudgetItem[]> {
   return (resp || []).map(toUiItem);
 }
 
-function toUiItem(it: {
+export function toUiItem(it: {
   id: string;
   category_name: string;
   amount: number | string;

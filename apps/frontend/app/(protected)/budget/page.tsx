@@ -24,7 +24,12 @@ import { EditBudgetItemDialog } from '@/components/common/EditBudgetItemDialog';
 import { MonthlyIncomeCard } from '@/components/budget/MonthlyIncomeCard';
 import { MonthYearPicker } from '@/components/common/MonthYearPicker';
 import { SendToTelegramButton } from '@/components/budget/SendToTelegramButton';
-import { Plus, ChevronDown } from 'lucide-react';
+import {
+  CopyBudgetDialog,
+  CopyBudgetEmptyState,
+} from '@/components/budget/CopyBudget';
+import { useCopyBudget } from '@/hooks/useCopyBudget';
+import { Plus, ChevronDown, MoreHorizontal } from 'lucide-react';
 
 interface BudgetItem {
   id: string;
@@ -65,6 +70,10 @@ export default function BudgetPage() {
   const [selectedCategory, setSelectedCategory] = useState<string>('');
   const [expectedCost, setExpectedCost] = useState<string>('');
   const rowActions = usePendingIds();
+  // One guard for the empty-state button and the dialog: the backend also
+  // refuses a second copy while one runs (409).
+  const [copyBudget, copyingBudget] = useCopyBudget();
+  const [copyDialogOpen, setCopyDialogOpen] = useState(false);
 
   // Dialog state
   const [editDialogOpen, setEditDialogOpen] = useState(false);
@@ -86,6 +95,7 @@ export default function BudgetPage() {
   // rendering $0 totals first and filling them in piece by piece.
   const loading = budgetLoading || incomesLoading;
   const loadError = budgetError ?? incomesError;
+  const isEmptyMonth = budgetItems.length === 0;
 
   const totalAllocated = budgetItems.reduce((sum, item) => sum + item.cost, 0);
   // The month is planned against expected income: received + pending
@@ -356,9 +366,41 @@ export default function BudgetPage() {
           {/* Allocated Budget Items */}
           <Card>
             <CardHeader>
-              <CardTitle>Allocated Budget Items</CardTitle>
+              <div className="flex items-center justify-between gap-3">
+                <CardTitle>Allocated Budget Items</CardTitle>
+                {isEmptyMonth && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-9"
+                        aria-label="Budget actions"
+                        disabled={copyingBudget}
+                      >
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem
+                        onSelect={() => setCopyDialogOpen(true)}
+                      >
+                        Copy from another month…
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
+              </div>
             </CardHeader>
             <CardContent>
+              {isEmptyMonth && (
+                <CopyBudgetEmptyState
+                  key={`${year}-${month}`}
+                  target={selectedMonth}
+                  copying={copyingBudget}
+                  onCopy={copyBudget}
+                />
+              )}
               <BudgetTable
                 items={budgetItems}
                 onToggleStatus={toggleItemStatus}
@@ -370,6 +412,16 @@ export default function BudgetPage() {
             </CardContent>
           </Card>
         </>
+      )}
+
+      {copyDialogOpen && (
+        <CopyBudgetDialog
+          open
+          onOpenChange={setCopyDialogOpen}
+          target={selectedMonth}
+          copying={copyingBudget}
+          onCopy={copyBudget}
+        />
       )}
 
       {/* Edit Budget Item Dialog */}
