@@ -1,4 +1,4 @@
-import useSWR, { useSWRConfig } from 'swr';
+import useSWR, { unstable_serialize, useSWRConfig } from 'swr';
 import { PlansService } from '@/lib/plans-service';
 import type { Plan, UpsertPlanRequest } from '@/types/plans';
 
@@ -10,9 +10,10 @@ const NO_PLANS: Plan[] = [];
  * dashboard chart, for one, keeps its own range).
  */
 export function usePlans(from: string, to: string) {
-  const { mutate: mutateAll } = useSWRConfig();
+  const { mutate: mutateAll, cache } = useSWRConfig();
+  const key = ['plans', from, to];
   const { data, error, mutate } = useSWR<Plan[]>(
-    ['plans', from, to],
+    key,
     () => PlansService.getPlans(from, to),
     // Keep the last month on screen while ‹ › loads the next one
     { keepPreviousData: true }
@@ -53,10 +54,11 @@ export function usePlans(from: string, to: string) {
   return {
     plans,
     loading,
-    // Only a failed first load is reported; if we already have data, a
-    // failed background refresh keeps showing it.
+    // A failed refresh of data this range already has keeps showing it.
+    // A failed load of a new range is reported even though the previous
+    // range is still on screen (keepPreviousData).
     error:
-      data === undefined && error
+      error && cache.get(unstable_serialize(key))?.data === undefined
         ? error instanceof Error
           ? error.message
           : 'Failed to load'

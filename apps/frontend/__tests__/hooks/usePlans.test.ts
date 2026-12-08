@@ -64,4 +64,21 @@ describe('usePlans', () => {
     expect(result.current.grid.plans).toEqual([]);
     expect(result.current.chart.plans).toEqual([]);
   });
+
+  it('reports a failed load of a new range while the old one is kept', async () => {
+    const cache = new Map();
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(SWRConfig, { value: { provider: () => cache } }, children);
+    const { result, rerender } = renderHook(
+      ({ from, to }: { from: string; to: string }) => usePlans(from, to),
+      { wrapper, initialProps: { from: '2026-11-30', to: '2027-01-03' } }
+    );
+    await waitFor(() => expect(result.current.plans).toHaveLength(1));
+    expect(result.current.error).toBeNull();
+
+    service.getPlans.mockRejectedValueOnce(new Error('Network down'));
+    rerender({ from: '2026-12-28', to: '2027-02-07' });
+    await waitFor(() => expect(result.current.error).toBe('Network down'));
+    expect(result.current.plans).toHaveLength(1);
+  });
 });

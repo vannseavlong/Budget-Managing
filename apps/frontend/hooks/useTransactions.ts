@@ -1,4 +1,4 @@
-import useSWR from 'swr';
+import useSWR, { unstable_serialize, useSWRConfig } from 'swr';
 import { TransactionsService } from '@/lib/transactions-service';
 import type {
   Transaction,
@@ -28,6 +28,7 @@ export function useTransactions(
 
   const key = ['transactions', perPage, categoryId, dateFrom, dateTo];
 
+  const { cache } = useSWRConfig();
   const { data, error, mutate } = useSWR<Transaction[]>(
     key,
     () =>
@@ -71,10 +72,11 @@ export function useTransactions(
   return {
     transactions,
     loading,
-    // Only a failed first load is reported; if we already have data, a
-    // failed background refresh keeps showing it.
+    // A failed refresh of data this key already has keeps showing it. A
+    // failed load of a new key is reported even when keepPreviousData is
+    // still showing the previous key's rows.
     error:
-      data === undefined && error
+      error && cache.get(unstable_serialize(key))?.data === undefined
         ? error instanceof Error
           ? error.message
           : 'Failed to load'
