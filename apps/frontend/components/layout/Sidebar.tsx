@@ -14,6 +14,7 @@ import {
   Settings,
   LogOut,
   Calendar,
+  CalendarRange,
   PieChart,
   ShieldCheck,
 } from 'lucide-react';
@@ -48,6 +49,12 @@ const navigationItems = [
     name: 'Goals',
     href: '/goals',
     icon: Target,
+    current: false,
+  },
+  {
+    name: 'Planner',
+    href: '/planner',
+    icon: CalendarRange,
     current: false,
   },
   {
