@@ -20,4 +20,5 @@ Small fixes found during planning (each one T1 task, can start any time):
 - Frontend-settings-token-key: `settings/page.tsx` reads `localStorage 'token'`, but the app stores `'auth_token'`.
 - Frontend-remove-onboarding-password: leftover OTP-era username/password modal on Settings.
 - Frontend-categories-dedupe: delete the unused `categories/page-new.tsx` and `new-page.tsx` after confirming routing.
-- Backend-telegram-debug-routes: drop `debug-*` / `test-*` / `fix-connection` routes (rebuild plan §7 says to drop them). This is T3, because it removes unauthenticated surface.
+- ~~Backend-telegram-debug-routes~~: done in Backend-telegram-secure-linking (2026-12-08).
+- Frontend-goals-future-dates: the goals page `sumSince` has no upper bound, so a transaction dated in a later period (e.g. next month's rent logged early) counts toward the current period. Bound it to `[periodStart, nextPeriodStart)` like the backend goal alerts. Found in the Backend-goal-alerts review.
