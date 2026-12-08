@@ -38,7 +38,7 @@ import { usePendingAction, usePendingIds } from '@/hooks/usePendingAction';
 interface UiGoal {
   id: string;
   name: string;
-  type: 'Daily Spending Limit' | 'Weekly Budget' | 'Monthly Budget' | 'Savings Goal';
+  type: 'Daily Spending Limit' | 'Weekly Budget' | 'Monthly Budget';
   currentAmount: number;
   limitAmount: number;
   period: 'Daily' | 'Weekly' | 'Monthly';

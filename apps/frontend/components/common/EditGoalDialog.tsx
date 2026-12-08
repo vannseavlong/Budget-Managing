@@ -24,11 +24,7 @@ import { usePendingAction } from '@/hooks/usePendingAction';
 interface Goal {
   id: string;
   name: string;
-  type:
-    | 'Daily Spending Limit'
-    | 'Weekly Budget'
-    | 'Monthly Budget'
-    | 'Savings Goal';
+  type: 'Daily Spending Limit' | 'Weekly Budget' | 'Monthly Budget';
   currentAmount: number;
   limitAmount: number;
   period: 'Daily' | 'Weekly' | 'Monthly';

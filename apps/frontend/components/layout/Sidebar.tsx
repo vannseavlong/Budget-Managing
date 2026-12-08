@@ -17,6 +17,7 @@ import {
   CalendarRange,
   PieChart,
   ShieldCheck,
+  PiggyBank,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -49,6 +50,12 @@ const navigationItems = [
     name: 'Goals',
     href: '/goals',
     icon: Target,
+    current: false,
+  },
+  {
+    name: 'Savings',
+    href: '/savings',
+    icon: PiggyBank,
     current: false,
   },
   {
