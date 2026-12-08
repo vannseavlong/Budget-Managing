@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import TelegramConnectionCard from '@/components/common/TelegramConnectionCard';
+import httpClient from '@/lib/http-client';
+import { API_ENDPOINTS } from '@/lib/api-config';
 import Image from 'next/image';
 import {
   Link,
@@ -29,6 +31,12 @@ interface UserProfile {
   emailVerified?: boolean | null;
 }
 
+// Shared http client attaches the stored auth_token (and refreshes on 401).
+async function loadProfile(): Promise<UserProfile | null> {
+  const { data } = await httpClient.get(API_ENDPOINTS.AUTH.ME);
+  return data.success ? data.user : null;
+}
+
 export default function SettingsPage() {
   const { user } = useAuth();
   const { theme, setTheme } = useTheme();
@@ -38,18 +46,8 @@ export default function SettingsPage() {
 
   const handleRefreshProfile = async () => {
     try {
-      const token = localStorage.getItem('auth_token');
-      const baseUrl =
-        process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
-      const response = await fetch(`${baseUrl}/api/v1/auth/profile`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-      const data = await response.json();
-      if (data.success) {
-        setUserProfile(data.user);
-      }
+      const profile = await loadProfile();
+      if (profile) setUserProfile(profile);
     } catch (error) {
       console.error('Failed to refresh profile:', error);
     }
@@ -79,18 +77,8 @@ export default function SettingsPage() {
   useEffect(() => {
     const fetchProfile = async () => {
       try {
-        const token = localStorage.getItem('auth_token');
-        const baseUrl =
-          process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
-        const response = await fetch(`${baseUrl}/api/v1/auth/profile`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
-        const data = await response.json();
-        if (data.success) {
-          setUserProfile(data.user);
-        }
+        const profile = await loadProfile();
+        if (profile) setUserProfile(profile);
       } catch (error) {
         console.error('Failed to fetch profile:', error);
       }
