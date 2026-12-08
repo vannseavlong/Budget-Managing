@@ -382,7 +382,9 @@ export default function BudgetPage() {
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => setCopyDialogOpen(true)}>
+                      <DropdownMenuItem
+                        onSelect={() => setCopyDialogOpen(true)}
+                      >
                         Copy from another month…
                       </DropdownMenuItem>
                     </DropdownMenuContent>

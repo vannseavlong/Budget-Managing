@@ -65,6 +65,10 @@ export function useCopyBudget() {
             (prev = []) => [...prev, ...result.incomes],
             { revalidate: false }
           );
+        } else if (includeIncomes && result.incomes_skipped) {
+          // The month's incomes may come from an earlier attempt this page
+          // has not loaded yet.
+          void mutate(incomesKey);
         }
         // Dashboard / summary total for that month
         void mutate(incomeSumKey);
@@ -117,6 +121,18 @@ export function useCopyBudget() {
             description: message,
             variant: 'destructive',
           });
+        } else if (status === undefined || status >= 500) {
+          // Timeout, network error or a partial write: the copy may have
+          // landed, so show the month as the server has it.
+          toast({
+            title: 'The copy may not have finished',
+            description: 'Refreshing this month to show what was copied.',
+            variant: 'destructive',
+          });
+          void mutate(budgetsKey);
+          void mutate(incomesKey);
+          void mutate(incomeSumKey);
+          void mutate((key) => Array.isArray(key) && key[0] === 'budget-items');
         } else {
           toast({
             title: 'Failed to copy budget',

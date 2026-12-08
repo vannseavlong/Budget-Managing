@@ -135,8 +135,14 @@ export function CopyBudgetDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
-          <div className="space-y-1">
-            <Label className="text-sm font-medium">Copy from</Label>
+          <div
+            className="space-y-1"
+            role="group"
+            aria-labelledby="copy-budget-source"
+          >
+            <Label id="copy-budget-source" className="text-sm font-medium">
+              Copy from
+            </Label>
             <MonthYearPicker
               value={source}
               onChange={(next) => next && setSource(next)}

@@ -9,6 +9,7 @@ import {
 import { SWRConfig } from 'swr';
 import BudgetPage from '@/app/(protected)/budget/page';
 import { useIncomeSum } from '@/hooks/useIncomes';
+import { previousMonth } from '@/hooks/useCopyBudget';
 import BudgetsService, {
   type Budget,
   type BudgetIncome,
@@ -192,6 +193,31 @@ describe('Budget page: copy from another month', () => {
     expect(screen.queryByTestId('copy-budget-empty')).not.toBeInTheDocument();
   });
 
+  it('shows the copied rows from the response, not a refetch', async () => {
+    // Reads keep returning nothing, as a Sheets read right after a write can
+    mocked.copyBudget.mockResolvedValue(result());
+    renderPage();
+    fireEvent.click(await copyButton());
+    expect(await screen.findAllByText('Rent')).not.toHaveLength(0);
+    expect(await screen.findByText('Salary')).toBeInTheDocument();
+  });
+
+  it('refreshes the month when a copy times out', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    mocked.copyBudget.mockImplementation(async () => {
+      saved(result());
+      throw new Error('timeout of 30000ms exceeded');
+    });
+    renderPage();
+    fireEvent.click(await copyButton());
+    expect(await screen.findAllByText('Rent')).not.toHaveLength(0);
+    expect(toast).toHaveBeenCalledWith({
+      title: 'The copy may not have finished',
+      description: 'Refreshing this month to show what was copied.',
+      variant: 'destructive',
+    });
+  });
+
   it('sends includeIncomes false when the switch is turned off', async () => {
     copySucceeds(result({ incomes: [], items: [item('i1', 'Rent', 1000)] }));
     renderPage();
@@ -255,8 +281,8 @@ describe('Budget page: copy from another month', () => {
     [
       500,
       'Failed to copy budget',
-      'Failed to copy budget',
-      'Failed to copy budget',
+      'The copy may not have finished',
+      'Refreshing this month to show what was copied.',
     ],
   ])(
     'shows a clear toast for a %i (%s)',
@@ -342,5 +368,18 @@ describe('Budget page: copy from another month', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     );
     expect(await screen.findAllByText('Rent')).not.toHaveLength(0);
+  });
+});
+
+describe('previousMonth', () => {
+  it('wraps January to December of the year before', () => {
+    expect(previousMonth({ year: 2026, month: 1 })).toEqual({
+      year: 2025,
+      month: 12,
+    });
+    expect(previousMonth({ year: 2026, month: 7 })).toEqual({
+      year: 2026,
+      month: 6,
+    });
   });
 });
