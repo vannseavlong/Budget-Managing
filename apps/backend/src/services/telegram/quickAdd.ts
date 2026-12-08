@@ -35,8 +35,7 @@ const PRIVATE_ONLY =
   '🔒 For privacy, Budget Manager only works in a private chat with the bot.';
 
 /** Quick-add only runs in a private chat: in a group anyone could use it. */
-const isPrivate = (chat: { type?: ChatType }) =>
-  chat.type === undefined || chat.type === 'private';
+const isPrivate = (chat: { type?: ChatType }) => chat.type === 'private';
 
 const HELP_EXAMPLES =
   'Log a spend by sending, for example:\n' +
@@ -153,12 +152,41 @@ const NOT_LINKED =
 
 // --- message: create ------------------------------------------------------
 
+// Messages being saved right now in this process. Telegram resends an
+// update when the first try is slow; both tries would miss the saved-row
+// check below and save the spend twice.
+const inFlight = new Set<string>();
+
 export async function handleQuickAdd(message: InboundMessage): Promise<void> {
   const chatId = message.chat.id;
   if (!isPrivate(message.chat)) {
     await sendText(chatId, PRIVATE_ONLY);
     return;
   }
+  const sourceId = `${chatId}:${message.message_id}`;
+  if (inFlight.has(sourceId)) return;
+  // Before any sheet read: unlinked chats must not be able to burn the
+  // shared Sheets quota either.
+  if (!allowQuickAdd(String(chatId))) {
+    await sendText(
+      chatId,
+      '⏳ Too many entries at once. Try again in a minute.'
+    );
+    return;
+  }
+  inFlight.add(sourceId);
+  try {
+    await saveQuickAdd(message, sourceId);
+  } finally {
+    inFlight.delete(sourceId);
+  }
+}
+
+async function saveQuickAdd(
+  message: InboundMessage,
+  sourceId: string
+): Promise<void> {
+  const chatId = message.chat.id;
   const parsed = parseQuickAdd(message.text ?? '');
 
   try {
@@ -171,17 +199,9 @@ export async function handleQuickAdd(message: InboundMessage): Promise<void> {
       await sendText(chatId, ERROR_TEXT[parsed.error]);
       return;
     }
-    if (!allowQuickAdd(String(chatId))) {
-      await sendText(
-        chatId,
-        '⏳ Too many entries at once. Try again in a minute.'
-      );
-      return;
-    }
 
     const { amount, name, tag } = parsed.value;
     const ctx = { email: user.email, spreadsheetId: user.actorSheetId };
-    const sourceId = `${chatId}:${message.message_id}`;
 
     const [categories, allTransactions, currency] = await Promise.all([
       getUserTable(ctx.email, ctx.spreadsheetId, 'categories').then((t) =>
@@ -252,7 +272,8 @@ export async function handleQuickAdd(message: InboundMessage): Promise<void> {
       currency,
     });
     if (resolved.tagNotFound) {
-      text += `\n(No category matched #${tag}.)`;
+      const shown = [...(tag ?? '')].slice(0, 32).join('');
+      text += `\n(No category matched #${shown}.)`;
     }
     await sendText(chatId, text, savedKeyboard(created._id));
   } catch (error) {
@@ -325,7 +346,8 @@ export async function handleQuickAddCallback(
   const messageId = query.message.message_id;
   if (
     !isPrivate(query.message.chat) ||
-    (query.from && query.from.id !== chatId)
+    !query.from ||
+    query.from.id !== chatId
   ) {
     await answerCallback(query.id, PRIVATE_ONLY);
     return true;

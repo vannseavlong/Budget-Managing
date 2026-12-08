@@ -78,7 +78,7 @@ const CHAT = 555;
 const msg = (text: string, id = 1) => ({
   message_id: id,
   date: Date.UTC(2026, 11, 8, 9) / 1000,
-  chat: { id: CHAT },
+  chat: { id: CHAT, type: 'private' as const },
   text,
 });
 
@@ -211,7 +211,8 @@ describe('callbacks', () => {
     handleQuickAddCallback({
       id: 'q1',
       data,
-      message: { message_id: 7, chat: { id: CHAT } },
+      from: { id: CHAT },
+      message: { message_id: 7, chat: { id: CHAT, type: 'private' as const } },
     });
 
   beforeEach(async () => {
@@ -301,12 +302,19 @@ describe('callbacks', () => {
       id: 'q2',
       data: 'u:t1',
       from: { id: 777 },
-      message: { message_id: 7, chat: { id: CHAT } },
+      message: { message_id: 7, chat: { id: CHAT, type: 'private' as const } },
     });
     await handleQuickAddCallback({
       id: 'q3',
       data: 'u:t1',
+      from: { id: CHAT },
       message: { message_id: 7, chat: { id: CHAT, type: 'group' } },
+    });
+    // No sender at all: refused, not assumed to be the owner.
+    await handleQuickAddCallback({
+      id: 'q5',
+      data: 'u:t1',
+      message: { message_id: 7, chat: { id: CHAT, type: 'private' as const } },
     });
     expect(tables.transactions[0]._deleted_at).toBeUndefined();
   });
@@ -327,5 +335,34 @@ describe('callbacks', () => {
       expect(Buffer.byteLength(data)).toBeLessThanOrEqual(64);
       expect(parseCallbackData(data)).not.toBeNull();
     }
+  });
+});
+
+describe('quick-add guards', () => {
+  it('rate-limits before reading any sheet, linked or not', async () => {
+    resolveUserByChatId.mockResolvedValue(null);
+    for (let i = 0; i < 25; i++) await handleQuickAdd(msg('coffee 3', 100 + i));
+    expect(resolveUserByChatId).toHaveBeenCalledTimes(20);
+    expect(lastText()).toMatch(/Too many/);
+  });
+
+  it('saves a redelivered update once even while the first is still saving', async () => {
+    await Promise.all([
+      handleQuickAdd(msg('coffee 3.5', 300)),
+      handleQuickAdd(msg('coffee 3.5', 300)),
+    ]);
+    expect(tables.transactions).toHaveLength(1);
+  });
+
+  it('cuts a huge unmatched tag in the reply', async () => {
+    await handleQuickAdd(msg(`coffee 3 #${'x'.repeat(500)}`, 301));
+    expect(lastText()).toContain(`#${'x'.repeat(32)}.)`);
+    expect(lastText()).not.toContain('x'.repeat(33));
+  });
+
+  it('refuses chats without a private type', async () => {
+    await handleQuickAdd({ ...msg('coffee 3', 302), chat: { id: CHAT } });
+    expect(tables.transactions ?? []).toHaveLength(0);
+    expect(lastText()).toMatch(/private chat/);
   });
 });
