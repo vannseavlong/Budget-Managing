@@ -1,6 +1,8 @@
 import { getBotToken } from '../../controllers/telegram/types';
 import { logger } from '../../utils/logger';
 
+export const TELEGRAM_TIMEOUT_MS = 10_000;
+
 export interface InlineButton {
   text: string;
   callback_data: string;
@@ -30,6 +32,9 @@ export async function callBotApi(
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
+        // A stalled call must not hold up later sends (goal alerts run
+        // one at a time per sheet). The abort lands in the catch below.
+        signal: AbortSignal.timeout(TELEGRAM_TIMEOUT_MS),
       }
     );
     if (!response.ok) {

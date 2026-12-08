@@ -27,6 +27,8 @@ export interface GoalResponse {
   period: GoalPeriod;
   notify_telegram: boolean;
   last_notified_at: string | null;
+  /** Highest Telegram alert sent at `last_notified_at` (80 or 100). */
+  last_alert_level: 80 | 100 | null;
   user_id: string;
   created_at: string | undefined;
   updated_at: string | undefined;
@@ -47,8 +49,15 @@ export function toGoalResponse(
   },
   email: string
 ): GoalResponse {
-  const { id, name, limit_amount, period, notify_telegram, last_notified_at } =
-    withId(record);
+  const {
+    id,
+    name,
+    limit_amount,
+    period,
+    notify_telegram,
+    last_notified_at,
+    last_alert_level,
+  } = withId(record);
   const { created_at, updated_at } = mapTimestamps(record, 'snake');
 
   return {
@@ -58,6 +67,10 @@ export function toGoalResponse(
     period: period as GoalPeriod,
     notify_telegram: Boolean(notify_telegram),
     last_notified_at: (last_notified_at as string | undefined) ?? null,
+    last_alert_level:
+      last_alert_level === 80 || last_alert_level === 100
+        ? last_alert_level
+        : null,
     user_id: email,
     created_at,
     updated_at,
