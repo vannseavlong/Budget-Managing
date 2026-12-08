@@ -14,6 +14,9 @@ export function DashboardSkeleton() {
         <Skeleton className="col-span-2 h-24 rounded-xl lg:col-span-1" />
       </div>
 
+      {/* Plan vs Actual */}
+      <Skeleton className="h-80 w-full rounded-xl md:h-96" />
+
       {/* Charts Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
         <Skeleton className="h-72 rounded-xl" />

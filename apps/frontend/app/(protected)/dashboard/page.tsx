@@ -24,6 +24,8 @@ import { DashboardStatCard } from '@/components/common/DashboardStatCard';
 import { DashboardChartCard } from '@/components/common/DashboardChartCard';
 import { SpendingPieChart } from '@/components/charts/SpendingPieChart';
 import { MonthlyTrendChart } from '@/components/charts/MonthlyTrendChart';
+import { PlanVsActualCard } from '@/components/charts/PlanVsActualChart';
+import { usePlanVsActual } from '@/hooks/usePlanVsActual';
 import { DollarSign, Receipt, TrendingUp } from 'lucide-react';
 import { MonthYearPicker } from '@/components/common/MonthYearPicker';
 
@@ -60,6 +62,8 @@ export default function DashboardPage() {
     refetch: refetchIncome,
   } = useIncomeSum(selected.year, selected.month);
 
+  const planChart = usePlanVsActual(selected.year, selected.month);
+
   const monthTransactions = useMemo(
     () => transactionsInMonth(transactions, selected.year, selected.month),
     [transactions, selected]
@@ -89,7 +93,8 @@ export default function DashboardPage() {
 
   // Wait for both spending and income before showing numbers, so the
   // hero card never shows "Not set" / $0 and then jumps to the real values.
-  const loading = transactionsLoading || incomeLoading;
+  // The plan chart loads in the same pass (its errors stay in its card).
+  const loading = transactionsLoading || incomeLoading || planChart.loading;
   const loadError = transactionsError ?? incomeError;
 
   return (
@@ -157,6 +162,14 @@ export default function DashboardPage() {
               className="col-span-2 lg:col-span-1"
             />
           </div>
+
+          {/* Plan vs Actual */}
+          <PlanVsActualCard
+            series={planChart.series}
+            monthLabel={selected.label}
+            error={planChart.error}
+            onRetry={planChart.refetch}
+          />
 
           {/* Charts Grid */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
