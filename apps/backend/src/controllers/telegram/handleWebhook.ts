@@ -1,11 +1,16 @@
 import { Request, Response } from 'express';
 import { logger } from '../../utils/logger';
-import {
-  upsertTelegramConnectionByEmail,
-  resolveUserByChatId,
-} from './connectionStore';
+import { linkChatToAccount, resolveUserByChatId } from './connectionStore';
 import { getUserTable } from '../../services/sheetDb/userContext';
 import { getBotToken } from './types';
+import {
+  LINK_PREFIX,
+  verifyLinkToken,
+} from '../../services/telegram/linkToken';
+import {
+  isAuthenticWebhook,
+  SECRET_HEADER,
+} from '../../services/telegram/webhookSecret';
 
 // Telegram Bot API update shapes — only the fields this handler reads.
 interface TelegramUser {
@@ -16,6 +21,7 @@ interface TelegramUser {
 
 interface TelegramChat {
   id: number;
+  type?: 'private' | 'group' | 'supergroup' | 'channel';
 }
 
 interface TelegramInboundMessage {
@@ -39,13 +45,21 @@ interface TelegramUpdate {
 }
 
 /**
- * POST /api/v1/telegram/webhook — public, no JWT (Telegram's webhook
- * carries no auth token of ours).
+ * POST /api/v1/telegram/webhook — no JWT (Telegram's webhook carries none
+ * of ours). It is authenticated by the secret token Telegram echoes back
+ * in a header: without that check anyone could post a fake update for any
+ * chat id.
  */
 export async function handleWebhook(
   req: Request,
   res: Response
 ): Promise<void> {
+  if (!isAuthenticWebhook(req.headers[SECRET_HEADER])) {
+    logger.warn('Rejected Telegram webhook call without a valid secret');
+    res.status(401).json({ success: false, message: 'Unauthorized' });
+    return;
+  }
+
   try {
     const update = req.body as TelegramUpdate;
 
@@ -56,8 +70,6 @@ export async function handleWebhook(
         : update.callback_query
           ? 'callback'
           : 'other',
-      chatId:
-        update.message?.chat?.id || update.callback_query?.message?.chat?.id,
     });
 
     if (update.message) {
@@ -65,16 +77,16 @@ export async function handleWebhook(
     }
 
     if (update.callback_query) {
-      logger.info('Received callback query:', update.callback_query);
+      logger.info('Ignored callback query', { updateId: update.update_id });
     }
 
     res.status(200).json({ success: true });
   } catch (error) {
+    // Authenticated but failed (Sheets quota, admin tokens not cached
+    // yet, ...). Answer 200 anyway: a 5xx makes Telegram redeliver the same
+    // update, repeating sheet reads and bot replies.
     logger.error('Error handling Telegram webhook:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Internal server error',
-    });
+    res.status(200).json({ success: false });
   }
 }
 
@@ -83,46 +95,87 @@ async function handleMessage(message: TelegramInboundMessage): Promise<void> {
   const text = message.text;
   const username = message.from.username;
 
+  // Budget Manager works in one person's private chat only: in a group,
+  // every member would see or act on the owner's budget. Commands get a
+  // one-line answer; other group chatter is ignored.
+  if (message.chat.type !== 'private') {
+    if (text?.startsWith('/')) {
+      await sendTelegramMessage(
+        chatId,
+        `🔒 For privacy, Budget Manager only works in a private chat with the bot.`
+      );
+    }
+    return;
+  }
+
   if (text && text.startsWith('/start')) {
     const startParam = text.split(' ')[1]; // parameter after /start
 
+    // The start parameter can be a live connect token: never log it.
     logger.info('Processing /start command:', {
-      fullText: text,
-      startParam,
-      chatId,
-      username,
+      hasParam: Boolean(startParam),
+      paramKind: startParam?.slice(0, 2),
     });
 
     if (startParam && startParam.startsWith('connect_')) {
-      // Deep-link email encoding scheme (ported verbatim from
-      // backend-v1's handleWebhook.ts): the app builds the link as
-      // `/start connect_<email with '@' -> '_at_' and '.' -> '_dot_'>`,
-      // so decoding is the exact inverse of those two replacements.
-      const emailEncoded = startParam.replace('connect_', '');
-      const email = emailEncoded.replace(/_at_/g, '@').replace(/_dot_/g, '.');
-
-      logger.info('Email decoding process:', {
-        originalParam: startParam,
-        emailEncoded,
-        decodedEmail: email,
-      });
+      // Old unsigned links (`connect_<email>`) could be forged to link any
+      // account, so they no longer link anything.
+      await sendTelegramMessage(
+        chatId,
+        `⚠️ This connect link is out of date.\n\n` +
+          `Open Budget Manager → Settings and press *Connect to Telegram* ` +
+          `again to get a new one.`
+      );
+    } else if (startParam && startParam.startsWith(LINK_PREFIX)) {
+      let verified: ReturnType<typeof verifyLinkToken>;
+      try {
+        verified = verifyLinkToken(startParam);
+      } catch (error) {
+        // Only thrown when no signing secret is configured in production.
+        logger.error('Telegram link signing key unavailable', error);
+        verified = { ok: false, error: 'invalid' };
+      }
+      if (!verified.ok) {
+        logger.warn('Rejected Telegram connect link', {
+          reason: verified.error,
+        });
+        await sendTelegramMessage(
+          chatId,
+          verified.error === 'expired'
+            ? `⌛ This connect link has expired (links last 15 minutes).\n\n` +
+                `Press *Connect to Telegram* in your Budget Manager settings again.`
+            : `❌ This connect link isn't valid.\n\n` +
+                `Press *Connect to Telegram* in your Budget Manager settings to get a new one.`
+        );
+        return;
+      }
 
       try {
-        const result = await upsertTelegramConnectionByEmail(email, {
-          chatId: chatId.toString(),
-          telegramUsername: username,
-          status: 'connected',
-        });
-
-        if (!result) {
+        const linked = await linkChatToAccount(
+          verified.rowId,
+          verified.nonce,
+          chatId.toString(),
+          username
+        );
+        if (!linked) {
           await sendTelegramMessage(
             chatId,
-            `❌ *Connection Failed*\n\n` +
-              `No Budget Manager account was found for \`${email}\`.\n\n` +
-              `Please make sure you're using the Connect link from your ` +
-              `Budget Manager app settings.`
+            `❌ This connect link was already used or replaced by a newer one.\n\n` +
+              `Press *Connect to Telegram* in your Budget Manager settings to get a new one.`
           );
           return;
+        }
+        const email = linked.email;
+        if (linked.replacedChatId) {
+          await sendTelegramMessage(
+            linked.replacedChatId,
+            `ℹ️ Your Budget Manager account was just linked to a different ` +
+              `Telegram chat, so this chat is no longer connected.\n\n` +
+              `If that wasn't you, open Budget Manager → Settings and ` +
+              `disconnect Telegram.`
+          ).catch((error) =>
+            logger.warn('Could not notify the previously linked chat', error)
+          );
         }
 
         await sendTelegramMessage(
@@ -130,7 +183,8 @@ async function handleMessage(message: TelegramInboundMessage): Promise<void> {
           `🎉 *Connection Successful!*\n\n` +
             `Your Telegram account has been linked to:\n` +
             `📧 Email: \`${email}\`\n` +
-            `👤 Telegram: @${username || 'Unknown'}\n` +
+            // Usernames often contain `_`, which Markdown reads as italics.
+            `👤 Telegram: @${(username || 'Unknown').replace(/_/g, '\\_')}\n` +
             `🆔 Chat ID: \`${chatId}\`\n\n` +
             `✅ *What's enabled:*\n` +
             `• Budget alerts and notifications\n` +
@@ -150,7 +204,7 @@ async function handleMessage(message: TelegramInboundMessage): Promise<void> {
               `return to your app and see the updated status.`,
             {
               text: '🔗 Return to Budget Manager',
-              url: `${frontendUrl}/settings?telegram_connected=true&chat_id=${chatId}&username=${encodeURIComponent(username || 'Unknown')}`,
+              url: `${frontendUrl}/settings?telegram_connected=true&username=${encodeURIComponent(username || 'Unknown')}`,
             }
           ).catch((error) =>
             logger.error('Error sending follow-up Telegram message:', error)
@@ -320,7 +374,7 @@ async function sendTelegramMessage(
       const error = await response.text();
       logger.error('Failed to send Telegram message:', error);
     } else {
-      logger.info(`Telegram message sent to ${chatId}`);
+      logger.info('Telegram message sent');
     }
   } catch (error) {
     logger.error('Error sending Telegram message:', error);
@@ -362,7 +416,7 @@ async function sendTelegramMessageWithButton(
       const error = await response.text();
       logger.error('Failed to send Telegram message with button:', error);
     } else {
-      logger.info(`Telegram message with button sent to ${chatId}`);
+      logger.info('Telegram message with button sent');
     }
   } catch (error) {
     logger.error('Error sending Telegram message with button:', error);

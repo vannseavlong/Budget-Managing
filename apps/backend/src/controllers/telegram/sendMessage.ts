@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { AuthenticatedRequest } from '../../middleware/auth';
 import { logger } from '../../utils/logger';
 import { getUserTable } from '../../services/sheetDb/userContext';
+import { getLinkedChat } from './connectionStore';
 import { sendTelegramMessageSchema, getBotToken } from './types';
 
 interface TelegramApiResponse {
@@ -31,6 +32,26 @@ export async function sendMessage(req: Request, res: Response): Promise<void> {
     }
 
     const validatedData = sendTelegramMessageSchema.parse(req.body);
+
+    // The bot may only message the caller's own linked chat. Without this
+    // any signed-in user could make the bot send any text to any chat id.
+    // Checked against the admin registry, not the user's own sheet, which
+    // the user can edit.
+    const linked = await getLinkedChat(user.email);
+    if (!linked) {
+      res.status(409).json({
+        success: false,
+        message: 'Telegram is not connected for this account',
+      });
+      return;
+    }
+    if (linked.chatId !== validatedData.chat_id) {
+      res.status(403).json({
+        success: false,
+        message: 'You can only send messages to your own Telegram chat',
+      });
+      return;
+    }
     const botToken = getBotToken();
 
     if (!botToken) {
@@ -91,14 +112,12 @@ export async function sendMessage(req: Request, res: Response): Promise<void> {
         status = 'sent';
         logger.info(`Telegram message sent successfully: ${messageId}`, {
           telegram_message_id: telegramMessageId,
-          chat_id: validatedData.chat_id,
         });
       } else {
         status = 'failed';
         error = telegramResult.description || 'Failed to send message';
         logger.error(`Failed to send Telegram message: ${messageId}`, {
           error: telegramResult,
-          chat_id: validatedData.chat_id,
         });
       }
     } catch (telegramError) {

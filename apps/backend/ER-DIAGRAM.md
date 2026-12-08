@@ -20,6 +20,9 @@ erDiagram
         string google_sub
         string name
         date last_login_at
+        string chat_id
+        date chat_linked_at
+        string link_nonce
         date _created_at
         date _updated_at
         string _id PK

@@ -24,16 +24,12 @@ export async function disconnectTelegram(
       return;
     }
 
-    logger.info('Disconnecting Telegram for user:', { userEmail: user.email });
-
     const removed = await disconnectAllTelegramConnections(
       user.email,
       user.spreadsheetId
     );
 
-    logger.info(
-      `Removed ${removed} Telegram connection(s) for user: ${user.email}`
-    );
+    logger.info(`Telegram disconnected (${removed} display row(s) removed)`);
 
     res.status(200).json({
       success: true,

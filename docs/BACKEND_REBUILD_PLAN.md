@@ -228,7 +228,7 @@ tables live in the one central admin spreadsheet.
 
 | Table | Actor | Columns (beyond `_id`/timestamps) | Notes |
 |---|---|---|---|
-| `users` | admin | `user_id`, `role` (`admin`\|`user`), `email` (unique), `password_hash?`, `google_sub?`, `name`, `actor_sheet_id`, `last_login_at?` | The account registry + auth lookup table. `timestamps: true` gives `_created_at`. |
+| `users` | admin | `user_id`, `role` (`admin`\|`user`), `email` (unique), `password_hash?`, `google_sub?`, `name`, `actor_sheet_id`, `last_login_at?`, `chat_id?`, `chat_linked_at?`, `link_nonce?` | The account registry + auth lookup table. `timestamps: true` gives `_created_at`. The three Telegram columns (2026-12, `Backend-telegram-secure-linking`) are the only trusted record of which chat belongs to which account: written only by the bot after a signed, single-use link. A `chat_id` without `chat_linked_at` predates signed links and is ignored. |
 | `categories` | user | `name`, `emoji`, `color` | Same shape as `backend-v1`, minus the hand-rolled `id`/`created_at`/`updated_at`. |
 | `transactions` | user | `name`, `amount`, `category_id` (`ref('categories._id')`), `category_name`, `date`, `time?`, `notes?`, `receipt_url?` | No more `user_id` column — redundant, `actorSheetId` already scopes the whole table. |
 | `budgets` | user | `year`, `month`, `income` | |
@@ -322,7 +322,7 @@ from `api-config.ts` alone).
 | `POST /api/v1/telegram/disconnect` | `TelegramConnectionCard.tsx` |
 | `POST /api/v1/telegram/send` | `SendToTelegramButton.tsx` |
 | `POST /api/v1/telegram/webhook` | Telegram's servers, not the frontend |
-| `POST /api/v1/telegram/connect`, `configure`, `setup-notifications`, debug/test routes | `backend-v1` had these; no live frontend call site found for most (`connect` is used by the Telegram bot's deep-link flow server-side, not by frontend JS). Carry forward the ones the bot integration needs; drop the `debug-*`/`test-*`/`fix-connection` routes — those were manual-testing scaffolding, not product surface (see `docs/TELEGRAM_INTEGRATION_SETUP.md` for what the bot side actually needs). |
+| `GET /api/v1/telegram/link` | **New 2026-12** (`Backend-telegram-secure-linking`): returns a signed, 15-minute `https://t.me/<bot>?start=c_<token>` connect link for the signed-in user. It replaces the forgeable `connect_<email>` deep link and `POST /telegram/connect` (both removed). `POST /telegram/configure` is admin-only and uses only the server's bot token. `POST /telegram/send` only sends to the caller's own linked chat. The `debug-*`, `test-*` and `fix-connection` routes were removed. Each link works once (a nonce stored on `users.link_nonce`; asking for a new link cancels the old one). One chat belongs to one account, and linking a new chat tells the old one. `POST /telegram/webhook` rejects updates without `TELEGRAM_WEBHOOK_SECRET` in the `X-Telegram-Bot-Api-Secret-Token` header (all of them in production when the secret is unset), and the bot answers in private chats only. The per-user `telegram_connections` tab is display data, never trusted for access. |
 | `GET /api/v1/sheets/connect`, `/sync`, `/disconnect` | Defined in `api-config.ts`; **no live frontend call site found**. Confirm before building — may be entirely vestigial. |
 | `GET /api/v1/admin/stats?activeWindowDays=` | `admin-service.ts` |
 

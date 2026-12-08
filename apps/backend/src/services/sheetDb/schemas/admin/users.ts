@@ -18,11 +18,15 @@ export default defineTable({
     google_sub: string(),
     name: string().required(),
     last_login_at: date(),
-    // Populated on `/start connect_<email>` (see connectionStore.ts) so
-    // the Telegram webhook — which only ever has a chat_id, never a JWT —
-    // can resolve straight back to an account without scanning every
-    // user's sheet.
+    // The Telegram chat linked to this account. Written only by the bot's
+    // `/start c_<token>` handler after verifying a signed, single-use link
+    // (see controllers/telegram/connectionStore.ts), so the webhook, which
+    // only has a chat id, can find the account. A chat_id without
+    // chat_linked_at predates signed links and is ignored.
     chat_id: string(),
+    chat_linked_at: date(),
+    // One-time value inside the current connect link; cleared when used.
+    link_nonce: string(),
     // Password signups only — Google-only accounts have no meaningful
     // "verified" state, so this column is irrelevant (left false/unused)
     // for them.

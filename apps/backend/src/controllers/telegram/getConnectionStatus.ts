@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { AuthenticatedRequest } from '../../middleware/auth';
 import { logger } from '../../utils/logger';
-import { findActiveTelegramConnection } from './connectionStore';
+import { findConnectionDetails, getLinkedChat } from './connectionStore';
 
 /**
  * GET /api/v1/telegram/status — response shape is a frontend contract,
@@ -23,19 +23,22 @@ export async function getConnectionStatus(
       return;
     }
 
-    const connection = await findActiveTelegramConnection(
-      user.email,
-      user.spreadsheetId
-    );
-
-    if (connection) {
+    // Connected means linked in the admin registry (the only source of
+    // truth); the user's own sheet only adds display details.
+    const linked = await getLinkedChat(user.email);
+    if (linked) {
+      const details = await findConnectionDetails(
+        user.email,
+        user.spreadsheetId,
+        linked.chatId
+      );
       res.status(200).json({
         success: true,
         data: {
           is_connected: true,
-          chat_id: connection.chat_id as string,
-          telegram_username: connection.telegram_username as string | undefined,
-          connected_at: connection.connected_at as string | undefined,
+          chat_id: linked.chatId,
+          telegram_username: details?.telegram_username as string | undefined,
+          connected_at: linked.linkedAt,
         },
         message: 'Connection status retrieved successfully',
       });
