@@ -2,6 +2,13 @@
 
 Merges to `develop` across all projects, newest first. Tags: `[Backend]`/`[Frontend]`, plus `[Cross]` for work that spans projects. Format and rules: `Tasks/README.md`.
 
+## 2026-12-08 · [Frontend] feat(frontend): planner week and day views
+- Owner: SNLRLONG
+- Task: Tasks/4-testing/Frontend-planner-week-day.md
+- Branch/PR: feat/planner-week-day · merged locally to main
+- What changed: Planner Week view (Monday–Sunday plan vs. spent, week total, Set week plan) and Day view (plan, spent, remaining, the day's transactions); ‹ › and Today work in every view; no stale numbers while a new range loads
+- Needs: visual check (desktop + 360 px, light + dark)
+
 ## 2026-12-08 · [Frontend] fix(frontend): goals count only their own period
 - Owner: SNLRLONG
 - Task: Tasks/4-testing/Frontend-goals-future-dates.md
