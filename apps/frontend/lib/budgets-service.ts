@@ -62,6 +62,23 @@ export interface IncomeSum {
   pending: number;
 }
 
+export interface MonthRef {
+  year: number;
+  /** 1-12 */
+  month: number;
+}
+
+export interface CopyBudgetResult {
+  budget: Budget;
+  items: BudgetItem[];
+  incomes: BudgetIncome[];
+  /** Incomes were asked for but not copied: the target already had some. */
+  incomes_skipped: boolean;
+}
+
+/** A copy writes every row in one request, so it gets more time than reads. */
+const COPY_TIMEOUT_MS = 30000;
+
 export class BudgetsService {
   static async getBudgets(filters?: GetBudgetsFilters): Promise<Budget[]> {
     const params = new URLSearchParams();
@@ -98,6 +115,26 @@ export class BudgetsService {
     );
     if (!resp.data.success) throw new Error(resp.data.message || 'Failed');
     return resp.data.data as Budget;
+  }
+
+  /**
+   * Copies one month's budget items (spent reset to 0) and, with
+   * includeIncomes, its incomes as pending into another month. Fails with
+   * 404 when the source has no items and 409 when the target already has
+   * items or a copy is already running.
+   */
+  static async copyBudget(payload: {
+    from: MonthRef;
+    to: MonthRef;
+    includeIncomes: boolean;
+  }): Promise<CopyBudgetResult> {
+    const resp = await httpClient.post<ApiResponse<CopyBudgetResult>>(
+      API_ENDPOINTS.BUDGETS.COPY,
+      payload,
+      { timeout: COPY_TIMEOUT_MS }
+    );
+    if (!resp.data.success) throw new Error(resp.data.message || 'Failed');
+    return resp.data.data as CopyBudgetResult;
   }
 
   static async createIncome(payload: {

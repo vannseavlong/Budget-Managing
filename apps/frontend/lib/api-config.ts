@@ -32,6 +32,7 @@ export const API_ENDPOINTS = {
     GET: (id: string) => `${API_BASE_URL}/api/v1/budgets/${id}`,
     UPDATE: (id: string) => `${API_BASE_URL}/api/v1/budgets/${id}`,
     DELETE: (id: string) => `${API_BASE_URL}/api/v1/budgets/${id}`,
+    COPY: `${API_BASE_URL}/api/v1/budgets/copy`,
     ITEMS: `${API_BASE_URL}/api/v1/budgets/items`,
     INCOMES: `${API_BASE_URL}/api/v1/budgets/incomes`,
     INCOMES_UPDATE: (id: string) =>
