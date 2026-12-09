@@ -1,7 +1,6 @@
 import {
   activeDebtSummary,
   createLimiter,
-  existedInMonth,
   idsToFetch,
   isDayInMonth,
   paidInMonth,
@@ -74,6 +73,19 @@ describe('savedInMonth', () => {
     ).toBe(-49.7);
   });
 
+  it('never returns -0 (which would show as -$0)', () => {
+    const total = savedInMonth(
+      [
+        entry({ amount: 0.3 }),
+        entry({ type: 'withdrawal', amount: 0.1 }),
+        entry({ type: 'withdrawal', amount: 0.2 }),
+      ],
+      2026,
+      12
+    );
+    expect(Object.is(total, 0)).toBe(true);
+  });
+
   it('is 0 with no entries in the month', () => {
     expect(savedInMonth([], 2026, 12)).toBe(0);
   });
@@ -104,23 +116,14 @@ describe('activeDebtSummary', () => {
   });
 });
 
-describe('existedInMonth / idsToFetch', () => {
-  it('skips items created after the month ends (local time)', () => {
-    const lastMoment = new Date(2026, 11, 31, 23, 59).toISOString();
-    const nextMonth = new Date(2027, 0, 1, 0, 0).toISOString();
-    expect(existedInMonth(lastMoment, 2026, 12)).toBe(true);
-    expect(existedInMonth(nextMonth, 2026, 12)).toBe(false);
-    expect(existedInMonth(undefined, 2026, 12)).toBe(true);
-    expect(existedInMonth('not a date', 2026, 12)).toBe(true);
-  });
-
-  it('returns sorted ids of the items that existed in the month', () => {
+describe('idsToFetch', () => {
+  it('returns every id, sorted, whenever the item was created', () => {
     const items = [
-      { id: 'b', created_at: new Date(2026, 10, 2).toISOString() },
-      { id: 'c', created_at: new Date(2027, 0, 2).toISOString() },
+      { id: 'b', created_at: '2026-11-02T00:00:00.000Z' },
+      { id: 'c', created_at: '2027-01-02T00:00:00.000Z' },
       { id: 'a' },
     ] as SavingsGoal[];
-    expect(idsToFetch(items, 2026, 12)).toEqual(['a', 'b']);
+    expect(idsToFetch(items)).toEqual(['a', 'b', 'c']);
   });
 });
 
@@ -156,6 +159,16 @@ describe('createLimiter', () => {
     await expect(run(() => Promise.reject(new Error('x')))).rejects.toThrow(
       'x'
     );
+    await expect(run(() => Promise.resolve('ok'))).resolves.toBe('ok');
+  });
+
+  it('frees the slot when a task throws synchronously', async () => {
+    const run = createLimiter(1);
+    await expect(
+      run(() => {
+        throw new Error('sync');
+      })
+    ).rejects.toThrow('sync');
     await expect(run(() => Promise.resolve('ok'))).resolves.toBe('ok');
   });
 });

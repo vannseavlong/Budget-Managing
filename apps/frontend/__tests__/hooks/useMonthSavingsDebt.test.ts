@@ -1,6 +1,6 @@
 import { createElement, type ReactNode } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { SWRConfig } from 'swr';
+import { SWRConfig, useSWRConfig } from 'swr';
 import { useMonthSavingsDebt } from '../../hooks/useMonthSavingsDebt';
 import { SavingsService } from '../../lib/savings-service';
 import { DebtsService } from '../../lib/debts-service';
@@ -90,17 +90,57 @@ describe('useMonthSavingsDebt', () => {
     expect(debts.getDebts).toHaveBeenCalledWith();
   });
 
-  it('skips items created after the month ends', async () => {
+  it('counts back-dated entries of a pot created after the month', async () => {
     savings.getGoals.mockResolvedValue([
-      pot('old'),
-      pot('new', { created_at: '2027-02-01T12:00:00.000Z' }),
+      pot('new', { created_at: '2026-12-05T12:00:00.000Z' }),
     ]);
-    const { result } = renderHook(() => useMonthSavingsDebt(2026, 12), {
+    savings.getEntries.mockResolvedValue([
+      { type: 'deposit', amount: 70, date: '2026-11-20' },
+    ] as SavingsEntry[]);
+    const { result } = renderHook(() => useMonthSavingsDebt(2026, 11), {
       wrapper,
     });
     await waitFor(() => expect(result.current.status).toBe('ready'));
-    expect(savings.getEntries).toHaveBeenCalledTimes(1);
-    expect(savings.getEntries).toHaveBeenCalledWith('old');
+    expect(result.current).toMatchObject({ saved: 70 });
+  });
+
+  it('refreshes after a write revalidates the savings and debts keys', async () => {
+    savings.getGoals.mockResolvedValue([pot('p1')]);
+    debts.getDebts.mockResolvedValue([debt('d1')]);
+    savings.getEntries.mockResolvedValue([
+      { type: 'deposit', amount: 10, date: '2026-12-05' },
+    ] as SavingsEntry[]);
+    debts.getPayments.mockResolvedValue([
+      { amount: 5, date: '2026-12-05' },
+    ] as DebtPayment[]);
+    const { result } = renderHook(
+      () => ({
+        month: useMonthSavingsDebt(2026, 12),
+        mutate: useSWRConfig().mutate,
+      }),
+      { wrapper }
+    );
+    await waitFor(() => expect(result.current.month.status).toBe('ready'));
+    expect(result.current.month).toMatchObject({ saved: 10, debtPaid: 5 });
+
+    savings.getEntries.mockResolvedValue([
+      { type: 'deposit', amount: 10, date: '2026-12-05' },
+      { type: 'deposit', amount: 15, date: '2026-12-06' },
+    ] as SavingsEntry[]);
+    debts.getPayments.mockResolvedValue([
+      { amount: 5, date: '2026-12-05' },
+      { amount: 20, date: '2026-12-07' },
+    ] as DebtPayment[]);
+    // What useSavings / useDebts do after a write.
+    await act(async () => {
+      await result.current.mutate(
+        (key) =>
+          Array.isArray(key) && (key[0] === 'savings' || key[0] === 'debts')
+      );
+    });
+    await waitFor(() =>
+      expect(result.current.month).toMatchObject({ saved: 25, debtPaid: 25 })
+    );
   });
 
   it('keeps at most 4 entry/payment requests in flight', async () => {

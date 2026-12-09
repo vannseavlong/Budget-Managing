@@ -75,6 +75,13 @@ describe('DashboardSavingsDebtCard', () => {
     expect(screen.getByText('1 debt, $1,200 still owed')).toBeInTheDocument();
   });
 
+  it('says all paid off when no debt is active', () => {
+    render(
+      <DashboardSavingsDebtCard state={ready({ activeDebts: 0, owed: 0 })} />
+    );
+    expect(link(/Debt paid this month/)).toHaveTextContent('All paid off');
+  });
+
   it('shows a negative month as a net withdrawal', () => {
     render(<DashboardSavingsDebtCard state={ready({ saved: -40.25 })} />);
     expect(link(/Saved this month/)).toHaveTextContent('−$40.25');

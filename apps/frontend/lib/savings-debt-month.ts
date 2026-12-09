@@ -32,24 +32,8 @@ export function isDayInMonth(
   );
 }
 
-const roundCents = (n: number) => Math.round(n * 100) / 100;
-
-/**
- * False only for an item created after the month ended (its entries can
- * only be from later months, unless back-dated). An item with no or an
- * unreadable `created_at` is kept.
- */
-export function existedInMonth(
-  createdAt: string | undefined,
-  year: number,
-  month: number
-): boolean {
-  if (!createdAt) return true;
-  const created = Date.parse(createdAt);
-  if (Number.isNaN(created)) return true;
-  // Start of the next month, local time.
-  return created < new Date(year, month, 1).getTime();
-}
+// `|| 0` turns -0 (e.g. 0.3 − 0.1 − 0.2) into 0, so it never shows as -$0.
+const roundCents = (n: number) => Math.round(n * 100) / 100 || 0;
 
 /** Σ deposits − Σ withdrawals dated in the month (negative = net withdrawal). */
 export function savedInMonth(
@@ -90,16 +74,13 @@ export function activeDebtSummary(debts: readonly Debt[]): {
   };
 }
 
-/** Ids of the items to fetch for the month, sorted so cache keys are stable. */
-export function idsToFetch(
-  items: readonly (SavingsGoal | Debt)[],
-  year: number,
-  month: number
-): string[] {
-  return items
-    .filter((item) => existedInMonth(item.created_at, year, month))
-    .map((item) => item.id)
-    .sort();
+/**
+ * Ids of every pot or debt, sorted so the cache key is stable. Every item
+ * is fetched whatever the month: entries and payments can be back-dated to
+ * before the item was created, and one fetch then serves every month.
+ */
+export function idsToFetch(items: readonly (SavingsGoal | Debt)[]): string[] {
+  return items.map((item) => item.id).sort();
 }
 
 /** True when the Dashboard should link out instead of fetching per item. */
@@ -125,7 +106,10 @@ export function createLimiter(limit: number) {
     return new Promise<T>((resolve, reject) => {
       queue.push(() => {
         active += 1;
-        task()
+        // Promise.resolve().then: a task that throws synchronously still
+        // rejects and frees its slot.
+        Promise.resolve()
+          .then(task)
           .then(resolve, reject)
           .finally(() => {
             active -= 1;

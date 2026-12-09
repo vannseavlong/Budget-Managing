@@ -18,6 +18,14 @@ interface DashboardSavingsDebtCardProps {
 
 const GRID = 'grid grid-cols-2 gap-3 md:gap-4';
 
+// A dash on screen, not read out as "em dash".
+const NO_VALUE = (
+  <>
+    <span aria-hidden="true">—</span>
+    <span className="sr-only">Not shown</span>
+  </>
+);
+
 /**
  * The Dashboard row under the stat cards: "Saved this month" and "Debt
  * paid this month", each linking to its page. Loading, errors and empty
@@ -30,6 +38,7 @@ export function DashboardSavingsDebtCard({
     return (
       <div
         className={GRID}
+        role="status"
         aria-busy="true"
         aria-label="Loading savings and debts"
       >
@@ -65,7 +74,10 @@ export function DashboardSavingsDebtCard({
     );
   }
 
-  const debtLine = `${activeDebts} ${activeDebts === 1 ? 'debt' : 'debts'}, ${formatMoney(owed)} still owed`;
+  const debtLine =
+    activeDebts === 0
+      ? 'All paid off'
+      : `${activeDebts} ${activeDebts === 1 ? 'debt' : 'debts'}, ${formatMoney(owed)} still owed`;
 
   return (
     <div className={GRID}>
@@ -74,7 +86,7 @@ export function DashboardSavingsDebtCard({
           href="/savings"
           title="Saved this month"
           icon={PiggyBank}
-          value="—"
+          value={NO_VALUE}
           sub="Start a savings pot"
           subIsLink
         />
@@ -83,7 +95,7 @@ export function DashboardSavingsDebtCard({
           href="/savings"
           title="Saved this month"
           icon={PiggyBank}
-          value="—"
+          value={NO_VALUE}
           sub="Open Savings"
           subIsLink
         />
@@ -103,7 +115,7 @@ export function DashboardSavingsDebtCard({
           href="/debts"
           title="Debt paid this month"
           icon={CreditCard}
-          value="—"
+          value={NO_VALUE}
           sub="Track a debt"
           subIsLink
         />
@@ -112,7 +124,7 @@ export function DashboardSavingsDebtCard({
           href="/debts"
           title="Debt paid this month"
           icon={CreditCard}
-          value={debtPaid === null ? '—' : formatMoney(debtPaid)}
+          value={debtPaid === null ? NO_VALUE : formatMoney(debtPaid)}
           sub={debtPaid === null ? `Open Debts · ${debtLine}` : debtLine}
           subIsLink={debtPaid === null}
         />

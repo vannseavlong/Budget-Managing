@@ -51,7 +51,8 @@ const message = (error: unknown) =>
  * "Saved this month" and "Debt paid this month" for a 1-12 month. The list
  * endpoints carry no entries or payments, so each pot's entries and each
  * debt's payments are fetched (4 at a time) and cached per set of items,
- * not per month: switching months reuses them.
+ * not per month: switching months reuses them. Writes on the Savings and
+ * Debts pages revalidate the 'savings' / 'debts' keys, so these refresh.
  */
 export function useMonthSavingsDebt(
   year: number,
@@ -69,11 +70,9 @@ export function useMonthSavingsDebt(
     );
 
   const potIds =
-    listsReady && !tooMany
-      ? idsToFetch(pots.data as SavingsGoal[], year, month)
-      : [];
+    listsReady && !tooMany ? idsToFetch(pots.data as SavingsGoal[]) : [];
   const debtIds =
-    listsReady && !tooMany ? idsToFetch(debts.data as Debt[], year, month) : [];
+    listsReady && !tooMany ? idsToFetch(debts.data as Debt[]) : [];
 
   const entries = useSWR<SavingsEntry[]>(
     potIds.length > 0 ? ['savings', 'month-entries', ...potIds] : null,
