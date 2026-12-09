@@ -16,7 +16,7 @@ Every dropdown, checkbox, radio, toggle and button in the app comes from `compon
 ## Gates (T2)
 - [x] G1 scope  - [x] G2 static (type-check 0 errors, prettier on changed files)  - [x] G3 tests (490/490; 7 suites updated, `test-utils/select.ts` helper, Radix jsdom polyfills)  - [x] G4 run it (local, logged in: Tracker Repeat → "Starts on", income status, Savings tabs on desktop; Tracker/Budget/Savings/Debts/Planner at 390 px, no overflow)
 - [x] G5 code review (fresh agent: no must-fix; fixed Appbar/AccountMenu padding, planner toggle spacing, title wrap, empty-category select, emoji hover)  - [ ] G7 docs sync (CLAUDE.md frontend note if useful)
-- [ ] G8 PR message  - [ ] G11 changelog
+- [x] G8 commits  - [x] G11 changelog
 - G6 not required: no auth, data or input-handling change. G9 optional. G10 not required for T2.
 
 ## Done when (acceptance checks)
@@ -26,5 +26,5 @@ Every dropdown, checkbox, radio, toggle and button in the app comes from `compon
 - [x] Raw `<button>`s use `Button` (Planner header, category dialogs, Savings/Debts/Tracker pages, More and account menu triggers). Exceptions: debug-token page (dev only) and the Planner Week/Month day cells, which are full calendar grid cells with custom layouts
 - [x] Hidden file input for CSV import stays (triggered by a `Button`)
 - [x] Desktop and 390 px look unchanged or better; keyboard and screen-reader labels kept
-- [ ] Root `CHANGELOG.md` entry added
-- [ ] Worktree and branch removed after merge
+- [x] Root `CHANGELOG.md` entry added
+- [x] Worktree and branch removed after merge (merged locally to main 2026-12-09)

@@ -2,6 +2,13 @@
 
 Merges to `develop` across all projects, newest first. Tags: `[Backend]`/`[Frontend]`, plus `[Cross]` for work that spans projects. Format and rules: `Tasks/README.md`.
 
+## 2026-12-09 · [Frontend] refactor(frontend): shared shadcn form controls
+- Owner: SNLRLONG
+- Task: Tasks/4-testing/Frontend-shadcn-controls.md
+- Branch/PR: refactor/shadcn-controls · merged locally to main
+- What changed: new shadcn `Select`, `Checkbox`, `RadioGroup`, `Toggle` and `ToggleGroup` (with a `segmented` style) in `components/ui/`; every native dropdown, checkbox and radio (Tracker Repeat, income status, recurring category, CSV import) and the Savings/Debts/Tracker/Planner tab switches use them; More, account menu, Planner title and emoji pickers use `Button`. Planner day cells and the dev-only debug page keep plain buttons
+- Needs: check on a real phone (light + dark)
+
 ## 2026-12-09 · [Frontend] feat(frontend): daily amounts in Plan vs Actual
 - Owner: SNLRLONG
 - Task: Tasks/4-testing/Frontend-plan-chart-daily.md
