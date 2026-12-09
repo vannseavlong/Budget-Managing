@@ -43,7 +43,7 @@ export function PlannerHeader({
           onClick={onTitleClick}
           disabled={titleDisabled}
           aria-label={`Set plan for ${title}`}
-          className="h-auto p-0 text-left text-lg font-semibold text-foreground disabled:opacity-100 md:h-auto md:text-xl"
+          className="h-auto whitespace-normal p-0 text-left text-lg font-semibold text-foreground disabled:opacity-100 md:h-auto md:text-xl"
         >
           {title}
         </Button>
@@ -84,7 +84,7 @@ export function PlannerHeader({
           onValueChange={(next) => {
             if (next) onViewChange(next as typeof view);
           }}
-          className="gap-0 border p-0.5"
+          className="border data-[variant=segmented]:gap-0 data-[variant=segmented]:p-0.5"
         >
           {VIEWS.map((v) => (
             <ToggleGroupItem key={v} value={v} className="px-3">

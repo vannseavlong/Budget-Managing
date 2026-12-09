@@ -78,7 +78,7 @@ export function Appbar({ className }: AppbarProps) {
               }
               className={cn(
                 tabClass(moreActive),
-                'h-[52px] whitespace-normal data-[state=open]:bg-accent data-[state=open]:text-foreground'
+                'h-[52px] whitespace-normal has-[>svg]:px-1 data-[state=open]:bg-accent data-[state=open]:text-foreground'
               )}
             >
               <Menu className="size-5 shrink-0" aria-hidden="true" />

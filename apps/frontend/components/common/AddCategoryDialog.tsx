@@ -118,7 +118,7 @@ export function AddCategoryDialog({
                   size="icon"
                   onClick={() => setSelectedEmoji(emoji)}
                   aria-pressed={selectedEmoji === emoji}
-                  className="rounded-lg text-lg aria-pressed:border-blue-500 aria-pressed:bg-blue-50 aria-pressed:text-blue-700 dark:aria-pressed:bg-blue-950/40 dark:aria-pressed:text-blue-300 md:size-10"
+                  className="rounded-lg text-lg aria-pressed:border-blue-500 aria-pressed:bg-blue-50 aria-pressed:hover:bg-blue-50 aria-pressed:text-blue-700 dark:aria-pressed:bg-blue-950/40 dark:aria-pressed:hover:bg-blue-950/40 dark:aria-pressed:text-blue-300 md:size-10"
                   aria-label={`Select emoji ${emoji}`}
                 >
                   {emoji}

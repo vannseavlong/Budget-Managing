@@ -250,6 +250,7 @@ export function RecurringRuleDialog({
               <Label htmlFor="recurring-category">Category</Label>
               <Select
                 value={categoryId}
+                disabled={categories.length === 0}
                 onValueChange={(next) => {
                   setCategoryId(next);
                   clear('category_id');

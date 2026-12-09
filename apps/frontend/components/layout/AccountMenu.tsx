@@ -82,7 +82,7 @@ export function AccountMenu({ variant, className }: AccountMenuProps) {
             variant="ghost"
             aria-label={`${name}, account menu`}
             className={cn(
-              'h-auto w-full justify-start gap-3 rounded-lg p-2 text-left font-normal data-[state=open]:bg-accent md:h-auto',
+              'h-auto w-full justify-start gap-3 rounded-lg p-2 has-[>svg]:px-2 text-left font-normal data-[state=open]:bg-accent md:h-auto',
               className
             )}
           >

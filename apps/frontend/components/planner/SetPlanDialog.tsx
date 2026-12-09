@@ -133,7 +133,7 @@ export function SetPlanDialog({
               onValueChange={(next) => {
                 if (next) onPeriodChange(next as typeof period);
               }}
-              className="gap-0 border p-0.5"
+              className="border data-[variant=segmented]:gap-0 data-[variant=segmented]:p-0.5"
             >
               {periods.map((p) => (
                 <ToggleGroupItem key={p} value={p} className="px-3">
