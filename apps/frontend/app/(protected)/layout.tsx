@@ -4,6 +4,7 @@ import { Topbar } from '@/components/layout/Topbar';
 import { Appbar } from '@/components/layout/Appbar';
 import { ClientOnly } from '@/components/common/ClientOnly';
 import { PeriodProvider } from '@/components/providers/period-provider';
+import { RecurringRunner } from '@/components/recurring/RecurringRunner';
 
 /**
  * Mobile-first app shell.
@@ -20,6 +21,8 @@ export default function ProtectedLayout({
 }) {
   return (
     <ProtectedRoute>
+      {/* Creates due recurring transactions once per session */}
+      <RecurringRunner />
       <div className="min-h-dvh bg-background md:flex">
         {/* Desktop / tablet sidebar */}
         <aside className="hidden md:sticky md:top-0 md:flex md:h-dvh md:shrink-0">

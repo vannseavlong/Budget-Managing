@@ -22,6 +22,34 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { QueryError } from '@/components/common/QueryError';
 import { errorMessage, useToast } from '@/hooks/useToast';
 import { usePendingAction, usePendingIds } from '@/hooks/usePendingAction';
+import { useRecurringActions } from '@/hooks/useRecurring';
+import { RecurringList } from '@/components/recurring/RecurringList';
+import {
+  FREQUENCY_LABELS,
+  SELECT_CLASS,
+  describeFirstRun,
+  isDay,
+} from '@/components/recurring/format';
+import { todayDay } from '@/lib/money-format';
+import { recurringErrorMessage } from '@/lib/recurring-service';
+import { cn } from '@/lib/utils';
+import type { RecurringFrequency } from '@/types/recurring';
+
+type Repeat = 'none' | RecurringFrequency;
+
+const REPEAT_OPTIONS: { value: Repeat; label: string }[] = [
+  { value: 'none', label: "Doesn't repeat" },
+  ...(Object.entries(FREQUENCY_LABELS) as [RecurringFrequency, string][]).map(
+    ([value, label]) => ({ value, label })
+  ),
+];
+
+type TrackerTab = 'transactions' | 'recurring';
+
+const TABS: { value: TrackerTab; label: string }[] = [
+  { value: 'transactions', label: 'Transactions' },
+  { value: 'recurring', label: 'Recurring' },
+];
 
 interface UiTransaction {
   id: string;
@@ -73,6 +101,10 @@ export default function TrackerPage() {
   const [itemName, setItemName] = useState('');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState('Select Category');
+  const [repeat, setRepeat] = useState<Repeat>('none');
+  const [startDate, setStartDate] = useState(() => todayDay());
+  const [tab, setTab] = useState<TrackerTab>('transactions');
+  const { createRule, runDue } = useRecurringActions();
   const [editingTransaction, setEditingTransaction] =
     useState<UiTransaction | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
@@ -127,6 +159,39 @@ export default function TrackerPage() {
 
     const categoryId = categoryIdByName.get(category);
     if (!categoryId) return;
+
+    if (repeat !== 'none') {
+      if (!isDay(startDate)) return;
+      // A rule, not a transaction: its first occurrence on the start date
+      // would duplicate a manual row.
+      try {
+        const rule = await createRule({
+          name: itemName.trim(),
+          amount: parseFloat(amount),
+          category_id: categoryId,
+          frequency: repeat,
+          start_date: startDate,
+        });
+        setItemName('');
+        setAmount('');
+        setCategory('Select Category');
+        setRepeat('none');
+        setStartDate(todayDay());
+        const run = await runDue();
+        toast({
+          title: `Repeats ${FREQUENCY_LABELS[repeat].toLowerCase()}`,
+          description: describeFirstRun(rule, run),
+        });
+      } catch (err) {
+        console.error('Failed to add recurring transaction:', err);
+        toast({
+          title: 'Failed to add recurring transaction',
+          description: recurringErrorMessage(err, 'Please try again.'),
+          variant: 'destructive',
+        });
+      }
+      return;
+    }
 
     try {
       await createTransaction({
@@ -371,25 +436,104 @@ export default function TrackerPage() {
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
-            <div className="space-y-2 flex items-end">
+            <div className="space-y-2">
+              <label htmlFor="repeat" className="text-sm font-medium">
+                Repeat
+              </label>
+              <select
+                id="repeat"
+                value={repeat}
+                onChange={(e) => setRepeat(e.target.value as Repeat)}
+                className={SELECT_CLASS}
+                disabled={isSubmitting}
+              >
+                {REPEAT_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {repeat !== 'none' && (
+              <div className="space-y-2">
+                <label htmlFor="repeatStart" className="text-sm font-medium">
+                  Starts on
+                </label>
+                <Input
+                  id="repeatStart"
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  disabled={isSubmitting}
+                  aria-invalid={isDay(startDate) ? undefined : true}
+                />
+              </div>
+            )}
+            <div
+              className={cn(
+                'space-y-2 flex items-end lg:col-start-4',
+                repeat === 'none' && 'sm:col-span-2 lg:col-span-1'
+              )}
+            >
               <Button
                 onClick={handleAddTransaction}
                 className="w-full"
                 loading={isSubmitting}
                 disabled={
-                  !itemName.trim() || !amount || category === 'Select Category'
+                  !itemName.trim() ||
+                  !amount ||
+                  category === 'Select Category' ||
+                  (repeat !== 'none' && !isDay(startDate))
                 }
               >
                 <Plus className="h-4 w-4" />
-                {isSubmitting ? 'Adding…' : 'Add Transaction'}
+                {isSubmitting
+                  ? 'Adding…'
+                  : repeat !== 'none'
+                    ? 'Add Recurring'
+                    : 'Add Transaction'}
               </Button>
             </div>
           </div>
         </CardContent>
       </Card>
 
+      <div
+        role="group"
+        aria-label="Tracker view"
+        className="inline-flex rounded-lg bg-muted p-1"
+      >
+        {TABS.map((t) => (
+          <button
+            key={t.value}
+            type="button"
+            aria-pressed={tab === t.value}
+            onClick={() => setTab(t.value)}
+            className={cn(
+              'rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+              tab === t.value
+                ? 'bg-background text-foreground shadow-sm'
+                : 'text-muted-foreground hover:text-foreground'
+            )}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'recurring' && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Recurring</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <RecurringList categories={apiCategories} />
+          </CardContent>
+        </Card>
+      )}
+
       {/* Transaction History (hidden when loading failed; the error above has a retry) */}
-      {!error && (
+      {tab === 'transactions' && !error && (
         <Card>
           <CardHeader>
             <CardTitle>Transaction History</CardTitle>
