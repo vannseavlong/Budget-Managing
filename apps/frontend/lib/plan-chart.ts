@@ -29,8 +29,24 @@ export interface PlanVsActualPoint {
   actual: number | null;
 }
 
+export interface MonthToDate {
+  /** Last day with spending data (today, or the month's last day). */
+  through: PlanVsActualPoint & { actual: number };
+  /** Sums from the 1st up to and including `through`. */
+  planned: number;
+  actual: number;
+}
+
 export interface PlanVsActualSeries {
   points: PlanVsActualPoint[];
+  /**
+   * The month's total plan. Summed from the exact daily plans and rounded
+   * once, so it matches the Planner (summing the rounded points drifts by
+   * cents: $100 over 31 days would read $100.13).
+   */
+  monthPlan: number;
+  /** Month-to-date totals, or null before the month has started. */
+  toDate: MonthToDate | null;
   /** True when any plan covers at least one day of the month. */
   hasPlan: boolean;
   /** Today's day of the month when the month is the current one. */
@@ -56,15 +72,30 @@ export function buildPlanVsActualSeries(
   const days = daysInMonth(year, monthIndex);
 
   const points: PlanVsActualPoint[] = [];
+  // Exact running sums for the totals; points are rounded for display only.
+  let monthPlan = 0;
+  let plannedToDate = 0;
+  let actualToDate = 0;
+  let through: MonthToDate['through'] | null = null;
   for (let day = 1; day <= days; day++) {
     const date = new Date(year, monthIndex, day);
     const key = dayKey(date);
-    points.push({
+    const planned = resolveDailyPlan(index, date).amount;
+    monthPlan += planned;
+    const point: PlanVsActualPoint = {
       day,
       date: key,
-      planned: cents(resolveDailyPlan(index, date).amount),
-      actual: date <= today ? cents(spent.get(key) ?? 0) : null,
-    });
+      planned: cents(planned),
+      actual: null,
+    };
+    if (date <= today) {
+      const actual = spent.get(key) ?? 0;
+      plannedToDate += planned;
+      actualToDate += actual;
+      point.actual = cents(actual);
+      through = { ...point, actual: point.actual };
+    }
+    points.push(point);
   }
 
   const isCurrentMonth =
@@ -72,6 +103,14 @@ export function buildPlanVsActualSeries(
 
   return {
     points,
+    monthPlan: cents(monthPlan),
+    toDate: through
+      ? {
+          through,
+          planned: cents(plannedToDate),
+          actual: cents(actualToDate),
+        }
+      : null,
     hasPlan: hasPlanBetween(
       index,
       new Date(year, monthIndex, 1),
@@ -90,36 +129,4 @@ export function dayTicks(days: number, compact: boolean): number[] {
   // Drop an inner tick that would crowd the last day's label
   const gap = compact ? 4 : 3;
   return [1, ...inner.filter((d) => d <= days - gap), days];
-}
-
-export interface MonthToDate {
-  /** Last day with spending data (today, or the month's last day). */
-  through: PlanVsActualPoint;
-  /** Sums from the 1st up to and including `through`. */
-  planned: number;
-  actual: number;
-}
-
-/**
- * Month-to-date totals from the daily points, or null when no day has
- * spending data yet (a future month).
- */
-export function monthToDate(points: PlanVsActualPoint[]): MonthToDate | null {
-  let planned = 0;
-  let actual = 0;
-  let through: PlanVsActualPoint | null = null;
-  for (const point of points) {
-    if (point.actual === null) break;
-    planned += point.planned;
-    actual += point.actual;
-    through = point;
-  }
-  return through
-    ? { through, planned: cents(planned), actual: cents(actual) }
-    : null;
-}
-
-/** The month's total plan: the sum of its daily plans. */
-export function monthPlanTotal(points: PlanVsActualPoint[]): number {
-  return cents(points.reduce((sum, point) => sum + point.planned, 0));
 }
