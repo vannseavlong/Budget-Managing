@@ -31,6 +31,17 @@ jest.mock('@/components/charts/SpendingPieChart', () => ({
 jest.mock('@/components/charts/MonthlyTrendChart', () => ({
   MonthlyTrendChart: () => null,
 }));
+jest.mock('@/hooks/useMonthSavingsDebt', () => ({
+  useMonthSavingsDebt: () => ({
+    status: 'ready',
+    potCount: 0,
+    debtCount: 0,
+    saved: 0,
+    debtPaid: 0,
+    activeDebts: 0,
+    owed: 0,
+  }),
+}));
 jest.mock('@/hooks/usePlanVsActual', () => ({ usePlanVsActual: jest.fn() }));
 const planChart = usePlanVsActual as jest.MockedFunction<
   typeof usePlanVsActual

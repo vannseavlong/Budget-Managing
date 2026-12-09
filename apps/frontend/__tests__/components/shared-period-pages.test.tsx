@@ -58,6 +58,17 @@ jest.mock('@/components/charts/SpendingPieChart', () => ({
 jest.mock('@/components/charts/MonthlyTrendChart', () => ({
   MonthlyTrendChart: () => null,
 }));
+jest.mock('@/hooks/useMonthSavingsDebt', () => ({
+  useMonthSavingsDebt: () => ({
+    status: 'ready',
+    potCount: 0,
+    debtCount: 0,
+    saved: 0,
+    debtPaid: 0,
+    activeDebts: 0,
+    owed: 0,
+  }),
+}));
 jest.mock('@/hooks/usePlanVsActual', () => ({
   usePlanVsActual: () => ({
     series: { points: [], hasPlan: false, todayDay: null },

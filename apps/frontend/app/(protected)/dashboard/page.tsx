@@ -26,6 +26,8 @@ import { SpendingPieChart } from '@/components/charts/SpendingPieChart';
 import { MonthlyTrendChart } from '@/components/charts/MonthlyTrendChart';
 import { PlanVsActualCard } from '@/components/charts/PlanVsActualChart';
 import { usePlanVsActual } from '@/hooks/usePlanVsActual';
+import { useMonthSavingsDebt } from '@/hooks/useMonthSavingsDebt';
+import { DashboardSavingsDebtCard } from '@/components/common/DashboardSavingsDebtCard';
 import { DollarSign, Receipt, TrendingUp } from 'lucide-react';
 import { MonthYearPicker } from '@/components/common/MonthYearPicker';
 
@@ -63,6 +65,8 @@ export default function DashboardPage() {
   } = useIncomeSum(selected.year, selected.month);
 
   const planChart = usePlanVsActual(selected.year, selected.month);
+  // Loads alongside the rest; shows its own skeleton and errors in its row.
+  const savingsDebt = useMonthSavingsDebt(selected.year, selected.month);
 
   const monthTransactions = useMemo(
     () => transactionsInMonth(transactions, selected.year, selected.month),
@@ -162,6 +166,9 @@ export default function DashboardPage() {
               className="col-span-2 lg:col-span-1"
             />
           </div>
+
+          {/* Saved / Debt paid this month */}
+          <DashboardSavingsDebtCard state={savingsDebt} />
 
           {/* Plan vs Actual */}
           <PlanVsActualCard
