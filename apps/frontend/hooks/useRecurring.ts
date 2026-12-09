@@ -41,11 +41,10 @@ export function useRecurringActions() {
 
   const createRule = useCallback(
     async (payload: CreateRecurringRuleRequest) => {
-      const created = await RecurringService.createRule(payload);
-      void refreshRules();
-      return created;
+      // No refresh here: callers run `runDue` next, which refreshes.
+      return RecurringService.createRule(payload);
     },
-    [refreshRules]
+    []
   );
 
   /**
@@ -79,7 +78,6 @@ export function useRecurring() {
         [...prev.filter((r) => r.id !== rule.id), rule].sort(byName),
       { revalidate: false }
     );
-    void refreshRules();
   };
 
   const create = async (payload: CreateRecurringRuleRequest) => {
@@ -94,6 +92,7 @@ export function useRecurring() {
   ) => {
     const updated = await RecurringService.updateRule(id, payload);
     applyRule(updated);
+    void refreshRules();
     return updated;
   };
 

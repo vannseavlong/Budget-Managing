@@ -27,19 +27,26 @@ import {
 import {
   FREQUENCY_LABELS,
   describeFirstRun,
+  isDueButNotCreated,
   nextLabel,
   ruleState,
 } from './format';
+import { releaseRecurringRun } from './RecurringRunner';
 
 interface RecurringListProps {
   categories: { id: string; name: string }[];
+  /** While true, rules aren't flagged for a missing category. */
+  categoriesLoading?: boolean;
 }
 
 /**
  * The Recurring tab of Tracker: every rule with its next date, plus add,
  * edit, pause / resume and delete.
  */
-export function RecurringList({ categories }: RecurringListProps) {
+export function RecurringList({
+  categories,
+  categoriesLoading = false,
+}: RecurringListProps) {
   const { rules, loading, error, refetch, createRule, updateRule, deleteRule } =
     useRecurring();
   const { runDue } = useRecurringActions();
@@ -103,6 +110,7 @@ export function RecurringList({ categories }: RecurringListProps) {
           title: 'Recurring transaction added',
           description: describeFirstRun(created, run),
         });
+        if (isDueButNotCreated(created, run)) releaseRecurringRun();
       }
     } catch (err) {
       // The dialog shows field errors itself.
@@ -176,7 +184,11 @@ export function RecurringList({ categories }: RecurringListProps) {
       {error ? (
         <QueryError message={error} onRetry={refetch} />
       ) : loading ? (
-        <div className="space-y-2" aria-busy="true">
+        <div
+          className="space-y-2"
+          aria-busy="true"
+          aria-label="Loading recurring transactions"
+        >
           <Skeleton className="h-16 rounded-lg" />
           <Skeleton className="h-16 rounded-lg" />
           <Skeleton className="h-16 rounded-lg" />
@@ -201,7 +213,8 @@ export function RecurringList({ categories }: RecurringListProps) {
           {rules.map((rule) => {
             const state = ruleState(rule);
             const pending = actions.isPending(rule.id);
-            const missingCategory = !categoryIds.has(rule.category_id);
+            const missingCategory =
+              !categoriesLoading && !categoryIds.has(rule.category_id);
             return (
               <li
                 key={rule.id}
@@ -294,6 +307,7 @@ export function RecurringList({ categories }: RecurringListProps) {
         onOpenChange={(open) => setDialog((d) => ({ ...d, open }))}
         rule={dialog.rule}
         categories={categories}
+        categoriesLoading={categoriesLoading}
         onSave={save}
       />
     </div>

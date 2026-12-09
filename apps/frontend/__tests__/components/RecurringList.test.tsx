@@ -126,6 +126,45 @@ describe('RecurringList', () => {
     (console.error as jest.Mock).mockRestore();
   });
 
+  it('does not flag categories while they load', () => {
+    hook.mockReturnValue({
+      rules: [base],
+      loading: false,
+      error: null,
+      refetch,
+      createRule: jest.fn(),
+      updateRule,
+      deleteRule,
+    });
+    render(<RecurringList categories={[]} categoriesLoading />);
+    expect(screen.queryByText(/Category deleted/)).toBeNull();
+  });
+
+  it('edits by sending only the changed fields (an old start date is not re-sent)', async () => {
+    updateRule.mockResolvedValue(base);
+    renderList();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Rent' }));
+    fireEvent.change(screen.getByLabelText('Amount'), {
+      target: { value: '1250' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() =>
+      expect(updateRule).toHaveBeenCalledWith('r1', { amount: 1250 })
+    );
+  });
+
+  it('sends no PUT when nothing changed', async () => {
+    renderList();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Rent' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Recurring transaction updated' })
+      )
+    );
+    expect(updateRule).not.toHaveBeenCalled();
+  });
+
   it('shows an error with retry', () => {
     renderList({ rules: [], error: 'Network Error' });
     fireEvent.click(screen.getByRole('button', { name: /try again/i }));

@@ -39,6 +39,8 @@ interface RecurringRuleDialogProps {
   /** The rule to edit, or null to add one. */
   rule: RecurringRule | null;
   categories: { id: string; name: string }[];
+  /** Categories not loaded yet: the rule's category is kept as is. */
+  categoriesLoading?: boolean;
   /**
    * Saves the rule. Throw to keep the dialog open; a 400 with field
    * messages is shown on the fields, anything else is the caller's to report.
@@ -65,6 +67,7 @@ export function RecurringRuleDialog({
   onOpenChange,
   rule,
   categories,
+  categoriesLoading = false,
   onSave,
 }: RecurringRuleDialogProps) {
   const [name, setName] = useState('');
@@ -78,7 +81,11 @@ export function RecurringRuleDialog({
 
   // Load the rule's values each time the dialog opens, without overwriting
   // what the user types afterwards.
-  const syncKey = open ? (rule?.id ?? 'new') : null;
+  // Loads again once categories arrive, so a rule's category isn't cleared
+  // just because the list was still loading.
+  const syncKey = open
+    ? `${rule?.id ?? 'new'}:${categoriesLoading ? 'loading' : 'ready'}`
+    : null;
   const [syncedFor, setSyncedFor] = useState<string | null>(null);
   if (syncKey !== syncedFor) {
     setSyncedFor(syncKey);
@@ -346,6 +353,9 @@ export function RecurringRuleDialog({
             <Label htmlFor="recurring-notes">Notes (optional)</Label>
             <Input
               id="recurring-notes"
+              aria-describedby={
+                errors.notes ? 'recurring-notes-error' : undefined
+              }
               value={notes}
               onChange={(e) => {
                 setNotes(e.target.value);

@@ -24,10 +24,12 @@ import { errorMessage, useToast } from '@/hooks/useToast';
 import { usePendingAction, usePendingIds } from '@/hooks/usePendingAction';
 import { useRecurringActions } from '@/hooks/useRecurring';
 import { RecurringList } from '@/components/recurring/RecurringList';
+import { releaseRecurringRun } from '@/components/recurring/RecurringRunner';
 import {
   FREQUENCY_LABELS,
   SELECT_CLASS,
   describeFirstRun,
+  isDueButNotCreated,
   isDay,
 } from '@/components/recurring/format';
 import { todayDay } from '@/lib/money-format';
@@ -182,6 +184,7 @@ export default function TrackerPage() {
           title: `Repeats ${FREQUENCY_LABELS[repeat].toLowerCase()}`,
           description: describeFirstRun(rule, run),
         });
+        if (isDueButNotCreated(rule, run)) releaseRecurringRun();
       } catch (err) {
         console.error('Failed to add recurring transaction:', err);
         toast({
@@ -364,7 +367,7 @@ export default function TrackerPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
             <div className="space-y-2">
               <label htmlFor="itemName" className="text-sm font-medium">
                 Item Name
@@ -471,7 +474,7 @@ export default function TrackerPage() {
             )}
             <div
               className={cn(
-                'space-y-2 flex items-end lg:col-start-4',
+                'space-y-2 flex items-end lg:col-start-5',
                 repeat === 'none' && 'sm:col-span-2 lg:col-span-1'
               )}
             >
@@ -527,7 +530,10 @@ export default function TrackerPage() {
             <CardTitle>Recurring</CardTitle>
           </CardHeader>
           <CardContent>
-            <RecurringList categories={apiCategories} />
+            <RecurringList
+              categories={apiCategories}
+              categoriesLoading={categoriesLoading}
+            />
           </CardContent>
         </Card>
       )}

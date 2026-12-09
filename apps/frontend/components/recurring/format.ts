@@ -1,4 +1,4 @@
-import { formatDay } from '@/lib/money-format';
+import { formatDay, todayDay } from '@/lib/money-format';
 import type { RecurringFrequency, RecurringRule } from '@/types/recurring';
 
 export const FREQUENCY_LABELS: Record<RecurringFrequency, string> = {
@@ -51,7 +51,28 @@ export function describeFirstRun(
     return `Added ${plural(run.created, 'transaction', 'transactions')} so far.`;
   }
   if (run.error) return 'Due ones are added the next time you open the app.';
-  return rule.next_date
-    ? `First one on ${formatDay(rule.next_date)}.`
-    : undefined;
+  if (!rule.next_date) return undefined;
+  // The server's "today" is UTC: east of UTC a rule starting today locally
+  // can still be "tomorrow" there.
+  if (rule.next_date <= todayDay()) {
+    return `First one on ${formatDay(rule.next_date)}; it is added within a few hours, the next time you open the app.`;
+  }
+  return `First one on ${formatDay(rule.next_date)}.`;
+}
+
+/**
+ * Due by local date, but the run created nothing (the server's UTC day
+ * isn't there yet): the caller releases the session's run claim so the next
+ * page load runs again.
+ */
+export function isDueButNotCreated(
+  rule: RecurringRule,
+  run: { created: number; error?: unknown }
+): boolean {
+  return (
+    !run.error &&
+    run.created === 0 &&
+    rule.next_date !== null &&
+    rule.next_date <= todayDay()
+  );
 }

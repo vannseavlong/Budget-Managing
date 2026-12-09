@@ -156,6 +156,20 @@ describe('RecurringRunner', () => {
     expect(toast).not.toHaveBeenCalled();
   });
 
+  it('lets the next page load retry after a failed run, but not after a 429', async () => {
+    http.post.mockRejectedValueOnce(httpError(500, 'Failed'));
+    renderApp().unmount();
+    await waitFor(() => expect(console.warn).toHaveBeenCalled());
+    expect(sessionStorage.getItem(`${RUN_KEY_PREFIX}u1`)).toBeNull();
+
+    resetRecurringRunner();
+    (console.warn as jest.Mock).mockClear();
+    http.post.mockRejectedValueOnce(httpError(429, 'Too many requests'));
+    renderApp();
+    await waitFor(() => expect(console.warn).toHaveBeenCalled());
+    expect(sessionStorage.getItem(`${RUN_KEY_PREFIX}u1`)).not.toBeNull();
+  });
+
   it('hints once about rules whose category was deleted', async () => {
     http.post.mockResolvedValue(
       ok({

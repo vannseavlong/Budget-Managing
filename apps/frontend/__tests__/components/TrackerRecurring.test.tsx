@@ -149,6 +149,8 @@ describe('Tracker Repeat option', () => {
       'aria-pressed',
       'true'
     );
-    expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
+    expect(
+      screen.getByLabelText('Loading recurring transactions')
+    ).toHaveAttribute('aria-busy', 'true');
   });
 });
