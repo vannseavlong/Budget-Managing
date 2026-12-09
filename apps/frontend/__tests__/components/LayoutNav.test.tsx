@@ -78,7 +78,7 @@ describe('Appbar', () => {
     expect(nav).toHaveTextContent('Summary');
     expect(screen.queryByRole('link', { name: 'Settings' })).toBeNull();
 
-    openMenu('More pages');
+    openMenu(/^More pages/);
     const savings = await screen.findByRole('menuitem', { name: 'Savings' });
     expect(savings).toHaveAttribute('href', '/savings');
     expect(screen.getByRole('menuitem', { name: 'Settings' })).toHaveAttribute(
@@ -91,7 +91,7 @@ describe('Appbar', () => {
   it('lists Admin in More for admins', async () => {
     mockUser = { ...mockUser, role: 'admin' };
     render(<Appbar />);
-    openMenu('More pages');
+    openMenu(/^More pages/);
     expect(
       await screen.findByRole('menuitem', { name: 'Admin' })
     ).toHaveAttribute('href', '/admin');
@@ -100,9 +100,9 @@ describe('Appbar', () => {
   it('marks More as the current section on a page inside it', () => {
     mockPathname = '/debts';
     render(<Appbar />);
-    expect(screen.getByRole('button', { name: 'More pages' })).toHaveClass(
-      'bg-accent'
-    );
+    expect(
+      screen.getByRole('button', { name: 'More pages, current section' })
+    ).toHaveClass('bg-accent');
     expect(screen.getByRole('link', { name: 'Home' })).not.toHaveAttribute(
       'aria-current'
     );
@@ -150,7 +150,7 @@ describe('AccountMenu', () => {
 
   it('shows the email, a Profile link and Logout', async () => {
     render(<AccountMenu variant="avatar" />);
-    openMenu('Account menu');
+    openMenu(/account menu/i);
     expect(await screen.findByText('sv@example.com')).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: 'Profile' })).toHaveAttribute(
       'href',
@@ -165,19 +165,46 @@ describe('AccountMenu', () => {
   it('logs out and goes home', async () => {
     logout.mockResolvedValue(undefined);
     render(<AccountMenu variant="sidebar" />);
-    openMenu('Account menu');
+    openMenu(/account menu/i);
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Logout' }));
     await waitFor(() => expect(window.location.href).toBe('/'));
     expect(logout).toHaveBeenCalledTimes(1);
   });
 
   it('still goes home when the server logout fails', async () => {
-    jest.spyOn(console, 'error').mockImplementation(() => {});
+    const consoleError = jest
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
     logout.mockRejectedValue(new Error('offline'));
     window.location.href = '';
     render(<AccountMenu variant="avatar" />);
-    openMenu('Account menu');
+    openMenu(/account menu/i);
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Logout' }));
+    await waitFor(() => expect(window.location.href).toBe('/'));
+    consoleError.mockRestore();
+  });
+
+  it('stays open and disabled while logging out, and ignores a second click', async () => {
+    let finish: () => void = () => {};
+    logout.mockReturnValue(
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      })
+    );
+    window.location.href = '';
+    render(<AccountMenu variant="avatar" />);
+    openMenu(/account menu/i);
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Logout' }));
+
+    const pending = await screen.findByRole('menuitem', {
+      name: 'Logging out…',
+    });
+    expect(pending).toHaveAttribute('data-disabled');
+    fireEvent.click(pending);
+    expect(logout).toHaveBeenCalledTimes(1);
+    expect(window.location.href).toBe('');
+
+    finish();
     await waitFor(() => expect(window.location.href).toBe('/'));
   });
 });
@@ -187,7 +214,11 @@ describe('Sidebar', () => {
     render(<Sidebar />);
     // The old standalone Logout button is gone.
     expect(screen.queryByRole('button', { name: 'Logout' })).toBeNull();
-    openMenu('Account menu');
+    // Voice control: the label contains the visible name.
+    expect(
+      screen.getByRole('button', { name: 'Seavlong Vann, account menu' })
+    ).toBeInTheDocument();
+    openMenu(/account menu/i);
     expect(
       await screen.findByRole('menuitem', { name: 'Profile' })
     ).toBeInTheDocument();
@@ -196,6 +227,10 @@ describe('Sidebar', () => {
   it('lists every page, plus Admin for admins', () => {
     mockUser = { ...mockUser, role: 'admin' };
     render(<Sidebar />);
+    expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
     for (const name of ['Savings', 'Debts', 'Planner', 'Admin']) {
       expect(screen.getByRole('link', { name })).toBeInTheDocument();
     }

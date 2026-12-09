@@ -79,7 +79,7 @@ export function AccountMenu({ variant, className }: AccountMenuProps) {
         ) : (
           <button
             type="button"
-            aria-label="Account menu"
+            aria-label={`${name}, account menu`}
             className={cn(
               'flex w-full items-center gap-3 rounded-lg p-2 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-accent',
               className
@@ -123,14 +123,14 @@ export function AccountMenu({ variant, className }: AccountMenuProps) {
           </div>
         </div>
         <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
+        <DropdownMenuItem asChild className="cursor-pointer">
           <Link href="/settings">
             <User />
             <span>Profile</span>
           </Link>
         </DropdownMenuItem>
         {user?.role === 'admin' && (
-          <DropdownMenuItem asChild>
+          <DropdownMenuItem asChild className="cursor-pointer">
             <Link href="/admin">
               <ShieldCheck />
               <span>Admin</span>

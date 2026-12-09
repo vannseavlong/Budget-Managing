@@ -11,6 +11,8 @@ import {
   ShieldCheck,
   PiggyBank,
   HandCoins,
+  Home,
+  FileText,
 } from 'lucide-react';
 
 export interface NavItem {
@@ -45,18 +47,17 @@ export function navItemsFor(role?: string): NavItem[] {
 }
 
 /** Pages with their own tab in the phone bottom bar (short labels). */
-export const BOTTOM_BAR_HREFS = [
-  '/dashboard',
-  '/tracker',
-  '/budget',
-  '/summary',
-] as const;
+export const BOTTOM_BAR_TABS: NavItem[] = [
+  { name: 'Home', href: '/dashboard', icon: Home },
+  { name: 'Track', href: '/tracker', icon: Calendar },
+  { name: 'Budget', href: '/budget', icon: Wallet },
+  { name: 'Summary', href: '/summary', icon: FileText },
+];
 
 /** Everything else goes in the bottom bar's "More" menu. */
 export function moreNavItemsFor(role?: string): NavItem[] {
-  return navItemsFor(role).filter(
-    (item) => !(BOTTOM_BAR_HREFS as readonly string[]).includes(item.href)
-  );
+  const tabHrefs = new Set(BOTTOM_BAR_TABS.map((tab) => tab.href));
+  return navItemsFor(role).filter((item) => !tabHrefs.has(item.href));
 }
 
 /** True when `pathname` is `href` or a page below it. */

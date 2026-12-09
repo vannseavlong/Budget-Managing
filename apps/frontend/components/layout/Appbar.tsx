@@ -8,29 +8,14 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import {
-  Home,
-  Calendar,
-  Wallet,
-  FileText,
-  Menu,
-  type LucideIcon,
-} from 'lucide-react';
+import { Menu } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { isActivePath, moreNavItemsFor } from './nav-items';
+import { BOTTOM_BAR_TABS, isActivePath, moreNavItemsFor } from './nav-items';
 
 interface AppbarProps {
   className?: string;
 }
-
-/** Bottom-bar tabs; their hrefs match `BOTTOM_BAR_HREFS` in nav-items. */
-const tabs: { name: string; href: string; icon: LucideIcon }[] = [
-  { name: 'Home', href: '/dashboard', icon: Home },
-  { name: 'Track', href: '/tracker', icon: Calendar },
-  { name: 'Budget', href: '/budget', icon: Wallet },
-  { name: 'Summary', href: '/summary', icon: FileText },
-];
 
 const tabClass = (isActive: boolean) =>
   cn(
@@ -67,7 +52,7 @@ export function Appbar({ className }: AppbarProps) {
         aria-label="Primary"
         className="mx-auto flex max-w-lg items-stretch justify-around gap-1 px-2 py-1.5"
       >
-        {tabs.map((item) => {
+        {BOTTOM_BAR_TABS.map((item) => {
           const isActive = isActivePath(pathname, item.href);
           return (
             <Link
@@ -86,7 +71,9 @@ export function Appbar({ className }: AppbarProps) {
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              aria-label="More pages"
+              aria-label={
+                moreActive ? 'More pages, current section' : 'More pages'
+              }
               className={cn(
                 tabClass(moreActive),
                 'data-[state=open]:bg-accent data-[state=open]:text-foreground'

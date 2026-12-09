@@ -49,7 +49,11 @@ export function Sidebar({ className }: SidebarProps) {
         {items.map((item) => {
           const isActive = isActivePath(pathname, item.href);
           return (
-            <Link key={item.name} href={item.href}>
+            <Link
+              key={item.name}
+              href={item.href}
+              aria-current={isActive ? 'page' : undefined}
+            >
               <Button
                 variant={isActive ? 'default' : 'ghost'}
                 className={cn(
