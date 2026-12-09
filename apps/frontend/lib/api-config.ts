@@ -126,6 +126,16 @@ export const API_ENDPOINTS = {
     PAYMENT: (id: string, paymentId: string) =>
       `${API_BASE_URL}/api/v1/debts/${id}/payments/${paymentId}`,
   },
+
+  // Recurring transaction rules and the catch-up run
+  RECURRING: {
+    LIST: `${API_BASE_URL}/api/v1/recurring`,
+    CREATE: `${API_BASE_URL}/api/v1/recurring`,
+    GET: (id: string) => `${API_BASE_URL}/api/v1/recurring/${id}`,
+    UPDATE: (id: string) => `${API_BASE_URL}/api/v1/recurring/${id}`,
+    DELETE: (id: string) => `${API_BASE_URL}/api/v1/recurring/${id}`,
+    RUN: `${API_BASE_URL}/api/v1/recurring/run`,
+  },
 } as const;
 
 export default API_ENDPOINTS;
