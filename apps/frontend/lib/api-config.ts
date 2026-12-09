@@ -60,6 +60,7 @@ export const API_ENDPOINTS = {
     UPDATE: (id: string) => `${API_BASE_URL}/api/v1/transactions/${id}`,
     DELETE: (id: string) => `${API_BASE_URL}/api/v1/transactions/${id}`,
     SUMMARY: `${API_BASE_URL}/api/v1/transactions/summary`,
+    IMPORT: `${API_BASE_URL}/api/v1/transactions/import`,
   },
 
   // Goals endpoints

@@ -15,7 +15,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { ChevronDown, Plus, TrendingUp, DollarSign } from 'lucide-react';
+import {
+  ChevronDown,
+  Plus,
+  TrendingUp,
+  DollarSign,
+  Upload,
+} from 'lucide-react';
 import { TransactionTable } from '@/components/common/TransactionTable';
 import { EditTransactionDialog } from '@/components/common/EditTransactionDialog';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -24,6 +30,7 @@ import { errorMessage, useToast } from '@/hooks/useToast';
 import { usePendingAction, usePendingIds } from '@/hooks/usePendingAction';
 import { useRecurringActions } from '@/hooks/useRecurring';
 import { RecurringList } from '@/components/recurring/RecurringList';
+import { ImportDialog } from '@/components/import/ImportDialog';
 import { releaseRecurringRun } from '@/components/recurring/RecurringRunner';
 import {
   FREQUENCY_LABELS,
@@ -110,6 +117,7 @@ export default function TrackerPage() {
   const [editingTransaction, setEditingTransaction] =
     useState<UiTransaction | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false);
   const { toast } = useToast();
   const rowActions = usePendingIds();
   const { period, setPeriod } = usePeriod();
@@ -272,7 +280,7 @@ export default function TrackerPage() {
   return (
     <div className="mx-auto w-full max-w-7xl p-4 md:p-6 space-y-4 md:space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-lg md:text-xl font-semibold text-foreground">
             Hello, {user?.name || 'Demo User'} 👋
@@ -281,6 +289,14 @@ export default function TrackerPage() {
             Track and manage your daily expenses
           </p>
         </div>
+        <Button
+          variant="outline"
+          className="shrink-0"
+          onClick={() => setIsImportOpen(true)}
+        >
+          <Upload className="h-4 w-4" />
+          Import CSV
+        </Button>
       </div>
 
       {/* Summary Cards */}
@@ -572,6 +588,13 @@ export default function TrackerPage() {
         }}
         onSave={handleSaveTransaction}
         categories={categoryNames}
+      />
+
+      <ImportDialog
+        open={isImportOpen}
+        onOpenChange={setIsImportOpen}
+        categories={apiCategories}
+        recentTransactions={apiTransactions}
       />
     </div>
   );
