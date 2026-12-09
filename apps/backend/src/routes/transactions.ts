@@ -1,6 +1,6 @@
 import { Router } from 'express';
-import rateLimit from 'express-rate-limit';
-import { authenticateToken, AuthenticatedRequest } from '../middleware/auth';
+import { authenticateToken } from '../middleware/auth';
+import { perUserLimiter } from '../middleware/perUserLimiter';
 import { warmCache } from '../middleware/warmCache';
 import {
   getTransactions,
@@ -18,18 +18,9 @@ const router: Router = Router();
  * Per-user cap on bulk imports, on top of the app-wide per-IP limiter: each
  * import reads the whole transactions tab and appends up to 10 chunks.
  */
-export const importLimiter = rateLimit({
-  windowMs: 60 * 1000,
+export const importLimiter = perUserLimiter({
   limit: 10,
-  // Only imports that ran count: fixing a 400 or waiting out a 409 is free.
-  skipFailedRequests: true,
-  keyGenerator: (req) => (req as AuthenticatedRequest).user!.email,
-  message: {
-    success: false,
-    message: 'Too many imports, please wait a minute and try again.',
-  },
-  standardHeaders: true,
-  legacyHeaders: false,
+  message: 'Too many imports, please wait a minute and try again.',
 });
 
 router.use(authenticateToken, warmCache);

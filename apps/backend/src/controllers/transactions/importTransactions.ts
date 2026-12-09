@@ -9,6 +9,7 @@ import {
   NewTransaction,
 } from '../../services/transactions/createTransactionRecord';
 import { logger } from '../../utils/logger';
+import { RunGuard } from '../../utils/runGuard';
 import {
   IMPORT_MAX_ROWS,
   ImportTransactionRow,
@@ -53,7 +54,7 @@ export function importSourceId(row: {
  * every row twice, and requests can't pile up behind one another. This is
  * per process: it assumes the backend runs as a single instance.
  */
-const importsInProgress = new Set<string>();
+const importsInProgress = new RunGuard();
 
 function zodRowErrors(error: z.ZodError): ImportRowError[] {
   return error.issues.map((issue) => {
@@ -116,14 +117,13 @@ export async function importTransactions(
   }
   const rows: ImportTransactionRow[] = parsed.data.rows;
 
-  if (importsInProgress.has(spreadsheetId)) {
+  if (!importsInProgress.tryStart(spreadsheetId)) {
     res.status(409).json({
       success: false,
       message: 'An import is already in progress',
     });
     return;
   }
-  importsInProgress.add(spreadsheetId);
 
   try {
     const [categoriesTable, transactionsTable] = await Promise.all([
@@ -234,6 +234,6 @@ export async function importTransactions(
       });
     }
   } finally {
-    importsInProgress.delete(spreadsheetId);
+    importsInProgress.finish(spreadsheetId);
   }
 }
