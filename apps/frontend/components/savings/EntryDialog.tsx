@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -187,12 +188,11 @@ export function EntryDialog({
               htmlFor="entry-count-as-spending"
               className="flex cursor-pointer items-start gap-3 rounded-lg bg-muted/50 p-3"
             >
-              <input
+              <Checkbox
                 id="entry-count-as-spending"
-                type="checkbox"
                 checked={countAsSpending}
-                onChange={(e) => setCountAsSpending(e.target.checked)}
-                className="mt-0.5 h-4 w-4 accent-primary"
+                onCheckedChange={(next) => setCountAsSpending(next === true)}
+                className="mt-0.5"
               />
               <span className="space-y-0.5">
                 <span className="block text-sm font-medium">

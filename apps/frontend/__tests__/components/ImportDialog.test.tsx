@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ImportDialog } from '@/components/import/ImportDialog';
 import { ImportServiceError } from '@/lib/import-service';
 import { headerKey } from '@/lib/csv-import';
+import { chooseOption } from '@/test-utils/select';
 
 const importTransactions = jest.fn();
 const getAllTransactions = jest.fn();
@@ -77,7 +78,7 @@ const checkbox = (text: string) =>
 const categorySelect = (text: string) =>
   screen.getByRole('combobox', {
     name: new RegExp(`Category for row \\d+: ${text}$`),
-  }) as HTMLSelectElement;
+  });
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -121,9 +122,11 @@ describe('ImportDialog', () => {
         'bad,Broken,-1',
       ])
     );
-    expect(screen.getByLabelText('Date column')).toHaveValue('0');
-    expect(screen.getByLabelText('Description column')).toHaveValue('1');
-    expect(screen.getByLabelText('Amount column')).toHaveValue('2');
+    expect(screen.getByLabelText('Date column')).toHaveTextContent('Date');
+    expect(screen.getByLabelText('Description column')).toHaveTextContent(
+      'Description'
+    );
+    expect(screen.getByLabelText('Amount column')).toHaveTextContent('Amount');
     fireEvent.click(screen.getByRole('button', { name: 'Preview' }));
     await screen.findByRole('button', { name: /^Import/ });
 
@@ -139,18 +142,19 @@ describe('ImportDialog', () => {
     expect(checkbox('Broken')).toBeDisabled();
     expect(checkbox('Broken')).not.toBeChecked();
     // Suggested from an earlier "Coffee" transaction.
-    expect(categorySelect('Coffee').value).toBe('food');
-    expect(categorySelect('Bus').value).toBe('');
+    expect(categorySelect('Coffee')).toHaveTextContent('Food');
+    expect(categorySelect('Bus')).toHaveTextContent('Choose category');
     expect(screen.getByText(/1 selected row needs a category/)).toBeVisible();
     expect(
       screen.getByRole('button', { name: 'Import 2 rows' })
     ).toBeDisabled();
 
-    fireEvent.change(screen.getByLabelText(/Category for all 1 unset row/), {
-      target: { value: 'travel' },
-    });
+    chooseOption(
+      screen.getByLabelText(/Category for all 1 unset row/),
+      'Travel'
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Set for unset rows' }));
-    expect(categorySelect('Bus').value).toBe('travel');
+    expect(categorySelect('Bus')).toHaveTextContent('Travel');
 
     fireEvent.click(screen.getByRole('button', { name: 'Import 2 rows' }));
     expect(
@@ -176,7 +180,7 @@ describe('ImportDialog', () => {
       screen.getByLabelText('Expenses are positive numbers in this file')
     );
     // 25/12 decides day-first.
-    expect(screen.getByLabelText('Date format')).toHaveValue('dmy');
+    expect(screen.getByLabelText('Date format')).toHaveTextContent('Day first');
     fireEvent.click(screen.getByRole('button', { name: 'Preview' }));
     await screen.findByRole('button', { name: 'Import 1 row' });
     expect(checkbox('Coffee')).toBeChecked();
@@ -259,8 +263,12 @@ describe('ImportDialog', () => {
     expect(
       await screen.findByText(/Using the columns you chose last time/)
     ).toBeVisible();
-    expect(screen.getByLabelText('Money out (debit) column')).toHaveValue('2');
-    expect(screen.getByLabelText('Date format')).toHaveValue('mdy');
+    expect(screen.getByLabelText('Money out (debit) column')).toHaveTextContent(
+      'Out'
+    );
+    expect(screen.getByLabelText('Date format')).toHaveTextContent(
+      'Month first'
+    );
     expect(screen.getByLabelText('Decimal comma (1.234,56)')).toBeChecked();
   });
 
@@ -273,16 +281,12 @@ describe('ImportDialog', () => {
       )
     );
     expect(screen.queryByLabelText('Date format')).not.toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Date column'), {
-      target: { value: '1' },
-    });
-    expect(screen.getByLabelText('Date format')).toHaveValue('mdy');
-    fireEvent.change(screen.getByLabelText('Description column'), {
-      target: { value: '0' },
-    });
-    fireEvent.change(screen.getByLabelText('Amount column'), {
-      target: { value: '2' },
-    });
+    chooseOption(screen.getByLabelText('Date column'), 'Booked');
+    expect(screen.getByLabelText('Date format')).toHaveTextContent(
+      'Month first'
+    );
+    chooseOption(screen.getByLabelText('Description column'), 'Thing');
+    chooseOption(screen.getByLabelText('Amount column'), 'Value');
     fireEvent.click(screen.getByRole('button', { name: 'Preview' }));
     await screen.findByRole('button', { name: /^Import/ });
     expect(screen.getByText('Dec 25, 2026')).toBeVisible();
@@ -381,7 +385,7 @@ describe('ImportDialog', () => {
     const teaRow = checkbox('Tea').closest('tr')!;
     expect(teaRow).toHaveTextContent('Invalid category ID');
     expect(screen.getByText(/Nothing was imported/)).toBeVisible();
-    fireEvent.change(categorySelect('Tea'), { target: { value: 'travel' } });
+    chooseOption(categorySelect('Tea'), 'Travel');
     expect(teaRow).not.toHaveTextContent('Invalid category ID');
   });
 

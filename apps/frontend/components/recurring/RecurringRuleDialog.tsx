@@ -9,6 +9,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -19,7 +26,7 @@ import {
 } from '@/lib/recurring-service';
 import { parseAmount, todayDay } from '@/lib/money-format';
 import type { RecurringFrequency, RecurringRule } from '@/types/recurring';
-import { FREQUENCY_LABELS, SELECT_CLASS, isDay } from './format';
+import { FREQUENCY_LABELS, isDay } from './format';
 
 export interface RecurringRuleFormValues {
   name: string;
@@ -241,30 +248,37 @@ export function RecurringRuleDialog({
 
             <div className="grid gap-2">
               <Label htmlFor="recurring-category">Category</Label>
-              <select
-                id="recurring-category"
+              <Select
                 value={categoryId}
-                onChange={(e) => {
-                  setCategoryId(e.target.value);
+                disabled={categories.length === 0}
+                onValueChange={(next) => {
+                  setCategoryId(next);
                   clear('category_id');
                 }}
-                className={SELECT_CLASS}
-                aria-invalid={invalid(errors.category_id)}
-                aria-describedby={
-                  errors.category_id ? 'recurring-category-error' : undefined
-                }
               >
-                <option value="" disabled>
-                  {categories.length === 0
-                    ? 'No categories yet'
-                    : 'Choose a category'}
-                </option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger
+                  id="recurring-category"
+                  aria-invalid={invalid(errors.category_id)}
+                  aria-describedby={
+                    errors.category_id ? 'recurring-category-error' : undefined
+                  }
+                >
+                  <SelectValue
+                    placeholder={
+                      categories.length === 0
+                        ? 'No categories yet'
+                        : 'Choose a category'
+                    }
+                  />
+                </SelectTrigger>
+                <SelectContent>
+                  {categories.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      {c.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               <FieldError
                 id="recurring-category-error"
                 message={errors.category_id}

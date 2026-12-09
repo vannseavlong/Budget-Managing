@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { RecurringRuleDialog } from '@/components/recurring/RecurringRuleDialog';
 import { RecurringServiceError } from '@/lib/recurring-service';
 import type { RecurringRule } from '@/types/recurring';
+import { chooseOption } from '@/test-utils/select';
 
 const categories = [
   { id: 'c1', name: 'Housing' },
@@ -47,9 +48,7 @@ function fillNew() {
   fireEvent.change(screen.getByLabelText('Amount'), {
     target: { value: '1200' },
   });
-  fireEvent.change(screen.getByLabelText('Category'), {
-    target: { value: 'c1' },
-  });
+  chooseOption(screen.getByLabelText('Category'), 'Housing');
   fireEvent.change(screen.getByLabelText('Start date'), {
     target: { value: '2026-12-01' },
   });
@@ -154,7 +153,7 @@ describe('RecurringRuleDialog', () => {
     renderDialog(rule);
     expect(screen.getByLabelText('Name')).toHaveValue('Netflix');
     expect(screen.getByLabelText('Amount')).toHaveValue(15.49);
-    expect(screen.getByLabelText('Category')).toHaveValue('c2');
+    expect(screen.getByLabelText('Category')).toHaveTextContent('Fun');
     expect(screen.getByLabelText('Start date')).toHaveValue('2026-01-15');
     expect(screen.getByRole('button', { name: 'Monthly' })).toHaveAttribute(
       'aria-pressed',
@@ -164,7 +163,9 @@ describe('RecurringRuleDialog', () => {
 
   it('asks for a new category when the rule’s was deleted', () => {
     renderDialog({ ...rule, category_id: 'gone' });
-    expect(screen.getByLabelText('Category')).toHaveValue('');
+    expect(screen.getByLabelText('Category')).toHaveTextContent(
+      'Choose a category'
+    );
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
   });
 });

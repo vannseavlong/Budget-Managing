@@ -10,11 +10,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { usePendingAction } from '@/hooks/usePendingAction';
-import { cn } from '@/lib/utils';
 import { periodStartKey, startOfWeek } from '@/lib/plan-math';
 import type { Plan, PlanPeriod } from '@/types/plans';
 import { PERIOD_LABEL, formatDayTitle, formatMonthTitle } from './format';
@@ -123,29 +123,24 @@ export function SetPlanDialog({
           }}
         >
           {periods.length > 1 && (
-            <div
-              role="group"
+            <ToggleGroup
+              type="single"
+              variant="segmented"
+              size="sm"
               aria-label="Plan period"
-              className="inline-flex w-fit rounded-lg border bg-muted p-0.5"
+              value={period}
+              disabled={busy}
+              onValueChange={(next) => {
+                if (next) onPeriodChange(next as typeof period);
+              }}
+              className="border data-[variant=segmented]:gap-0 data-[variant=segmented]:p-0.5"
             >
               {periods.map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  aria-pressed={p === period}
-                  disabled={busy}
-                  onClick={() => onPeriodChange(p)}
-                  className={cn(
-                    'h-8 rounded-md px-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                    p === period
-                      ? 'bg-background text-foreground shadow-sm'
-                      : 'text-muted-foreground hover:text-foreground'
-                  )}
-                >
+                <ToggleGroupItem key={p} value={p} className="px-3">
                   {PERIOD_LABEL[p]}
-                </button>
+                </ToggleGroupItem>
               ))}
-            </div>
+            </ToggleGroup>
           )}
 
           <div className="grid gap-2">

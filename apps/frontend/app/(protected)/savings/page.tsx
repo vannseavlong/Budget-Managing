@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { PiggyBank, Plus } from 'lucide-react';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { QueryError } from '@/components/common/QueryError';
@@ -19,7 +20,6 @@ import { useSavingsGoals } from '@/hooks/useSavings';
 import { errorMessage, useToast } from '@/hooks/useToast';
 import { usePendingIds } from '@/hooks/usePendingAction';
 import { isDuplicateNameError } from '@/lib/savings-service';
-import { cn } from '@/lib/utils';
 import type { SavingsEntry, SavingsGoal, SavingsStatus } from '@/types/savings';
 
 const FILTERS: { value: SavingsStatus; label: string }[] = [
@@ -257,28 +257,22 @@ export default function SavingsPage() {
         </Button>
       </div>
 
-      <div
-        role="group"
+      <ToggleGroup
+        type="single"
+        variant="segmented"
+        size="sm"
         aria-label="Pot status"
-        className="inline-flex rounded-lg bg-muted p-1"
+        value={status}
+        onValueChange={(next) => {
+          if (next) setStatus(next as SavingsStatus);
+        }}
       >
         {FILTERS.map((f) => (
-          <button
-            key={f.value}
-            type="button"
-            aria-pressed={status === f.value}
-            onClick={() => setStatus(f.value)}
-            className={cn(
-              'rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
-              status === f.value
-                ? 'bg-background text-foreground shadow-sm'
-                : 'text-muted-foreground hover:text-foreground'
-            )}
-          >
+          <ToggleGroupItem key={f.value} value={f.value} className="px-3">
             {f.label}
-          </button>
+          </ToggleGroupItem>
         ))}
-      </div>
+      </ToggleGroup>
 
       {error ? (
         <QueryError message={error} onRetry={refetch} />

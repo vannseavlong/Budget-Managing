@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { PeriodProvider } from '@/components/providers/period-provider';
 import TrackerPage from '@/app/(protected)/tracker/page';
 import { shortDayLabel, timestampForDay, todayDay } from '@/lib/money-format';
+import { chooseOption } from '@/test-utils/select';
 
 const createTransaction = jest.fn();
 const createRule = jest.fn();
@@ -154,9 +155,7 @@ describe('Tracker Date field', () => {
   it('becomes the start date when Repeat is set', async () => {
     renderTracker();
     expect(screen.getByLabelText('Date')).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Repeat'), {
-      target: { value: 'monthly' },
-    });
+    chooseOption(screen.getByLabelText('Repeat'), 'Monthly');
     expect(screen.queryByLabelText('Date')).toBeNull();
     expect(screen.getByLabelText('Starts on')).toHaveValue(todayDay());
   });

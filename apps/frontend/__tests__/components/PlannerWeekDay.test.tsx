@@ -97,8 +97,8 @@ function renderPage() {
 
 const view = (name: 'Day' | 'Week' | 'Month') =>
   fireEvent.click(
-    within(screen.getByRole('group', { name: 'Calendar view' })).getByRole(
-      'button',
+    within(screen.getByRole('radiogroup', { name: 'Calendar view' })).getByRole(
+      'radio',
       { name }
     )
   );
@@ -190,11 +190,10 @@ describe('PlannerPage (Week view)', () => {
 
     expect(await title('Dec 7 – 13, 2026')).toBeInTheDocument();
     expect(
-      within(screen.getByRole('group', { name: 'Calendar view' })).getByRole(
-        'button',
-        { name: 'Week' }
-      )
-    ).toHaveAttribute('aria-pressed', 'true');
+      within(
+        screen.getByRole('radiogroup', { name: 'Calendar view' })
+      ).getByRole('radio', { name: 'Week' })
+    ).toHaveAttribute('aria-checked', 'true');
     await expectGrid(new Date(2026, 10, 30), new Date(2027, 0, 3));
 
     const list = await screen.findByRole('list', { name: 'Week plan' });
@@ -275,9 +274,10 @@ describe('PlannerPage (Week view)', () => {
     expect(
       within(dialog).getByText(/Week of Monday, December 7/)
     ).toBeInTheDocument();
-    expect(
-      within(dialog).getByRole('button', { name: 'Week' })
-    ).toHaveAttribute('aria-pressed', 'true');
+    expect(within(dialog).getByRole('radio', { name: 'Week' })).toHaveAttribute(
+      'aria-checked',
+      'true'
+    );
     expect(
       within(dialog).getByText(/Now \$85 this week from other plans/)
     ).toBeInTheDocument();
@@ -349,8 +349,8 @@ describe('PlannerPage (Week view)', () => {
     expect(
       within(dialog).getByText(/Wednesday, December 9/)
     ).toBeInTheDocument();
-    expect(within(dialog).getByRole('button', { name: 'Day' })).toHaveAttribute(
-      'aria-pressed',
+    expect(within(dialog).getByRole('radio', { name: 'Day' })).toHaveAttribute(
+      'aria-checked',
       'true'
     );
   });

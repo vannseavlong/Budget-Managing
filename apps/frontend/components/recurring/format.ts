@@ -7,10 +7,6 @@ export const FREQUENCY_LABELS: Record<RecurringFrequency, string> = {
   yearly: 'Yearly',
 };
 
-/** Native `<select>` styled like `Input`. */
-export const SELECT_CLASS =
-  'border-input dark:bg-input/30 h-10 w-full min-w-0 rounded-md border bg-transparent px-2 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive md:h-9 md:text-sm';
-
 export type RuleState = 'active' | 'paused' | 'ended';
 
 export function ruleState(rule: RecurringRule): RuleState {

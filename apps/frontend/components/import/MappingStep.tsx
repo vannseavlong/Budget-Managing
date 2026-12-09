@@ -1,6 +1,14 @@
 'use client';
 
-import { SELECT_CLASS } from '@/components/recurring/format';
+import { Checkbox } from '@/components/ui/checkbox';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import type {
   AmountMode,
   ColumnMapping,
@@ -45,19 +53,22 @@ function ColumnSelect({
       <label htmlFor={id} className="text-sm font-medium">
         {label}
       </label>
-      <select
-        id={id}
-        value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
-        className={SELECT_CLASS}
+      <Select
+        value={String(value)}
+        onValueChange={(next) => onChange(Number(next))}
       >
-        <option value={-1}>Choose a column</option>
-        {header.map((h, i) => (
-          <option key={i} value={i}>
-            {h}
-          </option>
-        ))}
-      </select>
+        <SelectTrigger id={id}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="-1">Choose a column</SelectItem>
+          {header.map((h, i) => (
+            <SelectItem key={i} value={String(i)}>
+              {h || `Column ${i + 1}`}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     </div>
   );
 }
@@ -107,26 +118,31 @@ export function MappingStep({
 
       <fieldset className="space-y-2">
         <legend className="text-sm font-medium">Amounts</legend>
-        <div className="flex flex-col gap-1.5 sm:flex-row sm:gap-4">
+        <RadioGroup
+          value={mapping.amountMode}
+          onValueChange={(next) => set({ amountMode: next as AmountMode })}
+          aria-label="Amounts"
+          className="flex flex-col gap-1.5 sm:flex-row sm:gap-4"
+        >
           {(
             [
               ['signed', 'One amount column'],
               ['debit-credit', 'Separate money out / money in columns'],
             ] as [AmountMode, string][]
           ).map(([value, label]) => (
-            <label key={value} className="flex items-center gap-2 text-sm">
-              <input
-                type="radio"
-                name="import-amount-mode"
+            <label
+              key={value}
+              htmlFor={`import-amount-mode-${value}`}
+              className="flex items-center gap-2 text-sm"
+            >
+              <RadioGroupItem
+                id={`import-amount-mode-${value}`}
                 value={value}
-                checked={mapping.amountMode === value}
-                onChange={() => set({ amountMode: value })}
-                className="h-4 w-4"
               />
               {label}
             </label>
           ))}
-        </div>
+        </RadioGroup>
       </fieldset>
 
       {mapping.amountMode === 'signed' ? (
@@ -138,12 +154,16 @@ export function MappingStep({
             header={file.header}
             onChange={(amount) => set({ amount })}
           />
-          <label className="flex items-center gap-2 text-sm sm:mt-7">
-            <input
-              type="checkbox"
+          <label
+            htmlFor="import-expenses-positive"
+            className="flex items-center gap-2 text-sm sm:mt-7"
+          >
+            <Checkbox
+              id="import-expenses-positive"
               checked={mapping.expensesPositive}
-              onChange={(e) => set({ expensesPositive: e.target.checked })}
-              className="h-4 w-4"
+              onCheckedChange={(next) =>
+                set({ expensesPositive: next === true })
+              }
             />
             Expenses are positive numbers in this file
           </label>
@@ -180,23 +200,26 @@ export function MappingStep({
             <label htmlFor="import-date-format" className="text-sm font-medium">
               Date format
             </label>
-            <select
-              id="import-date-format"
+            <Select
               value={mapping.dateFormat}
-              onChange={(e) =>
-                set({ dateFormat: e.target.value as DateFormat })
-              }
-              className={SELECT_CLASS}
-              aria-describedby={
-                ambiguousDates ? 'import-date-format-hint' : undefined
-              }
+              onValueChange={(next) => set({ dateFormat: next as DateFormat })}
             >
-              {(['dmy', 'mdy'] as DateFormat[]).map((f) => (
-                <option key={f} value={f}>
-                  {DATE_FORMAT_LABELS[f]}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger
+                id="import-date-format"
+                aria-describedby={
+                  ambiguousDates ? 'import-date-format-hint' : undefined
+                }
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {(['dmy', 'mdy'] as DateFormat[]).map((f) => (
+                  <SelectItem key={f} value={f}>
+                    {DATE_FORMAT_LABELS[f]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             {ambiguousDates && (
               <p
                 id="import-date-format-hint"
@@ -207,12 +230,14 @@ export function MappingStep({
             )}
           </div>
         )}
-        <label className="flex items-center gap-2 text-sm sm:mt-7">
-          <input
-            type="checkbox"
+        <label
+          htmlFor="import-decimal-comma"
+          className="flex items-center gap-2 text-sm sm:mt-7"
+        >
+          <Checkbox
+            id="import-decimal-comma"
             checked={mapping.decimalComma}
-            onChange={(e) => set({ decimalComma: e.target.checked })}
-            className="h-4 w-4"
+            onCheckedChange={(next) => set({ decimalComma: next === true })}
           />
           Decimal comma (1.234,56)
         </label>

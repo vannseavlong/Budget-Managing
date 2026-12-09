@@ -2,7 +2,14 @@
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { SELECT_CLASS } from '@/components/recurring/format';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { formatDay, formatMoney } from '@/lib/money-format';
 import { MAX_IMPORT_ROWS } from '@/lib/csv-import';
 import type { DuplicateReason, ImportRow } from '@/lib/csv-import';
@@ -116,20 +123,22 @@ export function PreviewStep({
             >
               Category for all {unset} unset row{unset === 1 ? '' : 's'}
             </label>
-            <select
-              id="import-bulk-category"
+            <Select
               value={bulkCategory}
-              onChange={(e) => setBulkCategory(e.target.value)}
-              className={SELECT_CLASS}
+              onValueChange={setBulkCategory}
               disabled={disabled}
             >
-              <option value="">Choose category</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger id="import-bulk-category">
+                <SelectValue placeholder="Choose category" />
+              </SelectTrigger>
+              <SelectContent>
+                {categories.map((c) => (
+                  <SelectItem key={c.id} value={c.id}>
+                    {c.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <Button
             type="button"
@@ -186,12 +195,13 @@ export function PreviewStep({
                   )}
                 >
                   <td className="px-2 py-2">
-                    <input
-                      type="checkbox"
-                      className="mt-1 h-4 w-4"
+                    <Checkbox
+                      className="mt-1"
                       checked={isExpense && Boolean(selected[row.id])}
                       disabled={disabled || !isExpense}
-                      onChange={(e) => onToggle(row.id, e.target.checked)}
+                      onCheckedChange={(next) =>
+                        onToggle(row.id, next === true)
+                      }
                       aria-label={`Import ${label}`}
                     />
                   </td>
@@ -213,25 +223,30 @@ export function PreviewStep({
                   </td>
                   <td className="px-2 py-2">
                     {isExpense ? (
-                      <select
+                      <Select
                         value={categoryOf[row.id] ?? ''}
-                        onChange={(e) => onCategory(row.id, e.target.value)}
-                        className={cn(SELECT_CLASS, 'min-w-36')}
+                        onValueChange={(next) => onCategory(row.id, next)}
                         disabled={disabled}
-                        aria-label={`Category for ${label}`}
-                        aria-invalid={
-                          selected[row.id] && !categoryOf[row.id]
-                            ? true
-                            : undefined
-                        }
                       >
-                        <option value="">Choose category</option>
-                        {categories.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.name}
-                          </option>
-                        ))}
-                      </select>
+                        <SelectTrigger
+                          className="min-w-36"
+                          aria-label={`Category for ${label}`}
+                          aria-invalid={
+                            selected[row.id] && !categoryOf[row.id]
+                              ? true
+                              : undefined
+                          }
+                        >
+                          <SelectValue placeholder="Choose category" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {categories.map((c) => (
+                            <SelectItem key={c.id} value={c.id}>
+                              {c.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     ) : null}
                   </td>
                 </tr>

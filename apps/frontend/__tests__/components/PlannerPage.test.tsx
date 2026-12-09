@@ -172,12 +172,15 @@ describe('PlannerPage (Month view)', () => {
 
   it('offers Day, Week and Month views, starting on Month', async () => {
     renderPage();
-    const group = await screen.findByRole('group', { name: 'Calendar view' });
-    expect(within(group).getByRole('button', { name: 'Day' })).toBeEnabled();
-    expect(within(group).getByRole('button', { name: 'Week' })).toBeEnabled();
-    expect(
-      within(group).getByRole('button', { name: 'Month' })
-    ).toHaveAttribute('aria-pressed', 'true');
+    const group = await screen.findByRole('radiogroup', {
+      name: 'Calendar view',
+    });
+    expect(within(group).getByRole('radio', { name: 'Day' })).toBeEnabled();
+    expect(within(group).getByRole('radio', { name: 'Week' })).toBeEnabled();
+    expect(within(group).getByRole('radio', { name: 'Month' })).toHaveAttribute(
+      'aria-checked',
+      'true'
+    );
   });
 
   it('moves between months and back to today', async () => {
@@ -317,7 +320,7 @@ describe('PlannerPage (Month view)', () => {
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText(/Tuesday, December 8/)).toBeInTheDocument();
     // Switch the same dialog to the month plan
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Month' }));
+    fireEvent.click(within(dialog).getByRole('radio', { name: 'Month' }));
     expect(within(dialog).getByLabelText('Planned amount')).toHaveValue(310);
   });
 
