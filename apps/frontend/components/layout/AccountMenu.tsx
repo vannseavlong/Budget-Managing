@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { ChevronsUpDown, LogOut, ShieldCheck, User } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
 import { usePendingAction } from '@/hooks/usePendingAction';
@@ -66,22 +67,22 @@ export function AccountMenu({ variant, className }: AccountMenuProps) {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         {variant === 'avatar' ? (
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon"
             aria-label="Account menu"
-            className={cn(
-              'flex h-10 w-10 items-center justify-center rounded-full outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring',
-              className
-            )}
+            className={cn('rounded-full md:size-10', className)}
           >
             {avatar('h-8 w-8')}
-          </button>
+          </Button>
         ) : (
-          <button
+          <Button
             type="button"
+            variant="ghost"
             aria-label={`${name}, account menu`}
             className={cn(
-              'flex w-full items-center gap-3 rounded-lg p-2 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-accent',
+              'h-auto w-full justify-start gap-3 rounded-lg p-2 text-left font-normal data-[state=open]:bg-accent md:h-auto',
               className
             )}
           >
@@ -100,7 +101,7 @@ export function AccountMenu({ variant, className }: AccountMenuProps) {
               className="h-4 w-4 shrink-0 text-muted-foreground"
               aria-hidden="true"
             />
-          </button>
+          </Button>
         )}
       </DropdownMenuTrigger>
       <DropdownMenuContent

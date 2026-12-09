@@ -2,6 +2,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { SWRConfig } from 'swr';
 import { MonthlyIncomeCard } from '../../components/budget/MonthlyIncomeCard';
 import BudgetsService, { type BudgetIncome } from '../../lib/budgets-service';
+import { chooseOption } from '@/test-utils/select';
 
 jest.mock('../../lib/budgets-service');
 const toast = jest.fn();
@@ -181,9 +182,7 @@ describe('MonthlyIncomeCard', () => {
     fireEvent.change(screen.getByLabelText('Amount'), {
       target: { value: '900' },
     });
-    fireEvent.change(screen.getByLabelText('Status'), {
-      target: { value: 'pending' },
-    });
+    chooseOption(screen.getByLabelText('Status'), 'Pending');
     fireEvent.change(screen.getByLabelText('Expected date'), {
       target: { value: '2999-12-20' },
     });
@@ -200,7 +199,7 @@ describe('MonthlyIncomeCard', () => {
       })
     );
     expect(await screen.findByText('Rent')).toBeInTheDocument();
-    expect(screen.getByLabelText('Status')).toHaveValue('received');
+    expect(screen.getByLabelText('Status')).toHaveTextContent('Received');
   });
 
   it('adds as received by default, without an expected date', async () => {
@@ -208,7 +207,7 @@ describe('MonthlyIncomeCard', () => {
     mocked.createIncome.mockResolvedValue(income({ id: 'n' }));
     renderCard();
     await screen.findByText(/No income sources yet/);
-    expect(screen.getByLabelText('Status')).toHaveValue('received');
+    expect(screen.getByLabelText('Status')).toHaveTextContent('Received');
     fireEvent.change(screen.getByLabelText('Amount'), {
       target: { value: '100' },
     });
@@ -231,7 +230,7 @@ describe('MonthlyIncomeCard', () => {
     renderCard();
     await openEdit('Freelance');
 
-    expect(screen.getByLabelText('Edit status')).toHaveValue('pending');
+    expect(screen.getByLabelText('Edit status')).toHaveTextContent('Pending');
     const date = screen.getByLabelText('Edit expected date');
     expect(date).toHaveValue('2999-01-15');
     fireEvent.change(date, { target: { value: '' } });
@@ -253,9 +252,7 @@ describe('MonthlyIncomeCard', () => {
     mocked.updateIncome.mockResolvedValue(ROWS[1]);
     renderCard();
     await openEdit('Freelance');
-    fireEvent.change(screen.getByLabelText('Edit status'), {
-      target: { value: 'cancelled' },
-    });
+    chooseOption(screen.getByLabelText('Edit status'), 'Cancelled');
     expect(
       screen.queryByLabelText('Edit expected date')
     ).not.toBeInTheDocument();

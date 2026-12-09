@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { HandCoins, Plus } from 'lucide-react';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { QueryError } from '@/components/common/QueryError';
@@ -16,7 +17,6 @@ import { errorMessage, useToast } from '@/hooks/useToast';
 import { usePendingIds } from '@/hooks/usePendingAction';
 import { isDuplicateDebtNameError } from '@/lib/debts-service';
 import { formatMoney } from '@/lib/money-format';
-import { cn } from '@/lib/utils';
 import type { Debt, DebtPayment, DebtStatus } from '@/types/debts';
 
 const FILTERS: { value: DebtStatus; label: string }[] = [
@@ -290,28 +290,22 @@ export default function DebtsPage() {
         </Button>
       </div>
 
-      <div
-        role="group"
+      <ToggleGroup
+        type="single"
+        variant="segmented"
+        size="sm"
         aria-label="Debt status"
-        className="inline-flex rounded-lg bg-muted p-1"
+        value={status}
+        onValueChange={(next) => {
+          if (next) setStatus(next as DebtStatus);
+        }}
       >
         {FILTERS.map((f) => (
-          <button
-            key={f.value}
-            type="button"
-            aria-pressed={status === f.value}
-            onClick={() => setStatus(f.value)}
-            className={cn(
-              'rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
-              status === f.value
-                ? 'bg-background text-foreground shadow-sm'
-                : 'text-muted-foreground hover:text-foreground'
-            )}
-          >
+          <ToggleGroupItem key={f.value} value={f.value} className="px-3">
             {f.label}
-          </button>
+          </ToggleGroupItem>
         ))}
-      </div>
+      </ToggleGroup>
 
       {error ? (
         <QueryError message={error} onRetry={refetch} />

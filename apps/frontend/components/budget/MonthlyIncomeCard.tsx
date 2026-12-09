@@ -6,6 +6,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -83,7 +90,6 @@ function StatusBadge({ status }: { status: IncomeDisplayStatus }) {
   );
 }
 
-/** Native select, styled like <Input> (a full listbox is overkill here). */
 function StatusSelect({
   value,
   onChange,
@@ -96,19 +102,22 @@ function StatusSelect({
   label: string;
 }) {
   return (
-    <select
-      aria-label={label}
+    <Select
       value={value}
-      onChange={(e) => onChange(e.target.value as IncomeStatus)}
+      onValueChange={(next) => onChange(next as IncomeStatus)}
       disabled={disabled}
-      className="border-input dark:bg-input/30 h-10 w-full min-w-0 rounded-md border bg-transparent px-2 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 md:h-9 md:text-sm"
     >
-      {STATUS_OPTIONS.map((option) => (
-        <option key={option.value} value={option.value}>
-          {option.label}
-        </option>
-      ))}
-    </select>
+      <SelectTrigger aria-label={label}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {STATUS_OPTIONS.map((option) => (
+          <SelectItem key={option.value} value={option.value}>
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 

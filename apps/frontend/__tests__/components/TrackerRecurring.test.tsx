@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { PeriodProvider } from '@/components/providers/period-provider';
 import TrackerPage from '@/app/(protected)/tracker/page';
+import { chooseOption } from '@/test-utils/select';
 
 const createTransaction = jest.fn();
 const createRule = jest.fn();
@@ -58,9 +59,12 @@ async function fillForm(repeat: string) {
   const trigger = screen.getByRole('button', { name: /Select Category/ });
   fireEvent.keyDown(trigger, { key: 'Enter' });
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Housing' }));
-  fireEvent.change(screen.getByLabelText('Repeat'), {
-    target: { value: repeat },
-  });
+  if (repeat !== 'none') {
+    chooseOption(
+      screen.getByLabelText('Repeat'),
+      repeat[0].toUpperCase() + repeat.slice(1)
+    );
+  }
 }
 
 beforeEach(() => {
@@ -110,7 +114,7 @@ describe('Tracker Repeat option', () => {
       })
     );
     // The form resets to "Doesn't repeat".
-    expect(screen.getByLabelText('Repeat')).toHaveValue('none');
+    expect(screen.getByLabelText('Repeat')).toHaveTextContent("Doesn't repeat");
   });
 
   it('adds a plain transaction when Repeat is none', async () => {
@@ -144,9 +148,9 @@ describe('Tracker Repeat option', () => {
 
   it('shows the Recurring tab with a loading skeleton', () => {
     renderTracker();
-    fireEvent.click(screen.getByRole('button', { name: 'Recurring' }));
-    expect(screen.getByRole('button', { name: 'Recurring' })).toHaveAttribute(
-      'aria-pressed',
+    fireEvent.click(screen.getByRole('radio', { name: 'Recurring' }));
+    expect(screen.getByRole('radio', { name: 'Recurring' })).toHaveAttribute(
+      'aria-checked',
       'true'
     );
     expect(

@@ -1,6 +1,14 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useAuth } from '@/hooks/useAuth';
 import { useCategories } from '@/hooks/useCategories';
 import { useTransactions } from '@/hooks/useTransactions';
@@ -34,14 +42,12 @@ import { ImportDialog } from '@/components/import/ImportDialog';
 import { releaseRecurringRun } from '@/components/recurring/RecurringRunner';
 import {
   FREQUENCY_LABELS,
-  SELECT_CLASS,
   describeFirstRun,
   isDueButNotCreated,
   isDay,
 } from '@/components/recurring/format';
 import { shortDayLabel, timestampForDay, todayDay } from '@/lib/money-format';
 import { recurringErrorMessage } from '@/lib/recurring-service';
-import { cn } from '@/lib/utils';
 import type { RecurringFrequency } from '@/types/recurring';
 
 type Repeat = 'none' | RecurringFrequency;
@@ -469,19 +475,22 @@ export default function TrackerPage() {
               <label htmlFor="repeat" className="text-sm font-medium">
                 Repeat
               </label>
-              <select
-                id="repeat"
+              <Select
                 value={repeat}
-                onChange={(e) => setRepeat(e.target.value as Repeat)}
-                className={SELECT_CLASS}
+                onValueChange={(next) => setRepeat(next as Repeat)}
                 disabled={isSubmitting}
               >
-                {REPEAT_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger id="repeat">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {REPEAT_OPTIONS.map((o) => (
+                    <SelectItem key={o.value} value={o.value}>
+                      {o.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div className="space-y-2">
               <label htmlFor="entryDate" className="text-sm font-medium">
@@ -520,28 +529,22 @@ export default function TrackerPage() {
         </CardContent>
       </Card>
 
-      <div
-        role="group"
+      <ToggleGroup
+        type="single"
+        variant="segmented"
+        size="sm"
         aria-label="Tracker view"
-        className="inline-flex rounded-lg bg-muted p-1"
+        value={tab}
+        onValueChange={(next) => {
+          if (next) setTab(next as TrackerTab);
+        }}
       >
         {TABS.map((t) => (
-          <button
-            key={t.value}
-            type="button"
-            aria-pressed={tab === t.value}
-            onClick={() => setTab(t.value)}
-            className={cn(
-              'rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
-              tab === t.value
-                ? 'bg-background text-foreground shadow-sm'
-                : 'text-muted-foreground hover:text-foreground'
-            )}
-          >
+          <ToggleGroupItem key={t.value} value={t.value} className="px-3">
             {t.label}
-          </button>
+          </ToggleGroupItem>
         ))}
-      </div>
+      </ToggleGroup>
 
       {tab === 'recurring' && (
         <Card>

@@ -1,8 +1,8 @@
 'use client';
 
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
 import type { PlanPeriod } from '@/types/plans';
 import { PERIOD_LABEL } from './format';
 
@@ -37,15 +37,16 @@ export function PlannerHeader({
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
-        <button
+        <Button
           type="button"
+          variant="link"
           onClick={onTitleClick}
           disabled={titleDisabled}
           aria-label={`Set plan for ${title}`}
-          className="rounded-md text-left text-lg font-semibold text-foreground outline-none enabled:hover:underline focus-visible:ring-2 focus-visible:ring-ring md:text-xl"
+          className="h-auto p-0 text-left text-lg font-semibold text-foreground disabled:opacity-100 md:h-auto md:text-xl"
         >
           {title}
-        </button>
+        </Button>
         {subtitle && (
           <p className="mt-0.5 text-sm text-muted-foreground">{subtitle}</p>
         )}
@@ -74,31 +75,23 @@ export function PlannerHeader({
           </Button>
         </div>
 
-        <div
-          role="group"
+        <ToggleGroup
+          type="single"
+          variant="segmented"
+          size="sm"
           aria-label="Calendar view"
-          className="inline-flex rounded-lg border bg-muted p-0.5"
+          value={view}
+          onValueChange={(next) => {
+            if (next) onViewChange(next as typeof view);
+          }}
+          className="gap-0 border p-0.5"
         >
-          {VIEWS.map((v) => {
-            const active = v === view;
-            return (
-              <button
-                key={v}
-                type="button"
-                aria-pressed={active}
-                onClick={() => onViewChange(v)}
-                className={cn(
-                  'h-8 rounded-md px-3 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
-                  active
-                    ? 'bg-background text-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
-                )}
-              >
-                {PERIOD_LABEL[v]}
-              </button>
-            );
-          })}
-        </div>
+          {VIEWS.map((v) => (
+            <ToggleGroupItem key={v} value={v} className="px-3">
+              {PERIOD_LABEL[v]}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
       </div>
     </div>
   );

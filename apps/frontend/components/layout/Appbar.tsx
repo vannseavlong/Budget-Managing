@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
 import {
@@ -69,19 +70,20 @@ export function Appbar({ className }: AppbarProps) {
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button
+            <Button
               type="button"
+              variant="ghost"
               aria-label={
                 moreActive ? 'More pages, current section' : 'More pages'
               }
               className={cn(
                 tabClass(moreActive),
-                'data-[state=open]:bg-accent data-[state=open]:text-foreground'
+                'h-[52px] whitespace-normal data-[state=open]:bg-accent data-[state=open]:text-foreground'
               )}
             >
-              <Menu className="h-5 w-5 shrink-0" aria-hidden="true" />
+              <Menu className="size-5 shrink-0" aria-hidden="true" />
               <span className={labelClass(moreActive)}>More</span>
-            </button>
+            </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent
             side="top"

@@ -14,6 +14,9 @@ const toggleVariants = cva(
         default: 'bg-transparent',
         outline:
           'border border-input bg-transparent shadow-xs hover:bg-accent hover:text-accent-foreground',
+        /** A pill inside a muted track; the active item is raised. */
+        segmented:
+          'bg-transparent text-muted-foreground hover:bg-transparent hover:text-foreground data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-sm',
       },
       size: {
         default: 'h-9 px-2 min-w-9',

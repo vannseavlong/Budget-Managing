@@ -130,19 +130,18 @@ export function EditCategoryDialog({
             <Label className="text-sm font-medium">Emoji</Label>
             <div className="grid grid-cols-6 gap-3">
               {emojiOptions.map((emoji) => (
-                <button
+                <Button
                   key={emoji}
                   type="button"
+                  variant="outline"
+                  size="icon"
                   onClick={() => setSelectedEmoji(emoji)}
-                  className={`w-10 h-10 rounded-lg border transition-all flex items-center justify-center text-lg ${
-                    selectedEmoji === emoji
-                      ? 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300'
-                      : 'border-border hover:border-muted-foreground hover:bg-accent'
-                  }`}
+                  aria-pressed={selectedEmoji === emoji}
+                  className="rounded-lg text-lg aria-pressed:border-blue-500 aria-pressed:bg-blue-50 aria-pressed:text-blue-700 dark:aria-pressed:bg-blue-950/40 dark:aria-pressed:text-blue-300 md:size-10"
                   aria-label={`Select emoji ${emoji}`}
                 >
                   {emoji}
-                </button>
+                </Button>
               ))}
             </div>
           </div>
