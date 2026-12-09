@@ -11,7 +11,7 @@ Promote each row to its own `Tasks/2-todo/<Prefix>-<name>.md` from `_TEMPLATE.md
 | 4 | Frontend-debts (merged 2026-12-09) | apps/frontend | Backend-debts, Frontend-savings (`Sidebar.tsx`) | T2 · new screen | 1.5 d |
 | 5 | Frontend-dashboard-savings-debt | apps/frontend | Frontend-debts, Frontend-dashboard-plan-chart | T2 · feature on shared screen | 0.5 d |
 | 6 | Backend-recurring (merged 2026-12-09) | apps/backend | Backend-telegram-quick-add; after Backend-debts | T3 · new table, bulk generated writes | 1.5 d |
-| 7 | Frontend-recurring (started 2026-12-09) | apps/frontend | Backend-recurring, Frontend-shared-period | T2 · new feature | 1.5 d |
+| 7 | Frontend-recurring (merged 2026-12-09) | apps/frontend | Backend-recurring, Frontend-shared-period | T2 · new feature | 1.5 d |
 | 8 | Backend-transactions-import (promoted to `2-todo/` 2026-12-08) | apps/backend | Backend-telegram-quick-add | T3 · bulk user-input writes | 1 d |
 | 9 | Frontend-csv-import | apps/frontend | Backend-transactions-import, Frontend-recurring | T2 · new dependency (`papaparse`) | 2 d |
 | 10 | Frontend-summary-trends (merged 2026-12-08) | apps/frontend | none, runs in parallel with anything | T2 · new feature | 1 d |

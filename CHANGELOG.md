@@ -2,6 +2,13 @@
 
 Merges to `develop` across all projects, newest first. Tags: `[Backend]`/`[Frontend]`, plus `[Cross]` for work that spans projects. Format and rules: `Tasks/README.md`.
 
+## 2026-12-09 · [Frontend] feat(frontend): recurring transactions in Tracker
+- Owner: SNLRLONG
+- Task: Tasks/4-testing/Frontend-recurring.md
+- Branch/PR: feat/recurring-ui · merged locally to main
+- What changed: Tracker's add form has Repeat (weekly / monthly / yearly) that creates a rule instead of a one-off row; a Recurring tab lists rules with next date, edit, pause / resume and delete; on app open the due occurrences are added once per session (retry on busy, follows `has_more`) with an "Added N recurring transactions" toast
+- Needs: first check with a real login (desktop + 360 px, light + dark; run twice, delete a generated row, reload). Generated rows have no "Repeats" marker yet: the transactions API doesn't return `source`
+
 ## 2026-12-09 · [Backend] feat(backend): recurring transactions
 - Owner: SNLRLONG
 - Task: Tasks/4-testing/Backend-recurring.md

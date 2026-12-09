@@ -16,7 +16,7 @@ Users set a transaction to repeat from Tracker, manage their rules in a Recurrin
 ## Gates (T2)
 - [x] G1 scope  - [x] G2 static (`pnpm --filter ./apps/frontend run type-check`; lint script is a stub)  - [x] G3 tests (new, jest/jsdom)  - [ ] G4 run it (browser, desktop + 360 px, light + dark)
 - [x] G5 code review (fresh agent)  - [x] G7 docs sync (if a contract or shared component changes)
-- [x] G8 commits (PR message at merge)  - [ ] G11 changelog
+- [x] G8 commits (PR message at merge)  - [x] G11 changelog
 - G4 not run: no browser session with a real Google login / real sheet available to the agent. Left for the user (see Notes).
 - G7: no doc change needed; the `/api/v1/recurring` row in `docs/BACKEND_REBUILD_PLAN.md` §7 already says the frontend runs `run` once per session from the protected layout, and no contract changed.
 - G6 not required: only calls existing validated endpoints, no new auth or data handling. G9 optional. G10 not required for T2.
@@ -30,8 +30,8 @@ Users set a transaction to repeat from Tracker, manage their rules in a Recurrin
 - [~] Rule writes refresh the rules list (done); Tracker rows with `source = recurring` show a small "Repeats" marker (if the transaction type carries `source`; otherwise note it as a gap, don't change the backend)
 - [x] Loading skeleton and error-with-retry on the Recurring tab match existing pages; money formatted with `lib/money-format.ts`
 - [x] Tests: service (happy path, 409 busy, 429), runner (once per session, retry once on 409, `has_more` loop with cap, cache refresh only when `created > 0`), add form with Repeat creates a rule and no manual transaction, rule dialog field errors
-- [ ] Root `CHANGELOG.md` entry added
-- [ ] Worktree and branch removed after merge
+- [x] Root `CHANGELOG.md` entry added
+- [x] Worktree and branch removed after merge (merged locally to main 2026-12-09)
 
 ## Notes
 - First real-sheet check of Backend-recurring happens here (its G4 was in-process only): run twice (second creates 0), delete a generated row, run again (not recreated).
