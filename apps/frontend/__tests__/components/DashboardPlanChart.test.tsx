@@ -50,7 +50,13 @@ const planChart = usePlanVsActual as jest.MockedFunction<
 const state = (
   over: Partial<ReturnType<typeof usePlanVsActual>>
 ): ReturnType<typeof usePlanVsActual> => ({
-  series: { points: [], hasPlan: false, todayDay: null },
+  series: {
+    points: [],
+    monthPlan: 0,
+    toDate: null,
+    hasPlan: false,
+    todayDay: null,
+  },
   loading: false,
   error: null,
   refetch: jest.fn(),

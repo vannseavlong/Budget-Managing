@@ -1,6 +1,7 @@
 /**
- * Data for the dashboard's Plan vs Actual chart: cumulative planned and
- * spent amounts for each day of one month. Uses the planner's daily plan
+ * Data for the dashboard's Plan vs Actual chart: each day's own planned and
+ * spent amounts for one month (not running totals, so the spent line goes
+ * up and down with daily spending). Uses the planner's daily plan
  * resolution (lib/plan-math), so the chart and the calendar always agree.
  */
 import {
@@ -19,17 +20,33 @@ export interface PlanVsActualPoint {
   day: number;
   /** `YYYY-MM-DD`. */
   date: string;
-  /** Planned spend from the 1st up to and including this day. */
+  /** Planned spend for this day alone. */
   planned: number;
   /**
-   * Spent from the 1st up to and including this day, or null for days
-   * after today (the line stops at today).
+   * Spent on this day alone, or null for days after today (the line stops
+   * at today).
    */
   actual: number | null;
 }
 
+export interface MonthToDate {
+  /** Last day with spending data (today, or the month's last day). */
+  through: PlanVsActualPoint & { actual: number };
+  /** Sums from the 1st up to and including `through`. */
+  planned: number;
+  actual: number;
+}
+
 export interface PlanVsActualSeries {
   points: PlanVsActualPoint[];
+  /**
+   * The month's total plan. Summed from the exact daily plans and rounded
+   * once, so it matches the Planner (summing the rounded points drifts by
+   * cents: $100 over 31 days would read $100.13).
+   */
+  monthPlan: number;
+  /** Month-to-date totals, or null before the month has started. */
+  toDate: MonthToDate | null;
   /** True when any plan covers at least one day of the month. */
   hasPlan: boolean;
   /** Today's day of the month when the month is the current one. */
@@ -55,19 +72,30 @@ export function buildPlanVsActualSeries(
   const days = daysInMonth(year, monthIndex);
 
   const points: PlanVsActualPoint[] = [];
-  let planned = 0;
-  let actual = 0;
+  // Exact running sums for the totals; points are rounded for display only.
+  let monthPlan = 0;
+  let plannedToDate = 0;
+  let actualToDate = 0;
+  let through: MonthToDate['through'] | null = null;
   for (let day = 1; day <= days; day++) {
     const date = new Date(year, monthIndex, day);
     const key = dayKey(date);
-    planned += resolveDailyPlan(index, date).amount;
-    actual += spent.get(key) ?? 0;
-    points.push({
+    const planned = resolveDailyPlan(index, date).amount;
+    monthPlan += planned;
+    const point: PlanVsActualPoint = {
       day,
       date: key,
       planned: cents(planned),
-      actual: date <= today ? cents(actual) : null,
-    });
+      actual: null,
+    };
+    if (date <= today) {
+      const actual = spent.get(key) ?? 0;
+      plannedToDate += planned;
+      actualToDate += actual;
+      point.actual = cents(actual);
+      through = { ...point, actual: point.actual };
+    }
+    points.push(point);
   }
 
   const isCurrentMonth =
@@ -75,6 +103,14 @@ export function buildPlanVsActualSeries(
 
   return {
     points,
+    monthPlan: cents(monthPlan),
+    toDate: through
+      ? {
+          through,
+          planned: cents(plannedToDate),
+          actual: cents(actualToDate),
+        }
+      : null,
     hasPlan: hasPlanBetween(
       index,
       new Date(year, monthIndex, 1),

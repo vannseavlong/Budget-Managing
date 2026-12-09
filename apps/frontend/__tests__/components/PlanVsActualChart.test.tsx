@@ -67,6 +67,20 @@ describe('PlanVsActualCard', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('marks only the latest day on the spent line, even on the 1st', () => {
+    const firstDay = buildPlanVsActualSeries(
+      2026,
+      11,
+      [{ period: 'month', start_date: '2026-12-01', amount: 310 }],
+      [{ date: '2026-12-01', amount: 12 }],
+      new Date(2026, 11, 1, 9)
+    );
+    const { container } = renderCard({ series: firstDay });
+    expect(
+      container.querySelectorAll('.recharts-line-dots circle')
+    ).toHaveLength(1);
+  });
+
   it('has no today marker for a past month', () => {
     renderCard({
       series: buildPlanVsActualSeries(
@@ -109,10 +123,10 @@ describe('PlanVsActualCard', () => {
 describe('text alternative', () => {
   it('labels the chart with a summary through today', () => {
     renderCard({});
-    // Dec 1-8 planned 10 a day; 50 spent on Dec 2
+    // Month to date: Dec 1-8 planned 10 a day, 50 spent on Dec 2; then Dec 8 alone
     expect(
       screen.getByRole('img', {
-        name: 'Plan vs actual spending. Through Dec 8: planned $80, spent $50, $30 under plan. Month plan $310.',
+        name: 'Plan vs actual spending. Through Dec 8: planned $80, spent $50, $30 under plan. Dec 8: planned $10, spent $0. Month plan $310.',
       })
     ).toBeInTheDocument();
   });
@@ -154,21 +168,21 @@ describe('PlanVsActualTooltip', () => {
     );
 
   it('shows both values and how far over the plan spending is', () => {
-    tooltip(80, 92.5);
+    tooltip(10, 22.5);
     expect(screen.getByText('Dec 8')).toBeInTheDocument();
-    expect(screen.getByText('Planned: $80')).toBeInTheDocument();
-    expect(screen.getByText('Spent: $92.5')).toBeInTheDocument();
+    expect(screen.getByText('Planned: $10')).toBeInTheDocument();
+    expect(screen.getByText('Spent: $22.5')).toBeInTheDocument();
     expect(screen.getByText('$12.5 over plan')).toBeInTheDocument();
   });
 
   it('says how far under the plan spending is', () => {
-    tooltip(80, 50);
-    expect(screen.getByText('$30 under plan')).toBeInTheDocument();
+    tooltip(10, 4);
+    expect(screen.getByText('$6 under plan')).toBeInTheDocument();
   });
 
   it('shows only the plan for days after today', () => {
-    tooltip(80, null);
-    expect(screen.getByText('Planned: $80')).toBeInTheDocument();
+    tooltip(10, null);
+    expect(screen.getByText('Planned: $10')).toBeInTheDocument();
     expect(screen.queryByText(/Spent/)).not.toBeInTheDocument();
     expect(screen.queryByText(/plan$/)).not.toBeInTheDocument();
   });

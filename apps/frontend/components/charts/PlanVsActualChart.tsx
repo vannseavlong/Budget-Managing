@@ -33,7 +33,7 @@ interface PlanVsActualCardProps {
   className?: string;
 }
 
-/** Dashboard card: cumulative planned vs spent for one month. */
+/** Dashboard card: each day's planned vs spent for one month. */
 export function PlanVsActualCard({
   series,
   monthLabel,
@@ -100,29 +100,36 @@ function differenceText(planned: number, actual: number): string {
 
 /**
  * Text alternative for the chart, e.g. `Through Dec 8: planned $80,
- * spent $92.5, $12.5 over plan. Month plan $310.` Uses the last day with
- * spending data (the month's last day for a past month); a future month
- * only states its plan.
+ * spent $92.5, $12.5 over plan. Dec 8: planned $10, spent $25. Month plan
+ * $310.` Month-to-date totals up to the last day with spending data (the
+ * month's last day for a past month); the current month also states that
+ * day alone. A future month only states its plan.
  */
 export function describePlanVsActual(series: PlanVsActualSeries): string {
-  const { points } = series;
-  if (points.length === 0) return '';
-  const monthPlan = `Month plan ${formatMoney(points[points.length - 1].planned)}.`;
-  const last = [...points].reverse().find((p) => p.actual !== null);
-  if (!last || last.actual === null) return `${monthPlan} No spending yet.`;
+  if (series.points.length === 0) return '';
+  const monthPlan = `Month plan ${formatMoney(series.monthPlan)}.`;
+  const { toDate } = series;
+  if (!toDate) return `${monthPlan} No spending yet.`;
+  const { through } = toDate;
+  const day =
+    series.todayDay !== null
+      ? `${shortDate(through.date)}: planned ${formatMoney(through.planned)}, ` +
+        `spent ${formatMoney(through.actual)}. `
+      : '';
   return (
-    `Through ${shortDate(last.date)}: planned ${formatMoney(last.planned)}, ` +
-    `spent ${formatMoney(last.actual)}, ` +
-    `${differenceText(last.planned, last.actual)}. ${monthPlan}`
+    `Through ${shortDate(through.date)}: planned ${formatMoney(toDate.planned)}, ` +
+    `spent ${formatMoney(toDate.actual)}, ` +
+    `${differenceText(toDate.planned, toDate.actual)}. ${day}${monthPlan}`
   );
 }
 
-/** The two cumulative lines with a today marker. */
+/** Daily planned and spent lines with a today marker. */
 export function PlanVsActualChart({ series }: { series: PlanVsActualSeries }) {
   const wide = useMediaQuery('(min-width: 640px)');
   const days = series.points.length;
   // Centred over the line the label would be cut off on the last days
   const todayNearEnd = series.todayDay !== null && series.todayDay > days - 2;
+  const latestIndex = series.toDate ? series.toDate.through.day - 1 : -1;
 
   return (
     <div
@@ -180,7 +187,7 @@ export function PlanVsActualChart({ series }: { series: PlanVsActualSeries }) {
             />
           )}
           <Line
-            type="monotone"
+            type="linear"
             dataKey="planned"
             name="Planned"
             stroke={PLANNED_COLOR}
@@ -190,12 +197,16 @@ export function PlanVsActualChart({ series }: { series: PlanVsActualSeries }) {
             isAnimationActive={false}
           />
           <Line
-            type="monotone"
+            type="linear"
             dataKey="actual"
             name="Spent"
             stroke={ACTUAL_COLOR}
             strokeWidth={2}
-            dot={false}
+            dot={(props: DotProps) => (
+              // Only the latest day gets a dot, so a single day (the 1st)
+              // is still visible.
+              <LatestDot key={props.index} {...props} latest={latestIndex} />
+            )}
             connectNulls={false}
             isAnimationActive={false}
           />
@@ -205,6 +216,17 @@ export function PlanVsActualChart({ series }: { series: PlanVsActualSeries }) {
   );
 }
 
+interface DotProps {
+  index?: number;
+  cx?: number;
+  cy?: number;
+}
+
+function LatestDot({ index, cx, cy, latest }: DotProps & { latest: number }) {
+  if (index !== latest || cx == null || cy == null) return <g />;
+  return <circle cx={cx} cy={cy} r={3.5} fill={ACTUAL_COLOR} />;
+}
+
 interface TooltipProps {
   active?: boolean;
   payload?: {
@@ -212,7 +234,7 @@ interface TooltipProps {
   }[];
 }
 
-/** Planned and spent so far on the hovered day, and how far apart they are. */
+/** Planned and spent on the hovered day, and how far apart they are. */
 export function PlanVsActualTooltip({ active, payload }: TooltipProps) {
   const point = payload?.[0]?.payload;
   if (!active || !point) return null;
