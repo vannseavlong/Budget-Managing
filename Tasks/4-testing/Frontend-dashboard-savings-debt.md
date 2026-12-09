@@ -16,7 +16,7 @@ The Dashboard shows, for the selected month, "Saved this month" (net deposits âˆ
 ## Gates (T2)
 - [x] G1 scope (Touches only, plus a one-line `jest.mock` of the new hook in 3 existing tests that render the Dashboard; see Notes)  - [x] G2 static (type-check clean; prettier clean)  - [x] G3 tests (47 suites / 383 tests pass; 3 new suites)  - [ ] G4 run it: **G4 not run**: needs a real Google login against a backend with a user sheet; the agent cannot drive that (no browser pass at desktop / 360 px / light / dark)
 - [x] G5 code review (fresh agent; no must-fix, 2 should-fix + 5 nits fixed, G2/G3 re-run)  - [x] G7 docs sync: nothing to update (no contract or shared-component change; only new files plus the page)
-- [x] G8 commits (conventional, one line, no trailer; PR message is the user's call)  - [ ] G11 changelog (on merge)
+- [x] G8 commits (conventional, one line, no trailer; PR message is the user's call)  - [x] G11 changelog
 - G6 not required: read-only calls to existing validated endpoints. G9 optional. G10 not required for T2.
 
 ## Done when (acceptance checks)
@@ -28,8 +28,8 @@ The Dashboard shows, for the selected month, "Saved this month" (net deposits âˆ
 - [ ] Loading skeleton matches the other Dashboard cards; an error in this row shows a small retry and never breaks the rest of the Dashboard
 - [ ] Day boundaries: entries/payments use `YYYY-MM-DD` days, compared as strings against the month (no timezone shift)
 - [ ] Tests: month totals (deposits, withdrawals, payments, month edges), the 20-item fallback, empty states, error isolation
-- [ ] Root `CHANGELOG.md` entry added
-- [ ] Worktree and branch removed after merge
+- [x] Root `CHANGELOG.md` entry added
+- [x] Worktree and branch removed after merge (merged locally to main 2026-12-09)
 
 ## Notes
 - **Decision (planning, 2026-12-09):** no backend change in this task. Per-item fetching is fine for typical users (a handful of pots/debts); the 20-item fallback stops one Dashboard load from firing up to 200 Sheets reads. Follow-up for the backlog if it matters: `GET /savings/summary?month=` and `GET /debts/summary?month=` (T3, backend).

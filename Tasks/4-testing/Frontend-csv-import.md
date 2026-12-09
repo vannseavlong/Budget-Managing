@@ -16,7 +16,7 @@ Tracker → Import CSV: the user picks a bank statement file, maps its columns, 
 ## Gates (T2)
 - [x] G1 scope  - [x] G2 static (`pnpm --filter ./apps/frontend run type-check`; lint script is a stub)  - [x] G3 tests (new, jest/jsdom)  - [ ] G4 run it (browser, desktop + 360 px, light + dark)
 - [x] G5 code review (fresh agent)  - [x] G6 security review (fresh agent: untrusted file parsing in the browser, size limits, no raw file sent to the server)  - [x] G7 docs sync (if a contract or shared component changes)
-- [x] G8 commits (PR message still to write at merge)  - [ ] G11 changelog
+- [x] G8 commits (PR message still to write at merge)  - [x] G11 changelog
 - G4 not run: no browser session with a real Google login in this agent run; parsing, mapping, preview and every response path are covered in jest instead. Left for the user (see "Not tested").
 - G7: nothing to update. The import contract row in `docs/BACKEND_REBUILD_PLAN.md` §7 is unchanged and already names this task; the only shared edit is one appended `TRANSACTIONS.IMPORT` entry in `lib/api-config.ts`.
 - G6 added for this T2: it parses untrusted user files. G9 optional. G10 not required for T2.
@@ -34,8 +34,8 @@ Tracker → Import CSV: the user picks a bank statement file, maps its columns, 
 - [ ] After a successful import, refresh the transactions caches (Tracker, Dashboard, Planner, Summary)
 - [ ] Mobile: the steps fit 360 px (preview scrolls horizontally or stacks); keyboard and screen-reader labels on mapping selects and row checkboxes
 - [ ] Tests: header detection, each date and amount format, debit/credit vs signed, mapping saved and re-applied by header, duplicate flagging, 500-row cap, error mapping by index, retry after a 500
-- [ ] Root `CHANGELOG.md` entry added
-- [ ] Worktree and branch removed after merge
+- [x] Root `CHANGELOG.md` entry added
+- [x] Worktree and branch removed after merge (merged locally to main 2026-12-09)
 
 ## Notes
 - First real-sheet check of Backend-transactions-import happens here: try a 3-row and a 500-row file on a test account, and import the same file twice (second import should skip all).

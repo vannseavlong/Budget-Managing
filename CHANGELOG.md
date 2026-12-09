@@ -2,6 +2,20 @@
 
 Merges to `develop` across all projects, newest first. Tags: `[Backend]`/`[Frontend]`, plus `[Cross]` for work that spans projects. Format and rules: `Tasks/README.md`.
 
+## 2026-12-09 · [Frontend] feat(frontend): bank CSV import in Tracker
+- Owner: SNLRLONG
+- Task: Tasks/4-testing/Frontend-csv-import.md
+- Branch/PR: feat/csv-import · merged locally to main
+- What changed: Tracker → Import CSV: the file is parsed in the browser (never uploaded; max 2 MB, 50 columns, 500 rows per import), columns are auto-detected and mapped (signed amount or debit/credit, several date and amount formats), mappings are remembered per bank header, and a preview suggests categories from past transactions and unticks duplicates; credits are skipped; partial failures can be retried safely
+- Needs: new dependency `papaparse` (lockfile updated); first check with a real login (desktop + 360 px, light + dark; import a 3-row and a 500-row file, then the same file again)
+
+## 2026-12-09 · [Frontend] feat(frontend): saved and debt paid this month on the dashboard
+- Owner: SNLRLONG
+- Task: Tasks/4-testing/Frontend-dashboard-savings-debt.md
+- Branch/PR: feat/dashboard-savings-debt · merged locally to main
+- What changed: Dashboard row for the selected month: "Saved this month" (deposits − withdrawals across pots) and "Debt paid this month" with debts still owed, each linking to its page; empty states; over 20 pots + debts shows links instead of fetching
+- Needs: visual check (desktop + 360 px, light + dark)
+
 ## 2026-12-09 · [Frontend] feat(frontend): recurring transactions in Tracker
 - Owner: SNLRLONG
 - Task: Tasks/4-testing/Frontend-recurring.md
