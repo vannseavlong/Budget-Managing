@@ -91,32 +91,36 @@ export function CategoryTrendChart({ trend }: CategoryTrendChartProps) {
         </ResponsiveContainer>
       </div>
 
-      {/* Table view of the same numbers for screen readers */}
-      <table className="sr-only">
-        <caption>Monthly spending by category</caption>
-        <thead>
-          <tr>
-            <th scope="col">Month</th>
-            {series.map((s) => (
-              <th key={s.key} scope="col">
-                {s.name}
-              </th>
-            ))}
-            <th scope="col">Total</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={`${row.year}-${row.month}`}>
-              <th scope="row">{row.fullLabel}</th>
+      {/* Table view of the same numbers for screen readers. The wrapper
+          carries sr-only: a <table> ignores the 1px width, so on a phone it
+          stretched the page to its full width and the browser zoomed out. */}
+      <div className="sr-only">
+        <table>
+          <caption>Monthly spending by category</caption>
+          <thead>
+            <tr>
+              <th scope="col">Month</th>
               {series.map((s) => (
-                <td key={s.key}>{money(row[s.key] as number)}</td>
+                <th key={s.key} scope="col">
+                  {s.name}
+                </th>
               ))}
-              <td>{money(row.total)}</td>
+              <th scope="col">Total</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={`${row.year}-${row.month}`}>
+                <th scope="row">{row.fullLabel}</th>
+                {series.map((s) => (
+                  <td key={s.key}>{money(row[s.key] as number)}</td>
+                ))}
+                <td>{money(row.total)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
