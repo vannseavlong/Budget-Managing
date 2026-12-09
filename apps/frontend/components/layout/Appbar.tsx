@@ -1,44 +1,44 @@
 'use client';
 
 import { cn } from '@/lib/utils';
-import { Home, Calendar, Wallet, FileText, Settings } from 'lucide-react';
+import { useAuth } from '@/hooks/useAuth';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Menu } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { BOTTOM_BAR_TABS, isActivePath, moreNavItemsFor } from './nav-items';
 
 interface AppbarProps {
   className?: string;
 }
 
-const navigationItems = [
-  {
-    name: 'Home',
-    href: '/dashboard',
-    icon: Home,
-  },
-  {
-    name: 'Track',
-    href: '/tracker',
-    icon: Calendar,
-  },
-  {
-    name: 'Budget',
-    href: '/budget',
-    icon: Wallet,
-  },
-  {
-    name: 'Summary',
-    href: '/summary',
-    icon: FileText,
-  },
-  {
-    name: 'Settings',
-    href: '/settings',
-    icon: Settings,
-  },
-];
+const tabClass = (isActive: boolean) =>
+  cn(
+    'flex h-[52px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97]',
+    isActive
+      ? 'bg-accent text-foreground'
+      : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+  );
 
+const labelClass = (isActive: boolean) =>
+  cn(
+    'max-w-full truncate text-xs leading-tight',
+    isActive ? 'font-bold' : 'font-medium'
+  );
+
+/** Phone bottom navigation: four tabs plus "More" for every other page. */
 export function Appbar({ className }: AppbarProps) {
   const pathname = usePathname();
+  const { user } = useAuth();
+  const moreItems = moreNavItemsFor(user?.role);
+  const moreActive = moreItems.some((item) =>
+    isActivePath(pathname, item.href)
+  );
 
   return (
     <div
@@ -52,32 +52,63 @@ export function Appbar({ className }: AppbarProps) {
         aria-label="Primary"
         className="mx-auto flex max-w-lg items-stretch justify-around gap-1 px-2 py-1.5"
       >
-        {navigationItems.map((item) => {
-          const isActive = pathname === item.href;
+        {BOTTOM_BAR_TABS.map((item) => {
+          const isActive = isActivePath(pathname, item.href);
           return (
             <Link
               key={item.name}
               href={item.href}
               aria-current={isActive ? 'page' : undefined}
-              className={cn(
-                'flex h-[52px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97]',
-                isActive
-                  ? 'bg-accent text-foreground'
-                  : 'text-muted-foreground hover:bg-accent hover:text-foreground'
-              )}
+              className={tabClass(isActive)}
             >
               <item.icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-              <span
-                className={cn(
-                  'max-w-full truncate text-xs leading-tight',
-                  isActive ? 'font-bold' : 'font-medium'
-                )}
-              >
-                {item.name}
-              </span>
+              <span className={labelClass(isActive)}>{item.name}</span>
             </Link>
           );
         })}
+
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              aria-label={
+                moreActive ? 'More pages, current section' : 'More pages'
+              }
+              className={cn(
+                tabClass(moreActive),
+                'data-[state=open]:bg-accent data-[state=open]:text-foreground'
+              )}
+            >
+              <Menu className="h-5 w-5 shrink-0" aria-hidden="true" />
+              <span className={labelClass(moreActive)}>More</span>
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            side="top"
+            align="end"
+            sideOffset={8}
+            className="w-56 max-w-[calc(100vw-1rem)]"
+          >
+            {moreItems.map((item) => {
+              const isActive = isActivePath(pathname, item.href);
+              return (
+                <DropdownMenuItem key={item.href} asChild>
+                  <Link
+                    href={item.href}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={cn(
+                      'h-11',
+                      isActive && 'bg-accent font-semibold'
+                    )}
+                  >
+                    <item.icon />
+                    <span>{item.name}</span>
+                  </Link>
+                </DropdownMenuItem>
+              );
+            })}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </nav>
     </div>
   );
