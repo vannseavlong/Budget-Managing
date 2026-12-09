@@ -123,20 +123,25 @@ const hasDateCell = (cells: string[]) =>
   );
 
 /**
- * Index of the header row: the last row with at least two filled cells,
- * most of them text and none a date, before the first data row (a row with
- * a date in it). Preamble lines above the header (`Account,12345678`,
- * `Account name,My Checking`) are skipped that way. -1 when there is none.
+ * Index of the header row among the opening rows: of the rows with at least
+ * two filled cells, most of them text and none a date, the widest one (the
+ * first of equally wide ones). Preamble lines (`Account name,My Checking`,
+ * `Statement date,09/12/2026`) are narrower than the table's header, and
+ * data rows usually have a date or a blank cell. -1 when there is none.
  */
 export function detectHeaderRow(rows: string[][]): number {
   const limit = Math.min(rows.length, HEADER_SCAN_ROWS);
   let header = -1;
+  let headerWidth = 0;
   for (let i = 0; i < limit; i++) {
     const filled = rows[i].filter((c) => c.trim() !== '');
-    if (filled.length < 2) continue;
-    if (hasDateCell(filled)) return header;
+    if (filled.length < 2 || filled.length <= headerWidth) continue;
+    if (hasDateCell(filled)) continue;
     const text = filled.filter(isTextCell).length;
-    if (text * 2 > filled.length) header = i;
+    if (text * 2 > filled.length) {
+      header = i;
+      headerWidth = filled.length;
+    }
   }
   return header;
 }
@@ -497,10 +502,15 @@ export function parseAmountCell(
   // `12.50 DR` is money out, `12.50 CR` money in.
   let signs = 0;
   const drCr = /(DR|CR)\.?$/i.exec(v);
+  const drCrPrefix = /^(DR|CR)\.?(?=[\s\d$€£¥])/i.exec(v);
   if (drCr && drCr.index > 0 && /[\d\s.,]/.test(v[drCr.index - 1])) {
     signs++;
     negative = drCr[1].toUpperCase() === 'DR';
     v = v.slice(0, drCr.index).trim();
+  } else if (drCrPrefix) {
+    signs++;
+    negative = drCrPrefix[1].toUpperCase() === 'DR';
+    v = v.slice(drCrPrefix[0].length).trim();
   }
   if (/^\(.*\)$/.test(v)) {
     if (signs > 0) return null;
@@ -684,11 +694,11 @@ export function flagDuplicates(
 ): Map<number, DuplicateReason> {
   const existing = new Set<string>();
   for (const t of known) {
-    // Local day (how the Tracker shows it) and, for imported rows stored at
-    // noon UTC, the UTC day: they differ at UTC+12 and beyond.
+    // Local day (how the Tracker shows it) and, only for rows stored at
+    // noon UTC (imports), the UTC day: they differ at UTC+12 and beyond.
     const day = localDay(t.date);
     if (day) existing.add(dedupeKey(day, t.amount, t.name));
-    const utc = /^\d{4}-\d{2}-\d{2}/.exec(t.date)?.[0];
+    const utc = /^(\d{4}-\d{2}-\d{2})T12:00:00(?:\.0+)?Z$/.exec(t.date)?.[1];
     if (utc && utc !== day) existing.add(dedupeKey(utc, t.amount, t.name));
   }
   const seen = new Set<string>();

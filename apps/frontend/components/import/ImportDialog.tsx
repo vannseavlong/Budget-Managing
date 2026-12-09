@@ -70,10 +70,12 @@ function dateFormatOf(file: ParsedFile, column: number) {
   return detectDateFormat(column >= 0 ? file.rows.map((r) => r[column]) : []);
 }
 
-function decimalCommaOf(file: ParsedFile, m: ColumnMapping): boolean {
+/** Decimal-comma guess from the amount columns; null when none is picked. */
+function decimalCommaOf(file: ParsedFile, m: ColumnMapping): boolean | null {
   const columns = (
     m.amountMode === 'signed' ? [m.amount] : [m.debit, m.credit]
   ).filter((c) => c >= 0);
+  if (columns.length === 0) return null;
   return guessDecimalComma(file.rows.flatMap((r) => columns.map((c) => r[c])));
 }
 
@@ -164,7 +166,10 @@ export function ImportDialog({
   // ------------------------------------------------------------ upload ---
 
   const handleFile = async (picked: File | undefined) => {
+    // Any read still running belongs to an earlier pick.
+    const run = ++prepareRun.current;
     setFileError(null);
+    setReading(false);
     if (!picked) return;
     const problem = checkFile(picked);
     if (problem) {
@@ -172,7 +177,6 @@ export function ImportDialog({
       return;
     }
     setReading(true);
-    const run = ++prepareRun.current;
     try {
       const text = await readFileText(picked);
       // Closed (or another file picked) while reading.
@@ -185,7 +189,7 @@ export function ImportDialog({
       setDateInfo(detected);
       if (!saved) {
         guess.dateFormat = detected.format;
-        guess.decimalComma = decimalCommaOf(parsed, guess);
+        guess.decimalComma = decimalCommaOf(parsed, guess) ?? false;
       }
       setFile(parsed);
       setMapping(base);
@@ -221,7 +225,8 @@ export function ImportDialog({
       next.debit !== mapping.debit ||
       next.credit !== mapping.credit
     ) {
-      updated = { ...updated, decimalComma: decimalCommaOf(file, next) };
+      const guess = decimalCommaOf(file, next);
+      if (guess !== null) updated = { ...updated, decimalComma: guess };
     }
     setMapping(updated);
   };
@@ -259,7 +264,10 @@ export function ImportDialog({
           );
         known = [...transactions, ...recentTransactions];
         const oldest = transactions[transactions.length - 1]?.date;
-        if (!complete && (!oldest || oldest > dupesFrom)) {
+        if (
+          !complete &&
+          (!oldest || Date.parse(oldest) > Date.parse(dupesFrom))
+        ) {
           check = 'incomplete';
         }
       } catch {

@@ -103,6 +103,38 @@ describe('detectHeaderRow', () => {
     ).toBe(1);
   });
 
+  it('keeps the header above pending rows with a blank date', () => {
+    expect(
+      detectHeaderRow([
+        ['Date', 'Description', 'Category', 'Amount'],
+        ['', 'Pending Coffee', 'Food', '-4'],
+        ['', 'Pending Taxi', 'Travel', '-9'],
+        ['01/12/2026', 'Coffee', 'Food', '-4'],
+      ])
+    ).toBe(0);
+  });
+
+  it('skips a preamble line that has a date in it', () => {
+    expect(
+      detectHeaderRow([
+        ['Account name', 'My Checking'],
+        ['Statement date', '09/12/2026'],
+        ['Date', 'Description', 'Amount'],
+        ['01/12/2026', 'Coffee', '-4.50'],
+      ])
+    ).toBe(2);
+  });
+
+  it('keeps the first header when dates are not recognised', () => {
+    expect(
+      detectHeaderRow([
+        ['Date', 'Description', 'Category', 'Amount'],
+        ['Dec 1 2026', 'Coffee', 'Food', '-4'],
+        ['Dec 2 2026', 'Tea', 'Food', '-3'],
+      ])
+    ).toBe(0);
+  });
+
   it('returns -1 when the file starts with data', () => {
     expect(
       detectHeaderRow([
@@ -160,7 +192,9 @@ describe('parseCsv', () => {
 
   it('refuses files with too many columns', () => {
     const wide = Array.from({ length: 51 }, (_, i) => `c${i}`).join(',');
-    expect(() => parseCsv(`${wide}\n2026-12-01,${wide}`)).toThrow(/more than 50 columns/);
+    expect(() => parseCsv(`${wide}\n2026-12-01,${wide}`)).toThrow(
+      /more than 50 columns/
+    );
   });
 
   it('refuses binary, empty, header-only, one-column and too-long files', () => {
@@ -267,6 +301,9 @@ describe('parseAmountCell', () => {
     expect(parseAmountCell('12.50DR', false)).toBe(-12.5);
     expect(parseAmountCell('$1,000.00 CR', false)).toBe(1000);
     expect(parseAmountCell('-12.50 DR', false)).toBeNull();
+    expect(parseAmountCell('DR 12.50', false)).toBe(-12.5);
+    expect(parseAmountCell('CR $5', false)).toBe(5);
+    expect(parseAmountCell('USD 12', false)).toBe(12);
   });
 
   it('rejects repeated signs', () => {

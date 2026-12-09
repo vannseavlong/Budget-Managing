@@ -73,6 +73,12 @@ export function MappingStep({
   const set = (patch: Partial<ColumnMapping>) =>
     onChange({ ...mapping, ...patch });
   const sample = file.rows.slice(0, SAMPLE_ROWS);
+  const used = (
+    mapping.amountMode === 'signed'
+      ? [mapping.date, mapping.description, mapping.amount]
+      : [mapping.date, mapping.description, mapping.debit, mapping.credit]
+  ).filter((c) => c >= 0);
+  const reused = new Set(used).size !== used.length;
 
   return (
     <div className="min-w-0 space-y-4">
@@ -158,15 +164,14 @@ export function MappingStep({
             header={file.header}
             onChange={(credit) => set({ credit })}
           />
-          {mapping.debit >= 0 && mapping.debit === mapping.credit && (
-            <p
-              role="alert"
-              className="text-sm text-red-600 dark:text-red-400 sm:col-span-2"
-            >
-              Money out and money in must be different columns.
-            </p>
-          )}
         </div>
+      )}
+
+      {reused && (
+        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+          Each column can be used only once. Pick a different column where two
+          are the same.
+        </p>
       )}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
