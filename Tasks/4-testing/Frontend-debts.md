@@ -16,7 +16,7 @@
 ## Gates (T2)
 - [x] G1 scope (diff = Touches only; shared helpers moved to new `lib/money-format.ts`, re-exported from `components/savings/format.ts`)  - [x] G2 static (type-check clean; prettier clean)  - [x] G3 tests (39 suites / 316 tests pass, 4 new suites)  - [ ] G4 run it: **G4 not run**: needs a real Google login against a backend with a user sheet; the agent cannot drive that. Only a compile smoke was done (`next dev`, `GET /debts` 200)
 - [x] G5 code review (fresh agent; no must-fix, 2 should-fix + 4 nits fixed, G2/G3 re-run)  - [x] G7 docs sync: nothing to update (no contract change; §7 row already names this task as the frontend)
-- [x] G8 commits (conventional, one line, no trailer; PR message is the user's call)  - [ ] G11 changelog (on merge)
+- [x] G8 commits (conventional, one line, no trailer; PR message is the user's call)  - [x] G11 changelog
 - G6 not required: only calls existing validated endpoints, no new auth or data handling. G9 optional. G10 not required for T2.
 
 ## Done when (acceptance checks)
@@ -32,8 +32,8 @@
 - [ ] Writes refresh the transactions and categories caches, as Savings does after its review fix
 - [ ] Loading skeleton and error-with-retry match the existing pages; money formatted like Savings
 - [ ] Tests: service (happy path + 409 mapping), payoff line helper (set / unreachable / null), payment dialog default "Count as spending" on, balance edit sends `balance` not `opening_balance`
-- [ ] Root `CHANGELOG.md` entry added
-- [ ] Worktree and branch removed after merge
+- [x] Root `CHANGELOG.md` entry added
+- [x] Worktree and branch removed after merge (merged locally to main 2026-12-09)
 
 ## Notes
 - **Built (feat/debts-ui):** `5cf0869` feature, `7acdfbd` review fixes. Status tabs are toggle buttons (`aria-pressed`), like Savings. Kind is a 2×2 toggle group. Delete uses `confirm()` like Savings. Money/day helpers (`formatMoney`, `formatDay`, `todayDay`, `parseAmount`) now live in `lib/money-format.ts`; `components/savings/format.ts` re-exports them, so Savings is unchanged (its tests pass).

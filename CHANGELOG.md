@@ -2,6 +2,20 @@
 
 Merges to `develop` across all projects, newest first. Tags: `[Backend]`/`[Frontend]`, plus `[Cross]` for work that spans projects. Format and rules: `Tasks/README.md`.
 
+## 2026-12-09 · [Backend] feat(backend): recurring transactions
+- Owner: SNLRLONG
+- Task: Tasks/4-testing/Backend-recurring.md
+- Branch/PR: feat/recurring · merged locally to main
+- What changed: `/api/v1/recurring` weekly/monthly/yearly rules in a new user-sheet tab, and `POST /api/v1/recurring/run` that catches up every due occurrence to today without duplicates (deleted occurrences stay deleted; month-end and Feb 29 dates handled); at most 500 rows per run with `has_more`; rule edits and runs on one sheet don't overlap (409); import now shares the run guard and per-user limiter
+- Needs: keep the backend on a single Render instance; real-sheet check on a test account (run twice, delete a generated row, run again). Dark until Frontend-recurring ships
+
+## 2026-12-09 · [Frontend] feat(frontend): debts page
+- Owner: SNLRLONG
+- Task: Tasks/4-testing/Frontend-debts.md
+- Branch/PR: feat/debts-ui · merged locally to main
+- What changed: New Debts page (sidebar, after Savings): add, edit, archive and delete debts; record payments with "Count as spending" on by default; update the balance from a statement; paid-off progress and "Paid off by <month>" estimate, or a warning when the minimum payment doesn't cover interest; money helpers shared with Savings in `lib/money-format.ts`
+- Needs: first check with a real login (desktop + 360 px, light + dark); no mobile bottom-bar link yet
+
 ## 2026-12-08 · [Backend] feat(backend): bulk transactions import
 - Owner: SNLRLONG
 - Task: Tasks/4-testing/Backend-transactions-import.md

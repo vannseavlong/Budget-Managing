@@ -16,7 +16,7 @@ Recurring rules (weekly / monthly / yearly) and an idempotent `POST /api/v1/recu
 ## Gates (T3)
 - [x] G1 scope  - [x] G2 static (`npx tsc --noEmit`, `npx lsdb validate`)  - [x] G3 tests (new + edge cases, jest: 391 pass)  - [x] G4 run it (in-process only, see Notes)
 - [x] G5 code review (fresh agent, strict; no must-fix, 4 should-fix applied; fixes re-reviewed by a third fresh agent, its should-fix applied)  - [x] G6 security review (fresh agent; no must-fix, no should-fix, nits applied/recorded)  - [x] G7 docs sync (API contract)
-- [x] G8 commits  - [ ] G9 human review  - [x] G10 release plan (drafted below, awaiting approval)  - [ ] G11 changelog (at merge, with G9)
+- [x] G8 commits  - [x] G9 human review (user: "merge both to main and push after finish", 2026-12-08)  - [x] G10 release plan (approved with G9)  - [x] G11 changelog
 
 ## Done when (acceptance checks)
 - [x] Table `recurring_transactions` (`softDelete: true`): `name`, `amount`, `category_id` (ref), `category_name`, `frequency` (`weekly|monthly|yearly`), `start_date`, `end_date?`, `active` (default true), `last_generated_date?`, `notes?`
@@ -32,8 +32,8 @@ Recurring rules (weekly / monthly / yearly) and an idempotent `POST /api/v1/recu
 - [x] Recurring tab **not** in the warm-cache prefetch (lsdb 0.1.48 missing-tab issue, see Backend-savings notes)
 - [x] Tests: schedule edge cases, run idempotency (call twice → second creates 0), paused/ended rules, cross-user ids 404, foreign category, caps, chunk failure + retry, concurrent run 409
 - [x] Contract documented in `docs/BACKEND_REBUILD_PLAN.md`
-- [ ] Root `CHANGELOG.md` entry added
-- [ ] Worktree and branch removed after merge
+- [x] Root `CHANGELOG.md` entry added
+- [x] Worktree and branch removed after merge (merged locally to main 2026-12-09)
 
 ## Notes
 - Plan decision (approved): catch-up only; no cron. The frontend (Frontend-recurring) calls `run` once per session from the protected layout.
@@ -61,7 +61,7 @@ Recurring rules (weekly / monthly / yearly) and an idempotent `POST /api/v1/recu
   - lsdb reads only `TRUE`/`1` as true: a hand-edited `active` cell like `yes` pauses the rule.
 - **Not done (out of lane):** `importTransactions.ts` still logs `error.reason`/`error` raw in its two `logger.error` calls (pre-existing; import behaviour was kept identical). `apps/backend/ER-DIAGRAM.md` not regenerated.
 
-## Release plan (G10, draft for approval)
+## Release plan (G10, approved 2026-12-09)
 - **What ships:** `GET/POST /api/v1/recurring`, `GET/PUT/DELETE /api/v1/recurring/:id`, `POST /api/v1/recurring/run`, one new user-sheet tab (`recurring_transactions`), and two small shared modules (`utils/runGuard.ts`, `middleware/perUserLimiter.ts`) now also used by the import endpoint (same behaviour).
 - **Who sees it:** nobody yet. No screen calls these endpoints until Frontend-recurring ships, and `run` does nothing for a user with no rules.
 - **Data changes:** none to existing tabs or the admin sheet, so no `npx lsdb sync`. The tab is created in a user's own sheet on their first recurring request (lsdb auto-sync); not in the warm-cache prefetch. Generated rows use the existing `transactions.source = recurring`.
