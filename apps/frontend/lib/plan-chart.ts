@@ -1,6 +1,7 @@
 /**
- * Data for the dashboard's Plan vs Actual chart: cumulative planned and
- * spent amounts for each day of one month. Uses the planner's daily plan
+ * Data for the dashboard's Plan vs Actual chart: each day's own planned and
+ * spent amounts for one month (not running totals, so the spent line goes
+ * up and down with daily spending). Uses the planner's daily plan
  * resolution (lib/plan-math), so the chart and the calendar always agree.
  */
 import {
@@ -19,11 +20,11 @@ export interface PlanVsActualPoint {
   day: number;
   /** `YYYY-MM-DD`. */
   date: string;
-  /** Planned spend from the 1st up to and including this day. */
+  /** Planned spend for this day alone. */
   planned: number;
   /**
-   * Spent from the 1st up to and including this day, or null for days
-   * after today (the line stops at today).
+   * Spent on this day alone, or null for days after today (the line stops
+   * at today).
    */
   actual: number | null;
 }
@@ -55,18 +56,14 @@ export function buildPlanVsActualSeries(
   const days = daysInMonth(year, monthIndex);
 
   const points: PlanVsActualPoint[] = [];
-  let planned = 0;
-  let actual = 0;
   for (let day = 1; day <= days; day++) {
     const date = new Date(year, monthIndex, day);
     const key = dayKey(date);
-    planned += resolveDailyPlan(index, date).amount;
-    actual += spent.get(key) ?? 0;
     points.push({
       day,
       date: key,
-      planned: cents(planned),
-      actual: date <= today ? cents(actual) : null,
+      planned: cents(resolveDailyPlan(index, date).amount),
+      actual: date <= today ? cents(spent.get(key) ?? 0) : null,
     });
   }
 
@@ -93,4 +90,36 @@ export function dayTicks(days: number, compact: boolean): number[] {
   // Drop an inner tick that would crowd the last day's label
   const gap = compact ? 4 : 3;
   return [1, ...inner.filter((d) => d <= days - gap), days];
+}
+
+export interface MonthToDate {
+  /** Last day with spending data (today, or the month's last day). */
+  through: PlanVsActualPoint;
+  /** Sums from the 1st up to and including `through`. */
+  planned: number;
+  actual: number;
+}
+
+/**
+ * Month-to-date totals from the daily points, or null when no day has
+ * spending data yet (a future month).
+ */
+export function monthToDate(points: PlanVsActualPoint[]): MonthToDate | null {
+  let planned = 0;
+  let actual = 0;
+  let through: PlanVsActualPoint | null = null;
+  for (const point of points) {
+    if (point.actual === null) break;
+    planned += point.planned;
+    actual += point.actual;
+    through = point;
+  }
+  return through
+    ? { through, planned: cents(planned), actual: cents(actual) }
+    : null;
+}
+
+/** The month's total plan: the sum of its daily plans. */
+export function monthPlanTotal(points: PlanVsActualPoint[]): number {
+  return cents(points.reduce((sum, point) => sum + point.planned, 0));
 }

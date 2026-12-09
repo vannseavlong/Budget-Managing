@@ -109,10 +109,10 @@ describe('PlanVsActualCard', () => {
 describe('text alternative', () => {
   it('labels the chart with a summary through today', () => {
     renderCard({});
-    // Dec 1-8 planned 10 a day; 50 spent on Dec 2
+    // Month to date: Dec 1-8 planned 10 a day, 50 spent on Dec 2; then Dec 8 alone
     expect(
       screen.getByRole('img', {
-        name: 'Plan vs actual spending. Through Dec 8: planned $80, spent $50, $30 under plan. Month plan $310.',
+        name: 'Plan vs actual spending. Through Dec 8: planned $80, spent $50, $30 under plan. Dec 8: planned $10, spent $0. Month plan $310.',
       })
     ).toBeInTheDocument();
   });
@@ -126,7 +126,7 @@ describe('text alternative', () => {
       NOW
     );
     expect(describePlanVsActual(series)).toBe(
-      'Through Nov 30: planned $300, spent $312.5, $12.5 over plan. Month plan $300.'
+      'Through Nov 30: planned $300, spent $312.5, $12.5 over plan. Nov 30: planned $10, spent $0. Month plan $300.'
     );
   });
 
