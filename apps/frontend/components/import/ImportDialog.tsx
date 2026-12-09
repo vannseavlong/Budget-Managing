@@ -63,6 +63,20 @@ const isTransactionsKey = (key: unknown) =>
   Array.isArray(key) &&
   (key[0] === 'transactions' || key[0] === 'transactions-range');
 
+/** Days before the file's first date searched for category suggestions. */
+const SUGGESTION_LOOKBACK_DAYS = 180;
+
+function dateFormatOf(file: ParsedFile, column: number) {
+  return detectDateFormat(column >= 0 ? file.rows.map((r) => r[column]) : []);
+}
+
+function decimalCommaOf(file: ParsedFile, m: ColumnMapping): boolean {
+  const columns = (
+    m.amountMode === 'signed' ? [m.amount] : [m.debit, m.credit]
+  ).filter((c) => c >= 0);
+  return guessDecimalComma(file.rows.flatMap((r) => columns.map((c) => r[c])));
+}
+
 /** Local midnight of `day` shifted by `offset` days, as ISO. */
 function dayBoundary(day: string, offset: number, endOfDay = false): string {
   const [y, m, d] = day.split('-').map(Number);
@@ -158,41 +172,58 @@ export function ImportDialog({
       return;
     }
     setReading(true);
+    const run = ++prepareRun.current;
     try {
-      const parsed = parseCsv(await readFileText(picked));
+      const text = await readFileText(picked);
+      // Closed (or another file picked) while reading.
+      if (run !== prepareRun.current) return;
+      const parsed = parseCsv(text);
       const saved = loadMapping(parsed.header);
       const guess = guessMapping(parsed.header);
       const base = saved ?? guess;
-      const dateColumn = base.date >= 0 ? base.date : guess.date;
-      const detected = detectDateFormat(
-        dateColumn >= 0 ? parsed.rows.map((r) => r[dateColumn]) : []
-      );
+      const detected = dateFormatOf(parsed, base.date);
       setDateInfo(detected);
       if (!saved) {
-        const amountColumns =
-          guess.amountMode === 'signed'
-            ? [guess.amount]
-            : [guess.debit, guess.credit];
         guess.dateFormat = detected.format;
-        guess.decimalComma = guessDecimalComma(
-          parsed.rows.flatMap((r) =>
-            amountColumns.filter((c) => c >= 0).map((c) => r[c])
-          )
-        );
+        guess.decimalComma = decimalCommaOf(parsed, guess);
       }
       setFile(parsed);
       setMapping(base);
       setSavedMappingUsed(Boolean(saved));
       setStep('map');
     } catch (error) {
+      if (run !== prepareRun.current) return;
       setFileError(
         error instanceof CsvImportError
           ? error.message
           : "Couldn't read this file. Check it is a CSV or TSV export."
       );
     } finally {
-      setReading(false);
+      if (run === prepareRun.current) setReading(false);
     }
+  };
+
+  /**
+   * A new date column re-detects the date format; new amount columns
+   * re-guess the decimal comma. Other edits are taken as they are.
+   */
+  const handleMappingChange = (next: ColumnMapping) => {
+    if (!file || !mapping) return;
+    let updated = next;
+    if (next.date !== mapping.date) {
+      const detected = dateFormatOf(file, next.date);
+      setDateInfo(detected);
+      updated = { ...updated, dateFormat: detected.format };
+    }
+    if (
+      next.amountMode !== mapping.amountMode ||
+      next.amount !== mapping.amount ||
+      next.debit !== mapping.debit ||
+      next.credit !== mapping.credit
+    ) {
+      updated = { ...updated, decimalComma: decimalCommaOf(file, next) };
+    }
+    setMapping(updated);
   };
 
   // ----------------------------------------------------------- preview ---
@@ -213,17 +244,24 @@ export function ImportDialog({
     const range = dayRange(built);
     if (range) {
       try {
+        // The file's dates (±1 day) for duplicates, plus a lookback before
+        // them for category suggestions. Newest first, so a page cap cuts
+        // the lookback before the file's own dates.
+        const dupesFrom = dayBoundary(range.from, -1);
         const { transactions, complete } =
           await TransactionsService.getAllTransactions(
             {
-              date_from: dayBoundary(range.from, -1),
+              date_from: dayBoundary(range.from, -SUGGESTION_LOOKBACK_DAYS),
               date_to: dayBoundary(range.to, 1, true),
               per_page: 500,
             },
             MAX_RANGE_PAGES
           );
         known = [...transactions, ...recentTransactions];
-        if (!complete) check = 'incomplete';
+        const oldest = transactions[transactions.length - 1]?.date;
+        if (!complete && (!oldest || oldest > dupesFrom)) {
+          check = 'incomplete';
+        }
       } catch {
         check = 'failed';
       }
@@ -381,7 +419,7 @@ export function ImportDialog({
           <MappingStep
             file={file}
             mapping={mapping}
-            onChange={setMapping}
+            onChange={handleMappingChange}
             numericDates={dateInfo.numeric}
             ambiguousDates={dateInfo.ambiguous}
             savedMappingUsed={savedMappingUsed}
@@ -394,7 +432,7 @@ export function ImportDialog({
               Checking for duplicates…
             </p>
           ) : (
-            <div className="space-y-3">
+            <div className="min-w-0 space-y-3">
               {generalErrors.length > 0 && (
                 <div
                   role="alert"

@@ -264,6 +264,82 @@ describe('ImportDialog', () => {
     expect(screen.getByLabelText('Decimal comma (1.234,56)')).toBeChecked();
   });
 
+  it('re-detects the date format when the date column is picked', async () => {
+    renderDialog();
+    await uploadAndMap(
+      csv(
+        ['Coffee,12/25/2026,-4.50', 'Tea,12/01/2026,-3'],
+        'Thing,Booked,Value'
+      )
+    );
+    expect(screen.queryByLabelText('Date format')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Date column'), {
+      target: { value: '1' },
+    });
+    expect(screen.getByLabelText('Date format')).toHaveValue('mdy');
+    fireEvent.change(screen.getByLabelText('Description column'), {
+      target: { value: '0' },
+    });
+    fireEvent.change(screen.getByLabelText('Amount column'), {
+      target: { value: '2' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }));
+    await screen.findByRole('button', { name: /^Import/ });
+    expect(screen.getByText('Dec 25, 2026')).toBeVisible();
+    expect(screen.getByText('Dec 1, 2026')).toBeVisible();
+  });
+
+  it('shows body-level 400 errors above the preview', async () => {
+    importTransactions.mockRejectedValue(
+      new ImportServiceError('Validation error', 400, [
+        { index: null, field: 'rows', message: 'At most 500 rows per import' },
+      ])
+    );
+    renderDialog([
+      {
+        name: 'Coffee',
+        amount: 3,
+        category_id: 'food',
+        date: '2026-11-01T12:00:00.000Z',
+      },
+    ]);
+    await toPreview(csv(['2026-12-01,Coffee,-4.50']));
+    fireEvent.click(screen.getByRole('button', { name: 'Import 1 row' }));
+    expect(
+      await screen.findByText('At most 500 rows per import')
+    ).toBeVisible();
+    expect(checkbox('Coffee')).toBeChecked();
+  });
+
+  it('retries the same body after a network error', async () => {
+    importTransactions
+      .mockRejectedValueOnce(new ImportServiceError('Network Error'))
+      .mockResolvedValueOnce({
+        imported: 1,
+        skipped_duplicates: [],
+        transactions: [],
+      });
+    renderDialog([
+      {
+        name: 'Coffee',
+        amount: 3,
+        category_id: 'food',
+        date: '2026-11-01T12:00:00.000Z',
+      },
+    ]);
+    await toPreview(csv(['2026-12-01,Coffee,-4.50']));
+    fireEvent.click(screen.getByRole('button', { name: 'Import 1 row' }));
+    expect(await screen.findByText('Network Error')).toBeVisible();
+    expect(screen.getByText(/Check your connection/)).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(
+      await screen.findByText('Imported 1, skipped 0 duplicates.')
+    ).toBeVisible();
+    expect(importTransactions.mock.calls[1][0]).toEqual(
+      importTransactions.mock.calls[0][0]
+    );
+  });
+
   it('maps 400 row errors back onto preview rows by index', async () => {
     importTransactions.mockRejectedValue(
       new ImportServiceError('Validation error', 400, [

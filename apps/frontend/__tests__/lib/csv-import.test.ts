@@ -88,9 +88,16 @@ describe('detectHeaderRow', () => {
       ['Date', 'Description', 'Amount'],
       ['01/12/2026', 'Coffee', '-4.50'],
     ];
-    // "Account, 12345678": one text cell of two, not most → no; first real
-    // row with two filled cells that isn't text-heavy ends the search.
-    expect(detectHeaderRow(rows.slice(2))).toBe(0);
+    expect(detectHeaderRow(rows)).toBe(2);
+    // A text-only preamble row is passed over for the later header.
+    expect(
+      detectHeaderRow([
+        ['Account name', 'My Checking'],
+        ['Account', '12345678'],
+        ['Date', 'Description', 'Amount'],
+        ['2026-12-01', 'Coffee', '-4.50'],
+      ])
+    ).toBe(2);
     expect(
       detectHeaderRow([['Statement'], ['Date', 'Details', 'Amount', 'Balance']])
     ).toBe(1);
@@ -141,6 +148,19 @@ describe('parseCsv', () => {
     expect(file.hasHeader).toBe(false);
     expect(file.header).toEqual(['Column 1', 'Column 2', 'Column 3']);
     expect(file.rows[1]).toEqual(['2026-12-02', 'Tea', '']);
+  });
+
+  it('skips a preamble above the header', () => {
+    const file = parseCsv(
+      'Account name,My Checking\nAccount,12345678\n\nDate,Description,Amount\n01/12/2026,Coffee,-4.50'
+    );
+    expect(file.header).toEqual(['Date', 'Description', 'Amount']);
+    expect(file.rows).toEqual([['01/12/2026', 'Coffee', '-4.50']]);
+  });
+
+  it('refuses files with too many columns', () => {
+    const wide = Array.from({ length: 51 }, (_, i) => `c${i}`).join(',');
+    expect(() => parseCsv(`${wide}\n2026-12-01,${wide}`)).toThrow(/more than 50 columns/);
   });
 
   it('refuses binary, empty, header-only, one-column and too-long files', () => {
@@ -242,6 +262,20 @@ describe('parseAmountCell', () => {
     expect(parseAmountCell('12,50', false)).toBe(1250);
   });
 
+  it('reads DR / CR suffixes', () => {
+    expect(parseAmountCell('12.50 DR', false)).toBe(-12.5);
+    expect(parseAmountCell('12.50DR', false)).toBe(-12.5);
+    expect(parseAmountCell('$1,000.00 CR', false)).toBe(1000);
+    expect(parseAmountCell('-12.50 DR', false)).toBeNull();
+  });
+
+  it('rejects repeated signs', () => {
+    expect(parseAmountCell('--5', false)).toBeNull();
+    expect(parseAmountCell('(-5)', false)).toBeNull();
+    expect(parseAmountCell('-$-5', false)).toBeNull();
+    expect(parseAmountCell('+-5', false)).toBeNull();
+  });
+
   it('returns null for empty and non-numbers', () => {
     expect(parseAmountCell('', false)).toBeNull();
     expect(parseAmountCell('abc', false)).toBeNull();
@@ -281,6 +315,8 @@ describe('mapping', () => {
     const dc = signed({ amountMode: 'debit-credit', debit: 2, credit: 3 });
     expect(isMappingComplete(dc)).toBe(true);
     expect(isMappingComplete({ ...dc, credit: 2 })).toBe(false);
+    expect(isMappingComplete(signed({ description: 0 }))).toBe(false);
+    expect(isMappingComplete({ ...dc, debit: 1 })).toBe(false);
   });
 
   it('keys by the normalised header row', () => {
@@ -415,6 +451,15 @@ describe('buildRows', () => {
     expect(row.amount).toBe(1.01);
     expect(row.description).toHaveLength(200);
     expect(row.description.startsWith('Big x')).toBe(true);
+  });
+
+  it('does not cut an emoji in half at the name cap', () => {
+    const [row] = buildRows(
+      fileOf([['2026-12-01', `${'x'.repeat(199)}\u{1F600}`, '-1']]),
+      signed(),
+      NOW
+    );
+    expect(row.description).toBe('x'.repeat(199));
   });
 });
 

@@ -22,6 +22,8 @@ export const MAX_IMPORT_ROWS = 500;
 export const MAX_NAME_LENGTH = 200;
 /** Server limit on an amount. */
 export const MAX_AMOUNT = 1e9;
+/** Columns a file may have (each one becomes a select option). */
+export const MAX_COLUMNS = 50;
 /** Rows looked at when searching for the header row. */
 const HEADER_SCAN_ROWS = 20;
 
@@ -115,21 +117,28 @@ function isTextCell(cell: string): boolean {
   return LETTER.test(value) && parseDate(value, 'dmy') === null;
 }
 
+const hasDateCell = (cells: string[]) =>
+  cells.some(
+    (c) => parseDate(c, 'dmy') !== null || parseDate(c, 'mdy') !== null
+  );
+
 /**
- * Index of the header row: the first of the opening rows with at least two
- * filled cells, most of them text. -1 when there is none (no header).
+ * Index of the header row: the last row with at least two filled cells,
+ * most of them text and none a date, before the first data row (a row with
+ * a date in it). Preamble lines above the header (`Account,12345678`,
+ * `Account name,My Checking`) are skipped that way. -1 when there is none.
  */
 export function detectHeaderRow(rows: string[][]): number {
   const limit = Math.min(rows.length, HEADER_SCAN_ROWS);
+  let header = -1;
   for (let i = 0; i < limit; i++) {
     const filled = rows[i].filter((c) => c.trim() !== '');
     if (filled.length < 2) continue;
+    if (hasDateCell(filled)) return header;
     const text = filled.filter(isTextCell).length;
-    if (text * 2 > filled.length) return i;
-    // The first row with real data and no header: there is no header.
-    return -1;
+    if (text * 2 > filled.length) header = i;
   }
-  return -1;
+  return header;
 }
 
 export class CsvImportError extends Error {
@@ -170,10 +179,15 @@ export function parseCsv(text: string): ParsedFile {
     );
   }
 
-  const width = Math.max(
-    headerIndex >= 0 ? all[headerIndex].length : 0,
-    ...dataRows.map((r) => r.length)
+  const width = dataRows.reduce(
+    (max, r) => Math.max(max, r.length),
+    headerIndex >= 0 ? all[headerIndex].length : 0
   );
+  if (width > MAX_COLUMNS) {
+    throw new CsvImportError(
+      `This file has more than ${MAX_COLUMNS} columns. Check it is a bank statement export.`
+    );
+  }
   if (width < 2) {
     throw new CsvImportError(
       'Only one column was found. Check the file is a CSV or TSV export.'
@@ -182,8 +196,8 @@ export function parseCsv(text: string): ParsedFile {
   const pad = (row: string[]) =>
     Array.from({ length: width }, (_, i) => String(row[i] ?? '').trim());
 
-  // Line numbers: papaparse drops empty lines, so count from row positions
-  // in the parsed output (good enough to point at a row; 1-based).
+  // Row positions in the parsed output, 1-based (blank lines and quoted
+  // line breaks aren't counted, so this is close to, not exactly, the line).
   const header =
     headerIndex >= 0
       ? pad(all[headerIndex]).map((h, i) => h || `Column ${i + 1}`)
@@ -199,11 +213,18 @@ export function parseCsv(text: string): ParsedFile {
 
 // ------------------------------------------------------------- mapping ----
 
-/** Header row → stable key: cells trimmed, lowercased, whitespace collapsed. */
+/** Longest header key stored (keeps localStorage keys small). */
+const MAX_HEADER_KEY = 500;
+
+/**
+ * Header row → stable key: cells trimmed, lowercased, whitespace collapsed,
+ * capped at MAX_HEADER_KEY chars.
+ */
 export function headerKey(header: string[]): string {
   return header
     .map((h) => h.normalize('NFC').toLowerCase().trim().replace(/\s+/g, ' '))
-    .join('|');
+    .join('|')
+    .slice(0, MAX_HEADER_KEY);
 }
 
 const MAPPING_PREFIX = 'csv-import-mapping:';
@@ -263,10 +284,13 @@ export function guessMapping(header: string[]): ColumnMapping {
 
 /** Whether the mapping names every column an import needs. */
 export function isMappingComplete(m: ColumnMapping): boolean {
-  if (m.date < 0 || m.description < 0) return false;
-  return m.amountMode === 'signed'
-    ? m.amount >= 0
-    : m.debit >= 0 && m.credit >= 0 && m.debit !== m.credit;
+  const columns =
+    m.amountMode === 'signed'
+      ? [m.date, m.description, m.amount]
+      : [m.date, m.description, m.debit, m.credit];
+  return (
+    columns.every((c) => c >= 0) && new Set(columns).size === columns.length
+  );
 }
 
 const DATE_FORMATS: readonly DateFormat[] = ['ymd', 'dmy', 'mdy'];
@@ -470,25 +494,42 @@ export function parseAmountCell(
   let v = value.trim();
   if (!v) return null;
   let negative = false;
+  // `12.50 DR` is money out, `12.50 CR` money in.
+  let signs = 0;
+  const drCr = /(DR|CR)\.?$/i.exec(v);
+  if (drCr && drCr.index > 0 && /[\d\s.,]/.test(v[drCr.index - 1])) {
+    signs++;
+    negative = drCr[1].toUpperCase() === 'DR';
+    v = v.slice(0, drCr.index).trim();
+  }
   if (/^\(.*\)$/.test(v)) {
+    if (signs > 0) return null;
+    signs++;
     negative = true;
     v = v.slice(1, -1).trim();
   }
   // Unicode minus and dashes count as a minus sign.
   v = v.replace(/[−‒–—]/g, '-');
   if (v.startsWith('-') || v.endsWith('-')) {
+    if (signs > 0) return null;
+    signs++;
     negative = !negative;
     v = v.replace(/^-|-$/g, '').trim();
   } else if (v.startsWith('+')) {
+    if (signs > 0) return null;
+    signs++;
     v = v.slice(1).trim();
   }
   // Currency symbols / codes around the number, then a sign inside them
   // (`$-12.50`, `-$12.50`, `USD 12`).
   v = v.replace(/^[^\d\-+.,]+|[^\d\-.,]+$/g, '');
   if (v.startsWith('-')) {
+    if (signs > 0) return null;
     negative = !negative;
     v = v.slice(1);
   }
+  // A second sign (`--5`, `(-5)`) is not a number we trust.
+  if (/[-+]/.test(v)) return null;
   // Thousands separators: spaces (incl. no-break), apostrophes.
   v = v.replace(/[\s  ']/g, '');
   if (decimalComma) {
@@ -533,6 +574,8 @@ export function buildRows(
       .trim()
       .replace(/\s+/g, ' ')
       .slice(0, MAX_NAME_LENGTH)
+      // Don't leave half of an emoji (a lone high surrogate) at the cut.
+      .replace(/[\uD800-\uDBFF]$/, '')
       .trim();
     const rawDate = cells[mapping.date] ?? '';
     const date = parseDate(rawDate, mapping.dateFormat);
@@ -641,8 +684,12 @@ export function flagDuplicates(
 ): Map<number, DuplicateReason> {
   const existing = new Set<string>();
   for (const t of known) {
+    // Local day (how the Tracker shows it) and, for imported rows stored at
+    // noon UTC, the UTC day: they differ at UTC+12 and beyond.
     const day = localDay(t.date);
     if (day) existing.add(dedupeKey(day, t.amount, t.name));
+    const utc = /^\d{4}-\d{2}-\d{2}/.exec(t.date)?.[0];
+    if (utc && utc !== day) existing.add(dedupeKey(utc, t.amount, t.name));
   }
   const seen = new Set<string>();
   const flags = new Map<number, DuplicateReason>();

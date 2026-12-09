@@ -20,10 +20,9 @@ interface MappingStepProps {
   savedMappingUsed: boolean;
 }
 
-const DATE_FORMAT_LABELS: Record<DateFormat, string> = {
+const DATE_FORMAT_LABELS: Partial<Record<DateFormat, string>> = {
   dmy: 'Day first (31/12/2026)',
   mdy: 'Month first (12/31/2026)',
-  ymd: 'Year first (2026-12-31)',
 };
 
 const SAMPLE_ROWS = 3;
@@ -76,7 +75,7 @@ export function MappingStep({
   const sample = file.rows.slice(0, SAMPLE_ROWS);
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4">
       {savedMappingUsed && (
         <p className="rounded-md bg-muted px-3 py-2 text-sm">
           Using the columns you chose last time for this bank. Check them below.
