@@ -2,6 +2,27 @@
 
 Merges to `develop` across all projects, newest first. Tags: `[Backend]`/`[Frontend]`, plus `[Cross]` for work that spans projects. Format and rules: `Tasks/README.md`.
 
+## 2026-12-09 · [Frontend] feat(frontend): daily amounts in Plan vs Actual
+- Owner: SNLRLONG
+- Task: Tasks/4-testing/Frontend-plan-chart-daily.md
+- Branch/PR: feat/plan-chart-daily · merged locally to main
+- What changed: the Dashboard chart shows each day's own planned and spent amounts instead of running totals, with straight lines and a dot on the latest day; the tooltip compares that day with its plan; month and month-to-date totals in the screen-reader summary are summed exactly (no cent drift)
+- Needs: visual check (phone width, light theme)
+
+## 2026-12-09 · [Frontend] feat(frontend): pick the date when adding a transaction
+- Owner: SNLRLONG
+- Task: Tasks/4-testing/Frontend-tracker-date.md
+- Branch/PR: feat/tracker-date · merged locally to main
+- What changed: Tracker's add form has a Date field (default today; "Starts on" when repeating), so a forgotten spend is saved on the day it happened at the current time of day; the toast names the day; the form is two rows of three below 1536 px
+- Needs: none
+
+## 2026-12-09 · [Frontend] fix(frontend): phone navigation, account menu and Summary width
+- Owner: SNLRLONG
+- Task: Tasks/4-testing/Frontend-mobile-nav-account-menu.md
+- Branch/PR: fix/mobile-nav-account-menu · merged locally to main
+- What changed: Summary no longer renders at half width on phones (a hidden screen-reader table was 742 px wide); the bottom bar's Settings tab became More, listing Goals, Savings, Debts, Planner, Categories, Settings and Admin; the phone header lost its non-working search and bell; one account menu (email, Profile, Admin, Logout) opens from the phone avatar and the desktop sidebar profile
+- Needs: check on a real phone (light + dark)
+
 ## 2026-12-09 · [Frontend] feat(frontend): bank CSV import in Tracker
 - Owner: SNLRLONG
 - Task: Tasks/4-testing/Frontend-csv-import.md

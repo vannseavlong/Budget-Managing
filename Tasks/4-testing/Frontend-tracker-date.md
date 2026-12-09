@@ -15,7 +15,7 @@ The Tracker add form has a Date field (default today) so a forgotten spend can b
 
 ## Gates (T1)
 - [x] G1 scope  - [x] G2 static (type-check, prettier)  - [x] G3 tests (8 new in `TrackerDate.test.tsx`; full suite 469/469)  - [x] G4 run it (local, logged in: desktop 1280 and a 390 px frame; form only, no real transaction saved)
-- [x] G8 commits  - [ ] G11 changelog (at merge)
+- [x] G8 commits  - [x] G11 changelog
 - G5/G6 not required for T1 (no auth/data-handling change; backend already accepts any ISO date). G7: none.
 
 ## Done when (acceptance checks)
@@ -23,8 +23,8 @@ The Tracker add form has a Date field (default today) so a forgotten spend can b
 - [x] Today keeps the current time; another day is sent as that day at the current local time of day
 - [x] An invalid or empty date disables Add
 - [x] Toast names the day when it isn't today ("Added to Dec 8")
-- [ ] Root `CHANGELOG.md` entry added
-- [ ] Worktree and branch removed after merge
+- [x] Root `CHANGELOG.md` entry added
+- [x] Worktree and branch removed after merge (merged locally to main 2026-12-09)
 
 ## Notes
 - The date picker is the same field Repeat used for "Starts on"; its label switches. After adding, it goes back to today.

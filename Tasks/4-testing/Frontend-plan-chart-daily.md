@@ -16,7 +16,7 @@ Each point is that day's own planned and spent amount, not the sum since the 1st
 ## Gates (T2)
 - [x] G1 scope  - [x] G2 static (type-check, prettier)  - [x] G3 tests (updated + new; full suite 466/466)  - [x] G4 run it (local Dashboard, logged in, desktop dark; real December data)
 - [x] G5 code review (fresh agent: 1 must-fix fixed, nits 2–5 applied, see Notes)  - [x] G7 docs sync (nothing to update)
-- [x] G8 commits  - [ ] G11 changelog (at merge)
+- [x] G8 commits  - [x] G11 changelog
 - G6 not required: display only. G9 optional. G10 not required for T2.
 
 ## Done when (acceptance checks)
@@ -24,8 +24,8 @@ Each point is that day's own planned and spent amount, not the sum since the 1st
 - [x] Tooltip: that day's planned and spent, and how far over/under that day's plan
 - [x] Text alternative keeps month-to-date totals ("Through Dec 8: planned $X, spent $Y, … Month plan $Z.") by summing the days, plus that day's amounts
 - [x] Card copy no longer says "cumulative"; y axis fits daily values
-- [ ] Root `CHANGELOG.md` entry added
-- [ ] Worktree and branch removed after merge
+- [x] Root `CHANGELOG.md` entry added
+- [x] Worktree and branch removed after merge (merged locally to main 2026-12-09)
 
 ## Notes
 - G5 must-fix: month and month-to-date plan totals summed the per-day points after rounding, so a $100 plan over 31 days read $100.13 (Planner says $100). Totals are now summed from exact daily plans inside `buildPlanVsActualSeries` and returned on the series (`monthPlan`, `toDate`); points stay rounded for display. Tests: $100/31 days → 100 and 25.81 to date; week plan 10 → 10.

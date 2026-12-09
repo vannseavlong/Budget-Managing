@@ -16,7 +16,7 @@ Summary fits a phone screen; phone users reach every page from the bottom bar; t
 ## Gates (T2)
 - [x] G1 scope  - [x] G2 static (type-check clean, prettier clean)  - [x] G3 tests (16 new in `__tests__/components/LayoutNav.test.tsx`; full suite 477/477)  - [x] G4 run it (local, logged in: Summary in a 390 px frame, More menu and account menu at 390 px dark; desktop sidebar menu)
 - [x] G5 code review (fresh agent: no must-fix; 3 should-fix and 4 nits fixed, see Notes)  - [x] G7 docs sync (nothing to update: no contract or doc change)
-- [x] G8 commits (one line, no trailer)  - [ ] G11 changelog (at merge)
+- [x] G8 commits (one line, no trailer)  - [x] G11 changelog
 - G6 not required: no auth, data or input handling changes (logout reuses the existing handler). G9 optional. G10 not required for T2.
 
 ## Done when (acceptance checks)
@@ -25,8 +25,8 @@ Summary fits a phone screen; phone users reach every page from the bottom bar; t
 - [x] Bottom bar: Home, Track, Budget, Summary, **More**; More opens a menu (upward) with Goals, Savings, Debts, Planner, Categories, Settings, and Admin for admins; More shows as active when the current page is one of them
 - [x] Shared `AccountMenu`: name, email, Profile (→ `/settings`), Admin (admins), Logout (with the existing pending state); used by the phone avatar and by the desktop sidebar profile block (the separate sidebar Logout button goes away)
 - [x] Sidebar and More menu use one shared list of nav items, so the two can't drift
-- [ ] Root `CHANGELOG.md` entry added
-- [ ] Worktree and branch removed after merge
+- [x] Root `CHANGELOG.md` entry added
+- [x] Worktree and branch removed after merge (merged locally to main 2026-12-09)
 
 ## Notes
 - Root cause of the half-width Summary: `CategoryTrendChart`'s screen-reader `<table className="sr-only">` was 742 px wide (tables ignore the 1 px width), so the page scrolled to 774 px and phones zoomed out to fit. Measured after the fix: scroll width 388 = viewport.
