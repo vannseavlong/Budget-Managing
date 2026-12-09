@@ -16,10 +16,6 @@ export class RunGuard {
     return true;
   }
 
-  isRunning(key: string): boolean {
-    return this.running.has(key);
-  }
-
   finish(key: string): void {
     this.running.delete(key);
   }

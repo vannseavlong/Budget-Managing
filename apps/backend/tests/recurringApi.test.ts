@@ -71,6 +71,7 @@ function makeTable(sheet: string, name: string) {
     ),
     findOne: jest.fn(async ({ where }: { where: Row }) => {
       const row = visible().find((r) => matches(r, where));
+      if (readDelayMs) await new Promise((r) => setTimeout(r, readDelayMs));
       return row ? { ...row } : null;
     }),
     create: jest.fn(async (data: Row) => insert(data)),
@@ -584,7 +585,7 @@ describe('POST /recurring/run', () => {
     const [one, two] = await Promise.all([run(), run()]);
     expect([one.status, two.status].sort()).toEqual([200, 409]);
     const refused = one.status === 409 ? one : two;
-    expect(refused.body.message).toMatch(/already being generated/);
+    expect(refused.body.message).toMatch(/busy/);
     expect(txs()).toHaveLength(3);
 
     // Released afterwards, and other sheets were never blocked.
@@ -628,12 +629,29 @@ describe('POST /recurring/run', () => {
     const put = await request(app).put(`${api}/${id}`).send({ active: false });
     const del = await request(app).delete(`${api}/${id}`);
     expect([put.status, del.status]).toEqual([409, 409]);
-    expect(put.body.message).toMatch(/being generated/);
+    expect(put.body.message).toMatch(/busy/);
     expect((await running).status).toBe(200);
     readDelayMs = 0;
     expect(
       (await request(app).put(`${api}/${id}`).send({ active: false })).status
     ).toBe(200);
+  });
+
+  it('refuses a run while a rule edit holds the sheet, then lets it through', async () => {
+    const id = (
+      await create(rent({ frequency: 'weekly', start_date: '2026-11-24' }))
+    ).body.data.id;
+    readDelayMs = 100;
+    const editing = request(app)
+      .put(`${api}/${id}`)
+      .send({ amount: 5 })
+      .then((r) => r);
+    await new Promise((r) => setTimeout(r, 20));
+    const refused = await run();
+    expect(refused.status).toBe(409);
+    expect((await editing).status).toBe(200);
+    readDelayMs = 0;
+    expect((await run()).body.data.created).toBe(3);
   });
 
   it('stops advancing rules after the first failed update', async () => {

@@ -10,14 +10,35 @@ export type { SheetUser };
 type Table = Awaited<ReturnType<typeof getUserTable>>;
 
 /**
- * Sheets with a run going in this process. Besides refusing a second run,
- * PUT/DELETE of a rule wait it out (409): the run's final write of
- * `last_generated_date` would otherwise undo a resume made meanwhile.
+ * Sheets whose recurring rules are being run or edited in this process.
+ * Runs, PUTs and DELETEs of the same sheet exclude one another (409), so a
+ * run's final write of `last_generated_date` can never undo a resume (or
+ * touch a rule deleted) while it ran. Rule edits are a few Sheets calls, so
+ * the window is short; the client retries.
  */
-export const runsInProgress = new RunGuard();
+export const rulesBusy = new RunGuard();
 
-export const RUN_IN_PROGRESS_MESSAGE =
-  'Recurring transactions are being generated; try again in a moment.';
+export const RULES_BUSY_MESSAGE =
+  'Recurring rules are busy (a run or an edit is in progress); try again in a moment.';
+
+/**
+ * Runs `work` holding the sheet's rules lock; 409 when it is taken.
+ * Released on every path.
+ */
+export async function withRulesLock(
+  res: Response,
+  spreadsheetId: string,
+  work: () => Promise<void>
+): Promise<void> {
+  if (!rulesBusy.tryStart(spreadsheetId)) {
+    return conflict(res, RULES_BUSY_MESSAGE);
+  }
+  try {
+    await work();
+  } finally {
+    rulesBusy.finish(spreadsheetId);
+  }
+}
 
 export const INVALID_CATEGORY_MESSAGE =
   'Invalid category ID or category does not belong to user';

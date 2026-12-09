@@ -14,7 +14,7 @@ import {
   toTransactionResponse,
 } from '../transactions/mapper';
 import { dueOccurrences, isValidSchedule } from './schedule';
-import { SheetUser, rulesTable, runsInProgress } from './store';
+import { RULES_BUSY_MESSAGE, SheetUser, rulesBusy, rulesTable } from './store';
 import {
   LsdbRecord,
   MAX_OCCURRENCES_PER_RULE,
@@ -106,10 +106,10 @@ export async function runRecurring(req: Request, res: Response): Promise<void> {
   const user = (req as AuthenticatedRequest).user!;
   const { email, spreadsheetId } = user;
 
-  if (!runsInProgress.tryStart(spreadsheetId)) {
+  if (!rulesBusy.tryStart(spreadsheetId)) {
     res.status(409).json({
       success: false,
-      message: 'Recurring transactions are already being generated',
+      message: RULES_BUSY_MESSAGE,
     });
     return;
   }
@@ -253,6 +253,6 @@ export async function runRecurring(req: Request, res: Response): Promise<void> {
       });
     }
   } finally {
-    runsInProgress.finish(spreadsheetId);
+    rulesBusy.finish(spreadsheetId);
   }
 }
