@@ -39,7 +39,7 @@ import {
   isDueButNotCreated,
   isDay,
 } from '@/components/recurring/format';
-import { todayDay } from '@/lib/money-format';
+import { shortDayLabel, timestampForDay, todayDay } from '@/lib/money-format';
 import { recurringErrorMessage } from '@/lib/recurring-service';
 import { cn } from '@/lib/utils';
 import type { RecurringFrequency } from '@/types/recurring';
@@ -111,7 +111,8 @@ export default function TrackerPage() {
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState('Select Category');
   const [repeat, setRepeat] = useState<Repeat>('none');
-  const [startDate, setStartDate] = useState(() => todayDay());
+  // The spend's day, or a recurring rule's first day: today by default.
+  const [entryDate, setEntryDate] = useState(() => todayDay());
   const [tab, setTab] = useState<TrackerTab>('transactions');
   const { createRule, runDue } = useRecurringActions();
   const [editingTransaction, setEditingTransaction] =
@@ -171,7 +172,7 @@ export default function TrackerPage() {
     if (!categoryId) return;
 
     if (repeat !== 'none') {
-      if (!isDay(startDate)) return;
+      if (!isDay(entryDate)) return;
       // A rule, not a transaction: its first occurrence on the start date
       // would duplicate a manual row.
       try {
@@ -180,13 +181,13 @@ export default function TrackerPage() {
           amount: parseFloat(amount),
           category_id: categoryId,
           frequency: repeat,
-          start_date: startDate,
+          start_date: entryDate,
         });
         setItemName('');
         setAmount('');
         setCategory('Select Category');
         setRepeat('none');
-        setStartDate(todayDay());
+        setEntryDate(todayDay());
         const run = await runDue();
         toast({
           title: `Repeats ${FREQUENCY_LABELS[repeat].toLowerCase()}`,
@@ -204,18 +205,27 @@ export default function TrackerPage() {
       return;
     }
 
+    const date = timestampForDay(entryDate);
+    if (!date) return;
     try {
       await createTransaction({
         name: itemName.trim(),
         amount: parseFloat(amount),
         category_id: categoryId,
         category_name: category,
-        date: new Date().toISOString(),
+        date,
       });
+      const isToday = entryDate === todayDay();
       setItemName('');
       setAmount('');
       setCategory('Select Category');
-      toast({ title: 'Transaction added' });
+      setEntryDate(todayDay());
+      toast({
+        title: 'Transaction added',
+        description: isToday
+          ? undefined
+          : `Added to ${shortDayLabel(entryDate)}`,
+      });
     } catch (err) {
       console.error('Failed to add transaction:', err);
       toast({
@@ -383,7 +393,7 @@ export default function TrackerPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
             <div className="space-y-2">
               <label htmlFor="itemName" className="text-sm font-medium">
                 Item Name
@@ -473,27 +483,20 @@ export default function TrackerPage() {
                 ))}
               </select>
             </div>
-            {repeat !== 'none' && (
-              <div className="space-y-2">
-                <label htmlFor="repeatStart" className="text-sm font-medium">
-                  Starts on
-                </label>
-                <Input
-                  id="repeatStart"
-                  type="date"
-                  value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                  disabled={isSubmitting}
-                  aria-invalid={isDay(startDate) ? undefined : true}
-                />
-              </div>
-            )}
-            <div
-              className={cn(
-                'space-y-2 flex items-end lg:col-start-5',
-                repeat === 'none' && 'sm:col-span-2 lg:col-span-1'
-              )}
-            >
+            <div className="space-y-2">
+              <label htmlFor="entryDate" className="text-sm font-medium">
+                {repeat !== 'none' ? 'Starts on' : 'Date'}
+              </label>
+              <Input
+                id="entryDate"
+                type="date"
+                value={entryDate}
+                onChange={(e) => setEntryDate(e.target.value)}
+                disabled={isSubmitting}
+                aria-invalid={isDay(entryDate) ? undefined : true}
+              />
+            </div>
+            <div className="space-y-2 flex items-end">
               <Button
                 onClick={handleAddTransaction}
                 className="w-full"
@@ -502,7 +505,7 @@ export default function TrackerPage() {
                   !itemName.trim() ||
                   !amount ||
                   category === 'Select Category' ||
-                  (repeat !== 'none' && !isDay(startDate))
+                  !isDay(entryDate)
                 }
               >
                 <Plus className="h-4 w-4" />

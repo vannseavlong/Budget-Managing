@@ -39,6 +39,40 @@ export function todayDay(now: Date = new Date()): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
+/**
+ * ISO timestamp for a spend on local day `day` (`YYYY-MM-DD`): `now` itself
+ * for today, else that day at the current local time of day, so a
+ * forgotten spend lands on the right day. Null for an invalid day.
+ */
+export function timestampForDay(
+  day: string,
+  now: Date = new Date()
+): string | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+  if (!match) return null;
+  const [year, month, date] = match.slice(1).map(Number);
+  const at = new Date(
+    year,
+    month - 1,
+    date,
+    now.getHours(),
+    now.getMinutes(),
+    now.getSeconds()
+  );
+  // Reject days that roll over (2026-02-30 → Mar 2).
+  if (at.getMonth() !== month - 1 || at.getDate() !== date) return null;
+  return day === todayDay(now) ? now.toISOString() : at.toISOString();
+}
+
+/** `Dec 8` for a `YYYY-MM-DD` day. */
+export function shortDayLabel(day: string): string {
+  const [year, month, date] = day.split('-').map(Number);
+  return new Date(year, month - 1, date).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
 /** Parses a money input; null unless it is > 0 and ≤ 1e9 after cents rounding. */
 export function parseAmount(value: string): number | null {
   const n = Math.round(parseFloat(value) * 100) / 100;
