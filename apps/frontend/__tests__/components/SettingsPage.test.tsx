@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { ThemeProvider } from '@/components/providers/theme-provider';
 import SettingsPage from '@/app/(protected)/settings/page';
 import httpClient from '@/lib/http-client';
@@ -66,6 +72,23 @@ describe('SettingsPage', () => {
       'About',
     ]) {
       expect(screen.getByRole('heading', { name })).toBeInTheDocument();
+    }
+  });
+
+  it('links to every section from the section nav', async () => {
+    renderPage();
+    await screen.findByRole('link', { name: /Open sheet/ });
+    const nav = screen.getByRole('navigation', { name: 'Settings sections' });
+    for (const [name, id] of [
+      ['Profile', 'profile'],
+      ['Danger zone', 'danger-zone'],
+      ['About', 'about'],
+    ]) {
+      const link = within(nav).getByRole('link', { name });
+      expect(link).toHaveAttribute('href', `#${id}`);
+      expect(document.getElementById(id)).toContainElement(
+        screen.getByRole('heading', { name })
+      );
     }
   });
 

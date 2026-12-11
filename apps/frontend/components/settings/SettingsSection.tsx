@@ -4,6 +4,8 @@ import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 
 interface SettingsSectionProps {
+  /** Anchor id, so the section nav can link to it. */
+  id?: string;
   title: string;
   description?: React.ReactNode;
   icon?: LucideIcon;
@@ -14,11 +16,12 @@ interface SettingsSectionProps {
 }
 
 /**
- * One Settings group: heading and description, then a card of rows.
- * Stacked on phones; from `lg` the heading sits in a left column so every
- * section lines up on the same grid.
+ * One Settings group: a card whose header holds the icon, title and
+ * description, followed by its rows. Full width of the settings column on
+ * every screen size.
  */
 export function SettingsSection({
+  id,
   title,
   description,
   icon: Icon,
@@ -26,39 +29,121 @@ export function SettingsSection({
   children,
   className,
 }: SettingsSectionProps) {
-  const id = React.useId();
+  const headingId = React.useId();
+  const danger = tone === 'destructive';
   return (
     <section
-      aria-labelledby={id}
-      className={cn(
-        'grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-8',
-        className
-      )}
+      id={id}
+      aria-labelledby={headingId}
+      className={cn('scroll-mt-20', className)}
     >
-      <div className="min-w-0 lg:pt-4">
-        <h2
-          id={id}
-          className={cn(
-            'flex items-center gap-2 text-base font-semibold',
-            tone === 'destructive' ? 'text-destructive' : 'text-foreground'
-          )}
-        >
-          {Icon && <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />}
-          {title}
-        </h2>
-        {description && (
-          <p className="mt-1 text-sm text-muted-foreground">{description}</p>
-        )}
-      </div>
       <Card
         className={cn(
-          'gap-0 divide-y py-0 sm:gap-0 sm:py-0',
-          tone === 'destructive' && 'border-destructive/40'
+          'gap-0 overflow-hidden py-0 sm:gap-0 sm:py-0',
+          danger && 'border-destructive/40'
         )}
       >
-        {children}
+        <div
+          className={cn(
+            'flex items-center gap-3 border-b px-4 py-3 sm:px-6',
+            danger ? 'bg-destructive/5' : 'bg-muted/40'
+          )}
+        >
+          {Icon && (
+            <span
+              aria-hidden="true"
+              className={cn(
+                'flex h-8 w-8 shrink-0 items-center justify-center rounded-md border bg-background',
+                danger ? 'text-destructive' : 'text-muted-foreground'
+              )}
+            >
+              <Icon className="h-4 w-4" />
+            </span>
+          )}
+          <div className="min-w-0">
+            <h2
+              id={headingId}
+              className={cn(
+                'text-sm font-semibold',
+                danger ? 'text-destructive' : 'text-foreground'
+              )}
+            >
+              {title}
+            </h2>
+            {description && (
+              <p className="text-xs text-muted-foreground">{description}</p>
+            )}
+          </div>
+        </div>
+        <div className="divide-y">{children}</div>
       </Card>
     </section>
+  );
+}
+
+export interface SettingsNavItem {
+  id: string;
+  title: string;
+  icon: LucideIcon;
+  tone?: 'default' | 'destructive';
+}
+
+/** Jump links to each section; shown beside the sections from `lg`. */
+export function SettingsNav({
+  items,
+  className,
+}: {
+  items: SettingsNavItem[];
+  className?: string;
+}) {
+  const [active, setActive] = React.useState(items[0]?.id);
+
+  // Highlight the section nearest the top of the screen.
+  React.useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const top = entries
+          .filter((e) => e.isIntersecting)
+          .sort(
+            (x, y) => x.boundingClientRect.top - y.boundingClientRect.top
+          )[0];
+        if (top) setActive(top.target.id);
+      },
+      { rootMargin: '0px 0px -70% 0px' }
+    );
+    items.forEach(({ id }) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+    return () => observer.disconnect();
+  }, [items]);
+
+  return (
+    <nav aria-label="Settings sections" className={className}>
+      <ul className="space-y-0.5">
+        {items.map(({ id, title, icon: Icon, tone }) => (
+          <li key={id}>
+            <a
+              href={`#${id}`}
+              aria-current={active === id ? 'true' : undefined}
+              className={cn(
+                'flex items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors hover:bg-muted',
+                active === id && 'bg-muted font-medium',
+                tone === 'destructive'
+                  ? 'text-destructive'
+                  : active === id
+                    ? 'text-foreground'
+                    : 'text-muted-foreground hover:text-foreground'
+              )}
+            >
+              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              {title}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }
 
@@ -89,7 +174,7 @@ export function SettingsRow({
   return (
     <div
       className={cn(
-        'flex gap-3 px-4 py-4 sm:px-6',
+        'flex gap-3 px-4 py-3 sm:px-6',
         inline
           ? 'items-center justify-between'
           : 'flex-col sm:flex-row sm:items-center sm:justify-between',
