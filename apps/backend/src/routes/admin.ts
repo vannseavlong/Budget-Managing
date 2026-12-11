@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { authenticateToken, requireAdmin } from '../middleware/auth';
-import { getStats } from '../controllers/admin';
+import { getStats, getOverview, getSystem } from '../controllers/admin';
 
 const router: Router = Router();
 
@@ -8,5 +8,7 @@ const router: Router = Router();
 router.use(authenticateToken, requireAdmin);
 
 router.get('/stats', getStats);
+router.get('/overview', getOverview);
+router.get('/system', getSystem);
 
 export default router;

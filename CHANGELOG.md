@@ -2,6 +2,13 @@
 
 Merges to `develop` across all projects, newest first. Tags: `[Backend]`/`[Frontend]`, plus `[Cross]` for work that spans projects. Format and rules: `Tasks/README.md`.
 
+## 2026-12-11 · [Cross] feat(admin): overview sections and system status
+- Owner: SNLRLONG
+- Task: Tasks/4-testing/Cross-admin-sections.md
+- Branch/PR: feat/admin-sections · PR #27 to main
+- What changed: new admin-only `GET /api/v1/admin/overview` (active 7/30 days, new users vs previous 30 days, last sign-in buckets, signups per month, sign-in methods, Telegram links, email verification; counts only) and `GET /api/v1/admin/system` (uptime, version, environment, integrations configured as booleans); the Admin page gets KPI cards, a signups chart, breakdown cards and a system status card, with skeletons, retry and refresh
+- Needs: check against real accounts on the preview; backend deploy for the new routes
+
 ## 2026-12-11 · [Frontend] fix(frontend): light/dark theme contrast audit
 - Owner: SNLRLONG
 - Task: Tasks/4-testing/Frontend-theme-contrast.md
