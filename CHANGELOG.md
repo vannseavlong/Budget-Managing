@@ -9,6 +9,13 @@ Merges to `develop` across all projects, newest first. Tags: `[Backend]`/`[Front
 - What changed: Dashboard and Summary use the Tracker's date range picker on the shared period instead of a month picker; spending figures, the Summary list, CSV export and the Telegram report follow the range; income, Plan vs Actual, savings/debt and trends use the month the range ends in, and budget-vs-income is shown only for whole months; Summary compares with the previous period of the same length; Budget keeps its month picker but follows the shared period
 - Needs: visual check on a phone
 
+## 2026-12-11 · [Frontend] feat(frontend): Planner view in the URL, theme switch in account menu, Goals renamed Spend Limits
+- Owner: SNLRLONG
+- Task: Tasks/4-testing/Frontend-planner-view-url.md
+- Branch/PR: feat/planner-view-url · PR to main
+- What changed: the Planner's Day/Week/Month switch writes `?view=day|week|month` (replaceState, no history entry), so a reload or shared link opens the same view; a missing or unknown value falls back to Month. The account menu gets an Appearance submenu (Light, Dark, System). "Goals" is renamed "Spend Limits" in the nav, page, dialogs and toasts (route `/goals` and API unchanged)
+- Needs: none
+
 ## 2026-12-09 · [Frontend] refactor(frontend): shared shadcn form controls
 - Owner: SNLRLONG
 - Task: Tasks/4-testing/Frontend-shadcn-controls.md

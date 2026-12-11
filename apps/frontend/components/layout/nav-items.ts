@@ -26,7 +26,7 @@ export const NAV_ITEMS: NavItem[] = [
   { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
   { name: 'Budget', href: '/budget', icon: Wallet },
   { name: 'Tracker', href: '/tracker', icon: Calendar },
-  { name: 'Goals', href: '/goals', icon: Target },
+  { name: 'Spend Limits', href: '/goals', icon: Target },
   { name: 'Savings', href: '/savings', icon: PiggyBank },
   { name: 'Debts', href: '/debts', icon: HandCoins },
   { name: 'Planner', href: '/planner', icon: CalendarRange },

@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -47,6 +48,23 @@ import type { Plan, PlanPeriod } from '@/types/plans';
 /** Periods the Set plan dialog can switch between. */
 const DIALOG_PERIODS: PlanPeriod[] = ['day', 'week', 'month'];
 
+/** The `?view=` search param keeps the view across reloads and links. */
+const VIEW_PARAM = 'view';
+const DEFAULT_VIEW: PlanPeriod = 'month';
+
+function parseView(value: string | null): PlanPeriod {
+  return value === 'day' || value === 'week' || value === 'month'
+    ? value
+    : DEFAULT_VIEW;
+}
+
+/** Write the view into the URL without a navigation or a history entry. */
+function writeViewParam(view: PlanPeriod) {
+  const url = new URL(window.location.href);
+  url.searchParams.set(VIEW_PARAM, view);
+  window.history.replaceState(window.history.state, '', url);
+}
+
 function endOfDay(date: Date) {
   return new Date(
     date.getFullYear(),
@@ -65,11 +83,27 @@ function startOfToday() {
 }
 
 export default function PlannerPage() {
+  // useSearchParams needs a Suspense boundary to build.
+  return (
+    <Suspense fallback={null}>
+      <PlannerContent />
+    </Suspense>
+  );
+}
+
+function PlannerContent() {
   const today = startOfToday();
   const todayKey = dayKey(today);
   const isDesktop = useMediaQuery('(min-width: 768px)');
 
-  const [view, setView] = useState<PlanPeriod>('month');
+  const viewParam = parseView(useSearchParams().get(VIEW_PARAM));
+  const [view, setViewState] = useState<PlanPeriod>(viewParam);
+  // Follow the URL when it changes underneath us (back/forward, a link).
+  useEffect(() => setViewState(viewParam), [viewParam]);
+  const setView = (next: PlanPeriod) => {
+    setViewState(next);
+    writeViewParam(next);
+  };
   // The one selected day; every view shows the period that contains it, so
   // it carries across view switches.
   const [selected, setSelected] = useState(today);

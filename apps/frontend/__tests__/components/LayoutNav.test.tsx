@@ -26,6 +26,12 @@ jest.mock('@/hooks/useAuth', () => ({
   useAuth: () => ({ user: mockUser, logout }),
 }));
 
+const setTheme = jest.fn();
+let mockTheme = 'system';
+jest.mock('@/components/providers/theme-provider', () => ({
+  useTheme: () => ({ theme: mockTheme, setTheme }),
+}));
+
 /** Radix dropdowns open from the keyboard in jsdom. */
 function openMenu(name: RegExp | string) {
   fireEvent.keyDown(screen.getByRole('button', { name }), { key: 'Enter' });
@@ -35,6 +41,8 @@ beforeEach(() => {
   mockPathname = '/dashboard';
   mockUser = { name: 'Seavlong Vann', email: 'sv@example.com', role: 'user' };
   logout.mockReset();
+  setTheme.mockReset();
+  mockTheme = 'system';
 });
 
 describe('nav-items', () => {
@@ -45,7 +53,7 @@ describe('nav-items', () => {
 
   it('puts every page without a bottom-bar tab in More', () => {
     expect(moreNavItemsFor('user').map((i) => i.name)).toEqual([
-      'Goals',
+      'Spend Limits',
       'Savings',
       'Debts',
       'Planner',
@@ -160,6 +168,24 @@ describe('AccountMenu', () => {
     expect(
       screen.getByRole('menuitem', { name: 'Logout' })
     ).toBeInTheDocument();
+  });
+
+  it('switches the theme from Appearance', async () => {
+    mockTheme = 'dark';
+    render(<AccountMenu variant="sidebar" />);
+    openMenu(/account menu/i);
+    const appearance = await screen.findByRole('menuitem', {
+      name: 'Appearance',
+    });
+    fireEvent.keyDown(appearance, { key: 'ArrowRight' });
+    const dark = await screen.findByRole('menuitemradio', { name: 'Dark' });
+    expect(dark).toHaveAttribute('aria-checked', 'true');
+    expect(
+      screen.getByRole('menuitemradio', { name: 'System' })
+    ).toHaveAttribute('aria-checked', 'false');
+
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Light' }));
+    expect(setTheme).toHaveBeenCalledWith('light');
   });
 
   it('logs out and goes home', async () => {
