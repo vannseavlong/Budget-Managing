@@ -53,7 +53,7 @@ export function DayView({
             <dd
               className={cn(
                 'text-base font-semibold tabular-nums sm:text-lg',
-                hasPlan && left < 0 && 'text-red-600 dark:text-red-400'
+                hasPlan && left < 0 && 'text-destructive'
               )}
             >
               {hasPlan ? formatMoney(Math.abs(left)) : '—'}

@@ -354,7 +354,7 @@ export default function TrackerPage() {
                 This Week
               </CardTitle>
               <div className="h-8 w-8 shrink-0 bg-green-100 dark:bg-green-950/60 rounded-full flex items-center justify-center">
-                <TrendingUp className="h-4 w-4 text-green-600 dark:text-green-400" />
+                <TrendingUp className="h-4 w-4 text-success" />
               </div>
             </CardHeader>
             <CardContent>

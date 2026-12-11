@@ -235,7 +235,7 @@ export function RecurringList({
                   </div>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                     {missingCategory ? (
-                      <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400">
+                      <span className="inline-flex items-center gap-1 text-warning">
                         <AlertTriangle className="h-3.5 w-3.5" />
                         Category deleted: edit to pick one
                       </span>
@@ -244,8 +244,7 @@ export function RecurringList({
                     )}
                     <span
                       className={cn(
-                        state === 'paused' &&
-                          'font-medium text-amber-700 dark:text-amber-400',
+                        state === 'paused' && 'font-medium text-warning',
                         state === 'ended' && 'font-medium'
                       )}
                     >

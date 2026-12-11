@@ -183,7 +183,8 @@ export function TransactionTable({
         {onDelete && (
           <DropdownMenuItem
             onClick={() => onDelete(transaction.id)}
-            className="cursor-pointer text-red-600 focus:text-red-600"
+            variant="destructive"
+            className="cursor-pointer"
           >
             <Trash2 className="h-4 w-4 mr-2" />
             Delete

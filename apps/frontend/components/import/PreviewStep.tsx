@@ -54,8 +54,8 @@ function statusOf(
 
 const TONE_CLASS = {
   muted: 'text-muted-foreground',
-  warn: 'text-amber-700 dark:text-amber-400',
-  error: 'text-red-600 dark:text-red-400',
+  warn: 'text-warning',
+  error: 'text-destructive',
 } as const;
 
 export function PreviewStep({
@@ -151,7 +151,7 @@ export function PreviewStep({
         </div>
       )}
       {categories.length === 0 && (
-        <p className="text-sm text-red-600 dark:text-red-400">
+        <p className="text-sm text-destructive">
           You have no categories yet. Add one on the Categories page first.
         </p>
       )}

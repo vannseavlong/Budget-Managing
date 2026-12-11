@@ -267,9 +267,7 @@ export function PlanVsActualTooltip({ active, payload }: TooltipProps) {
         <p
           className={cn(
             'mt-1 font-medium',
-            diff > 0
-              ? 'text-red-600 dark:text-red-400'
-              : 'text-emerald-600 dark:text-emerald-400'
+            diff > 0 ? 'text-destructive' : 'text-success'
           )}
         >
           {differenceText(point.planned, point.actual as number)}

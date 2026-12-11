@@ -41,9 +41,7 @@ export function LoginCard() {
       router.push('/dashboard');
     } catch (error: any) {
       console.error('Login failed:', error);
-      setError(
-        error?.response?.data?.message || 'Invalid email or password.'
-      );
+      setError(error?.response?.data?.message || 'Invalid email or password.');
     } finally {
       setIsSubmitting(false);
     }
@@ -72,7 +70,7 @@ export function LoginCard() {
       {/* Error Message */}
       {error && (
         <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-md">
-          <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+          <p className="text-sm text-destructive">{error}</p>
         </div>
       )}
 

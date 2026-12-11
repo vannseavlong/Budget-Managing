@@ -300,7 +300,8 @@ export default function GoalsPage() {
                           </DropdownMenuItem>
                           <DropdownMenuItem
                             onClick={() => handleDeleteGoal(goal.id)}
-                            className="cursor-pointer text-red-600 hover:text-red-700"
+                            variant="destructive"
+                            className="cursor-pointer"
                           >
                             <Trash2 className="h-4 w-4 mr-2" />
                             Delete
@@ -359,7 +360,7 @@ export default function GoalsPage() {
                   {/* Exceeded Warning */}
                   {goal.exceeded && (
                     <div className="flex items-center gap-2 p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-lg">
-                      <AlertTriangle className="h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
+                      <AlertTriangle className="h-4 w-4 shrink-0 text-destructive" />
                       <p className="text-sm text-red-700 dark:text-red-400">
                         You&apos;ve exceeded your {goal.period.toLowerCase()}{' '}
                         limit!

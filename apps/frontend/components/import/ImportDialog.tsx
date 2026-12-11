@@ -415,7 +415,7 @@ export function ImportDialog({
               <p
                 id="import-file-error"
                 role="alert"
-                className="text-sm text-red-600 dark:text-red-400"
+                className="text-sm text-destructive"
               >
                 {fileError}
               </p>
@@ -493,7 +493,7 @@ export function ImportDialog({
                 }}
               />
               {body.missingCategory > 0 && (
-                <p className="text-sm text-red-600 dark:text-red-400">
+                <p className="text-sm text-destructive">
                   {body.missingCategory} selected row
                   {body.missingCategory === 1 ? ' needs' : 's need'} a category.
                 </p>

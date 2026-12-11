@@ -255,7 +255,7 @@ function Variance({ value }: { value: number | null }) {
   const over = value < 0;
   return (
     <span
-      className={`inline-flex flex-col items-end leading-tight ${over ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'}`}
+      className={`inline-flex flex-col items-end leading-tight ${over ? 'text-destructive' : 'text-success'}`}
     >
       <span className="tabular-nums">{money(value)}</span>
       <span className="text-[11px]">{over ? 'over' : 'left'}</span>
@@ -292,9 +292,7 @@ function BiggestChangesCard({
             {changes.map((c) => {
               const up = c.change > 0;
               const Icon = up ? ArrowUpRight : ArrowDownRight;
-              const tone = up
-                ? 'text-red-600 dark:text-red-400'
-                : 'text-green-600 dark:text-green-400';
+              const tone = up ? 'text-destructive' : 'text-success';
               return (
                 <li
                   key={c.name}

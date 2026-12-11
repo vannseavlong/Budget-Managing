@@ -214,7 +214,8 @@ export default function CategoriesPage() {
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={() => handleDeleteCategory(category.id)}
-          className="cursor-pointer text-red-600 focus:text-red-600"
+          variant="destructive"
+          className="cursor-pointer"
           disabled={category.transactionCount > 0}
         >
           <Trash2 className="h-4 w-4 mr-2" />
@@ -325,7 +326,7 @@ export default function CategoriesPage() {
                       <span
                         className={`text-sm ${
                           category.transactionCount > 0
-                            ? 'text-green-600 font-medium'
+                            ? 'text-success font-medium'
                             : 'text-muted-foreground'
                         }`}
                       >
