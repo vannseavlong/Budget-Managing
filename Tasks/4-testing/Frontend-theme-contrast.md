@@ -16,7 +16,7 @@ Every page, dialog, menu, chart, toast and form reads well in both light and dar
 ## Gates
 - [x] G1 scope  - [x] G2 static (type-check, prettier)  - [x] G3 tests (full frontend suite 503/503; no new logic)
 - [x] G4 run it: Playwright + Chrome against `next dev` with a mocked API, 11 pages + 14 dialogs/menus/toasts, light and dark, desktop and 390px
-- [ ] G5 code review  - [x] G7 docs sync (no contract change)
+- [x] G5 code review (fresh review, no findings)  - [x] G7 docs sync (no contract change)
 - [x] G8 PR message  - [x] G11 changelog
 - Skipped G6: no auth, data or input handling changed. Skipped G9/G10: not required for T2
 
