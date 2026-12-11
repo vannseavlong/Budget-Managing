@@ -27,6 +27,7 @@ import {
 import { parseAmount, todayDay } from '@/lib/money-format';
 import type { RecurringFrequency, RecurringRule } from '@/types/recurring';
 import { FREQUENCY_LABELS, isDay } from './format';
+import { DatePicker } from '@/components/ui/date-picker';
 
 export interface RecurringRuleFormValues {
   name: string;
@@ -320,12 +321,11 @@ export function RecurringRuleDialog({
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="grid gap-2">
               <Label htmlFor="recurring-start">Start date</Label>
-              <Input
+              <DatePicker
                 id="recurring-start"
-                type="date"
                 value={startDate}
-                onChange={(e) => {
-                  setStartDate(e.target.value);
+                onChange={(day) => {
+                  setStartDate(day);
                   clear('start_date');
                 }}
                 aria-invalid={invalid(errors.start_date, startOk)}
@@ -340,13 +340,14 @@ export function RecurringRuleDialog({
             </div>
             <div className="grid gap-2">
               <Label htmlFor="recurring-end">End date (optional)</Label>
-              <Input
+              <DatePicker
                 id="recurring-end"
-                type="date"
                 value={endDate}
                 min={startOk ? startDate : undefined}
-                onChange={(e) => {
-                  setEndDate(e.target.value);
+                clearable
+                placeholder="No end date"
+                onChange={(day) => {
+                  setEndDate(day);
                   clear('end_date');
                 }}
                 aria-invalid={invalid(errors.end_date, endOk)}

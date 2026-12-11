@@ -3,6 +3,10 @@ import { SWRConfig } from 'swr';
 import { MonthlyIncomeCard } from '../../components/budget/MonthlyIncomeCard';
 import BudgetsService, { type BudgetIncome } from '../../lib/budgets-service';
 import { chooseOption } from '@/test-utils/select';
+import { clearDate, pickDate } from '@/test-utils/date';
+
+// A pending day that stays in the future and inside the picker's years.
+const NEXT_YEAR_DAY = `${new Date().getFullYear() + 1}-12-20`;
 
 jest.mock('../../lib/budgets-service');
 const toast = jest.fn();
@@ -169,7 +173,7 @@ describe('MonthlyIncomeCard', () => {
         source: 'Rent',
         amount: 900,
         status: 'pending',
-        expected_date: '2999-12-20',
+        expected_date: NEXT_YEAR_DAY,
       })
     );
     renderCard();
@@ -183,9 +187,7 @@ describe('MonthlyIncomeCard', () => {
       target: { value: '900' },
     });
     chooseOption(screen.getByLabelText('Status'), 'Pending');
-    fireEvent.change(screen.getByLabelText('Expected date'), {
-      target: { value: '2999-12-20' },
-    });
+    pickDate(screen.getByLabelText('Expected date'), NEXT_YEAR_DAY);
     fireEvent.click(screen.getByRole('button', { name: 'Add income' }));
 
     await waitFor(() =>
@@ -195,7 +197,7 @@ describe('MonthlyIncomeCard', () => {
         amount: 900,
         source: 'Rent',
         status: 'pending',
-        expected_date: '2999-12-20',
+        expected_date: NEXT_YEAR_DAY,
       })
     );
     expect(await screen.findByText('Rent')).toBeInTheDocument();
@@ -232,8 +234,8 @@ describe('MonthlyIncomeCard', () => {
 
     expect(screen.getByLabelText('Edit status')).toHaveTextContent('Pending');
     const date = screen.getByLabelText('Edit expected date');
-    expect(date).toHaveValue('2999-01-15');
-    fireEvent.change(date, { target: { value: '' } });
+    expect(date).toHaveAttribute('data-value', '2999-01-15');
+    clearDate(date);
     fireEvent.click(screen.getByRole('button', { name: 'Save income' }));
 
     await waitFor(() =>

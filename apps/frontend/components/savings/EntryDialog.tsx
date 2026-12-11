@@ -16,6 +16,7 @@ import { Label } from '@/components/ui/label';
 import { usePendingAction } from '@/hooks/usePendingAction';
 import type { SavingsEntry, SavingsEntryType } from '@/types/savings';
 import { formatMoney, parseAmount, todayDay } from './format';
+import { DatePicker } from '@/components/ui/date-picker';
 
 export interface EntryFormValues {
   type: SavingsEntryType;
@@ -165,12 +166,7 @@ export function EntryDialog({
 
           <div className="grid gap-2">
             <Label htmlFor="entry-date">Date</Label>
-            <Input
-              id="entry-date"
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-            />
+            <DatePicker id="entry-date" value={date} onChange={setDate} />
           </div>
 
           <div className="grid gap-2">

@@ -3,6 +3,7 @@ import { RecurringRuleDialog } from '@/components/recurring/RecurringRuleDialog'
 import { RecurringServiceError } from '@/lib/recurring-service';
 import type { RecurringRule } from '@/types/recurring';
 import { chooseOption } from '@/test-utils/select';
+import { pickDate } from '@/test-utils/date';
 
 const categories = [
   { id: 'c1', name: 'Housing' },
@@ -49,9 +50,7 @@ function fillNew() {
     target: { value: '1200' },
   });
   chooseOption(screen.getByLabelText('Category'), 'Housing');
-  fireEvent.change(screen.getByLabelText('Start date'), {
-    target: { value: '2026-12-01' },
-  });
+  pickDate(screen.getByLabelText('Start date'), '2026-12-01');
 }
 
 describe('RecurringRuleDialog', () => {
@@ -78,9 +77,9 @@ describe('RecurringRuleDialog', () => {
   it('shows an end date before the start on the field and blocks saving', () => {
     renderDialog(null);
     fillNew();
-    fireEvent.change(screen.getByLabelText('End date (optional)'), {
-      target: { value: '2026-11-30' },
-    });
+    pickDate(screen.getByLabelText('End date (optional)'), '2026-12-15');
+    // Moving the start past the end makes the end invalid.
+    pickDate(screen.getByLabelText('Start date'), '2026-12-20');
     expect(
       screen.getByText('End date must be on or after the start date')
     ).toBeInTheDocument();
@@ -110,9 +109,7 @@ describe('RecurringRuleDialog', () => {
     expect(onOpenChange).not.toHaveBeenCalledWith(false);
 
     // Editing the field clears its message.
-    fireEvent.change(screen.getByLabelText('Start date'), {
-      target: { value: '2026-12-02' },
-    });
+    pickDate(screen.getByLabelText('Start date'), '2026-12-02');
     expect(
       screen.queryByText('Start date must be within 366 days of today')
     ).toBeNull();
@@ -154,7 +151,10 @@ describe('RecurringRuleDialog', () => {
     expect(screen.getByLabelText('Name')).toHaveValue('Netflix');
     expect(screen.getByLabelText('Amount')).toHaveValue(15.49);
     expect(screen.getByLabelText('Category')).toHaveTextContent('Fun');
-    expect(screen.getByLabelText('Start date')).toHaveValue('2026-01-15');
+    expect(screen.getByLabelText('Start date')).toHaveAttribute(
+      'data-value',
+      '2026-01-15'
+    );
     expect(screen.getByRole('button', { name: 'Monthly' })).toHaveAttribute(
       'aria-pressed',
       'true'

@@ -16,6 +16,7 @@ import { usePendingAction } from '@/hooks/usePendingAction';
 import { isDuplicateNameError } from '@/lib/savings-service';
 import type { SavingsGoal } from '@/types/savings';
 import { parseAmount } from './format';
+import { DatePicker } from '@/components/ui/date-picker';
 
 export interface GoalFormValues {
   name: string;
@@ -167,23 +168,13 @@ export function GoalDialog({
 
           <div className="grid gap-2">
             <Label htmlFor="pot-date">Target date (optional)</Label>
-            <div className="flex gap-2">
-              <Input
-                id="pot-date"
-                type="date"
-                value={targetDate}
-                onChange={(e) => setTargetDate(e.target.value)}
-              />
-              {targetDate && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setTargetDate('')}
-                >
-                  Clear
-                </Button>
-              )}
-            </div>
+            <DatePicker
+              id="pot-date"
+              value={targetDate}
+              onChange={setTargetDate}
+              clearable
+              placeholder="No target date"
+            />
           </div>
 
           <DialogFooter>

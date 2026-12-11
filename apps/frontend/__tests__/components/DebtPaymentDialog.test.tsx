@@ -28,7 +28,8 @@ describe('PaymentDialog', () => {
     expect(screen.getByText(/\$7,400 left/)).toBeInTheDocument();
     const today = new Date();
     const pad = (n: number) => String(n).padStart(2, '0');
-    expect(screen.getByLabelText('Date')).toHaveValue(
+    expect(screen.getByLabelText('Date')).toHaveAttribute(
+      'data-value',
       `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`
     );
 
