@@ -2,11 +2,11 @@
 
 Merges to `develop` across all projects, newest first. Tags: `[Backend]`/`[Frontend]`, plus `[Cross]` for work that spans projects. Format and rules: `Tasks/README.md`.
 
-## 2026-12-11 · [Frontend] feat(frontend): keep the Planner view in the URL
+## 2026-12-11 · [Frontend] feat(frontend): Planner view in the URL, theme switch in account menu, Goals renamed Spend Limits
 - Owner: SNLRLONG
 - Task: Tasks/4-testing/Frontend-planner-view-url.md
 - Branch/PR: feat/planner-view-url · PR to main
-- What changed: the Planner's Day/Week/Month switch writes `?view=day|week|month` (replaceState, no history entry), so a reload or shared link opens the same view; a missing or unknown value falls back to Month
+- What changed: the Planner's Day/Week/Month switch writes `?view=day|week|month` (replaceState, no history entry), so a reload or shared link opens the same view; a missing or unknown value falls back to Month. The account menu gets an Appearance submenu (Light, Dark, System). "Goals" is renamed "Spend Limits" in the nav, page, dialogs and toasts (route `/goals` and API unchanged)
 - Needs: none
 
 ## 2026-12-09 · [Frontend] refactor(frontend): shared shadcn form controls
