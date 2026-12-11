@@ -32,7 +32,7 @@ interface Goal {
   alertThresholds: number[];
   status: 'Over Budget' | 'On Track' | 'Under Budget';
   exceeded?: boolean;
-  goalType: 'Daily Goal' | 'Weekly Goal' | 'Monthly Goal';
+  goalType: 'Daily Limit' | 'Weekly Limit' | 'Monthly Limit';
 }
 
 interface EditGoalDialogProps {
@@ -95,18 +95,20 @@ export function EditGoalDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Edit Goal</DialogTitle>
-          <DialogDescription>Update your goal details below.</DialogDescription>
+          <DialogTitle>Edit Spend Limit</DialogTitle>
+          <DialogDescription>
+            Update your spend limit details below.
+          </DialogDescription>
         </DialogHeader>
 
         <div className="grid gap-4 py-4">
           <div className="grid gap-2">
-            <Label htmlFor="goalName">Goal Name</Label>
+            <Label htmlFor="goalName">Name</Label>
             <Input
               id="goalName"
               value={goalName}
               onChange={(e) => setGoalName(e.target.value)}
-              placeholder="Enter goal name"
+              placeholder="Enter a name"
             />
           </div>
 

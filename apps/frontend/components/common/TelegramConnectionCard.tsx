@@ -218,7 +218,7 @@ export function TelegramConnectionCard() {
               <li>• Daily/weekly budget summaries</li>
               <li>• Overspending alerts</li>
               <li>• Quick expense logging via chat</li>
-              <li>• Goal progress notifications</li>
+              <li>• Spend limit alerts</li>
             </ul>
           </div>
 

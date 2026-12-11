@@ -53,7 +53,7 @@ describe('nav-items', () => {
 
   it('puts every page without a bottom-bar tab in More', () => {
     expect(moreNavItemsFor('user').map((i) => i.name)).toEqual([
-      'Goals',
+      'Spend Limits',
       'Savings',
       'Debts',
       'Planner',
