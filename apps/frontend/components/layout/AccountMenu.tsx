@@ -1,19 +1,41 @@
 'use client';
 
 import Link from 'next/link';
-import { ChevronsUpDown, LogOut, ShieldCheck, User } from 'lucide-react';
+import {
+  ChevronsUpDown,
+  LogOut,
+  Monitor,
+  Moon,
+  Palette,
+  ShieldCheck,
+  Sun,
+  User,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
 import { usePendingAction } from '@/hooks/usePendingAction';
+import { useTheme } from '@/components/providers/theme-provider';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+
+const THEMES = [
+  { value: 'light', label: 'Light', icon: Sun },
+  { value: 'dark', label: 'Dark', icon: Moon },
+  { value: 'system', label: 'System', icon: Monitor },
+] as const;
+type ThemeChoice = (typeof THEMES)[number]['value'];
 
 export function initialsOf(name?: string | null): string {
   if (!name) return 'U';
@@ -36,9 +58,13 @@ interface AccountMenuProps {
   className?: string;
 }
 
-/** Account menu: who is signed in, Profile, Admin (admins) and Logout. */
+/**
+ * Account menu: who is signed in, Profile, Admin (admins), Appearance
+ * (Light, Dark or System theme) and Logout.
+ */
 export function AccountMenu({ variant, className }: AccountMenuProps) {
   const { user, logout } = useAuth();
+  const { theme, setTheme } = useTheme();
 
   const [handleLogout, loggingOut] = usePendingAction(async () => {
     try {
@@ -138,6 +164,29 @@ export function AccountMenu({ variant, className }: AccountMenuProps) {
             </Link>
           </DropdownMenuItem>
         )}
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger className="cursor-pointer">
+            <Palette />
+            <span>Appearance</span>
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent>
+            <DropdownMenuRadioGroup
+              value={theme}
+              onValueChange={(value) => setTheme(value as ThemeChoice)}
+            >
+              {THEMES.map(({ value, label, icon: Icon }) => (
+                <DropdownMenuRadioItem
+                  key={value}
+                  value={value}
+                  className="cursor-pointer"
+                >
+                  <Icon />
+                  <span>{label}</span>
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
         <DropdownMenuSeparator />
         <DropdownMenuItem
           disabled={loggingOut}
