@@ -39,6 +39,7 @@ import {
 } from '@/hooks/useIncomes';
 import { usePendingAction, usePendingIds } from '@/hooks/usePendingAction';
 import { errorMessage, useToast } from '@/hooks/useToast';
+import { DatePicker } from '@/components/ui/date-picker';
 
 interface MonthlyIncomeCardProps {
   year: number;
@@ -349,10 +350,10 @@ export function MonthlyIncomeCard({ year, month }: MonthlyIncomeCardProps) {
                           {editStatus === 'pending' && (
                             <label className="flex min-w-0 basis-full items-center gap-2 text-sm text-muted-foreground sm:basis-0 sm:flex-1">
                               <span className="shrink-0">Expected</span>
-                              <Input
-                                type="date"
+                              <DatePicker
                                 value={editDate}
-                                onChange={(e) => setEditDate(e.target.value)}
+                                onChange={setEditDate}
+                                clearable
                                 aria-label="Edit expected date"
                                 disabled={busy}
                               />
@@ -515,10 +516,10 @@ export function MonthlyIncomeCard({ year, month }: MonthlyIncomeCardProps) {
                 {status === 'pending' && (
                   <label className="flex min-w-0 basis-full items-center gap-2 text-sm text-muted-foreground sm:basis-0 sm:flex-1">
                     <span className="shrink-0">Expected</span>
-                    <Input
-                      type="date"
+                    <DatePicker
                       value={expectedDate}
-                      onChange={(e) => setExpectedDate(e.target.value)}
+                      onChange={setExpectedDate}
+                      clearable
                       aria-label="Expected date"
                       disabled={adding}
                     />
