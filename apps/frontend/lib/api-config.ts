@@ -95,6 +95,8 @@ export const API_ENDPOINTS = {
   // Admin-only endpoints
   ADMIN: {
     STATS: `${API_BASE_URL}/api/v1/admin/stats`,
+    OVERVIEW: `${API_BASE_URL}/api/v1/admin/overview`,
+    SYSTEM: `${API_BASE_URL}/api/v1/admin/system`,
   },
 
   // Spending plans (planner calendar)
