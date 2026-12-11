@@ -10,9 +10,9 @@ import {
 } from '@/lib/date-range';
 
 /**
- * The period shared by Tracker and Dashboard. Defaults to this month and is
- * kept in sessionStorage, so a reload keeps it and a new session starts
- * again at this month.
+ * The period shared by Tracker, Dashboard, Summary and Budget. Defaults to
+ * this month and is kept in sessionStorage, so a reload keeps it and a new
+ * session starts again at this month.
  */
 export interface PeriodContextValue {
   period: DateRangeValue;

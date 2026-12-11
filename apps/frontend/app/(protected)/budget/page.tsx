@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import useBudget from '@/hooks/useBudget';
 import { useCategories } from '@/hooks/useCategories';
@@ -23,6 +23,11 @@ import { BudgetTable } from '@/components/common/BudgetTable';
 import { EditBudgetItemDialog } from '@/components/common/EditBudgetItemDialog';
 import { MonthlyIncomeCard } from '@/components/budget/MonthlyIncomeCard';
 import { MonthYearPicker } from '@/components/common/MonthYearPicker';
+import { usePeriod } from '@/hooks/usePeriod';
+import {
+  monthOfPeriod,
+  periodForMonth,
+} from '@/components/providers/period-provider';
 import { SendToTelegramButton } from '@/components/budget/SendToTelegramButton';
 import {
   CopyBudgetDialog,
@@ -41,14 +46,13 @@ interface BudgetItem {
 
 export default function BudgetPage() {
   const { user } = useAuth();
-  // Selected month/year, shared shape with the dashboard's MonthYearPicker
-  const [selectedMonth, setSelectedMonth] = useState<{
-    year: number;
-    month: number;
-  }>(() => {
-    const now = new Date();
-    return { year: now.getFullYear(), month: now.getMonth() + 1 };
-  });
+  // A budget is a monthly plan, so this page keeps a month picker, but it
+  // reads and writes the period shared with Tracker, Dashboard and Summary:
+  // a range that is not a whole month opens the month it ends in.
+  const { period, setPeriod } = usePeriod();
+  const selectedMonth = useMemo(() => monthOfPeriod(period), [period]);
+  const setSelectedMonth = (next: { year: number; month: number }) =>
+    setPeriod(periodForMonth(next.year, next.month));
   const { year, month } = selectedMonth;
   const {
     budget,

@@ -1,16 +1,22 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
 import { useTransactions } from '@/hooks/useTransactions';
 import {
-  transactionsInMonth,
+  transactionsInRange,
   totalAmount,
   categoryBreakdown,
-  monthLabel,
-  currentMonthOption,
 } from '@/lib/transaction-stats';
+import { usePeriod } from '@/hooks/usePeriod';
+import { monthOfPeriod } from '@/components/providers/period-provider';
+import {
+  type DateRangeValue,
+  periodLabel,
+  previousRange,
+  wholeMonthOf,
+} from '@/lib/date-range';
 import { useIncomeSum } from '@/hooks/useIncomes';
 import { usePendingAction } from '@/hooks/usePendingAction';
 import { errorMessage, useToast } from '@/hooks/useToast';
@@ -19,7 +25,7 @@ import { QueryError } from '@/components/common/QueryError';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
-import { MonthYearPicker } from '@/components/common/MonthYearPicker';
+import { DateRangePicker } from '@/components/common/DateRangePicker';
 import { SummaryTrends } from '@/components/summary/SummaryTrends';
 import {
   Download,
@@ -54,8 +60,15 @@ export default function SummaryPage() {
   const { toast } = useToast();
   const router = useRouter();
 
-  const [selected, setSelected] = useState(() => currentMonthOption());
+  // Shared with Tracker and Dashboard. Spending follows the range; income
+  // and the trends are monthly, so they use the month the range ends in,
+  // and the budget cards only compare when the range is a whole month.
+  const { period, setPeriod } = usePeriod();
+  const selected = useMemo(() => monthOfPeriod(period), [period]);
+  const isWholeMonth = wholeMonthOf(period) !== null;
+  const label = periodLabel(period);
   const [currentPage, setCurrentPage] = useState(1);
+  useEffect(() => setCurrentPage(1), [period]);
   const itemsPerPage = 10;
   const {
     total: incomeSum,
@@ -65,16 +78,18 @@ export default function SummaryPage() {
   } = useIncomeSum(selected.year, selected.month);
 
   const monthTransactions = useMemo(
-    () => transactionsInMonth(transactions, selected.year, selected.month),
-    [transactions, selected]
+    () => transactionsInRange(transactions, period),
+    [transactions, period]
   );
 
-  const lastMonthTotal = useMemo(() => {
-    const prev = new Date(selected.year, selected.month - 2, 1);
-    return totalAmount(
-      transactionsInMonth(transactions, prev.getFullYear(), prev.getMonth() + 1)
-    );
-  }, [transactions, selected]);
+  // Same-length period just before (the month before for a whole month);
+  // null for All time, which has nothing to compare with.
+  const previous = useMemo(() => previousRange(period), [period]);
+  const lastMonthTotal = useMemo(
+    () =>
+      previous ? totalAmount(transactionsInRange(transactions, previous)) : 0,
+    [transactions, previous]
+  );
 
   const totalSpent = totalAmount(monthTransactions);
   const activeDays = new Set(
@@ -88,7 +103,10 @@ export default function SummaryPage() {
         ? 100
         : 0;
 
-  const hasBudget = incomeSum !== undefined && incomeSum > 0;
+  const hasBudget = isWholeMonth && incomeSum !== undefined && incomeSum > 0;
+  const noBudgetNote = isWholeMonth
+    ? 'Set an income for this month to track this'
+    : 'Budgets are monthly. Pick a month to compare.';
   const remaining = hasBudget ? (incomeSum as number) - totalSpent : null;
   const percentOfBudget = hasBudget
     ? (totalSpent / (incomeSum as number)) * 100
@@ -130,7 +148,7 @@ export default function SummaryPage() {
     );
     const link = document.createElement('a');
     link.href = url;
-    link.download = `transactions-${selected.year}-${String(selected.month).padStart(2, '0')}.csv`;
+    link.download = `transactions-${exportSuffix(period)}.csv`;
     link.click();
     URL.revokeObjectURL(url);
     toast({
@@ -142,7 +160,7 @@ export default function SummaryPage() {
   const [handleSendToTelegram, sendingToTelegram] = usePendingAction(
     async () => {
       const lines = [
-        `<b>📊 Spending Summary - ${selected.label}</b>`,
+        `<b>📊 Spending Summary - ${label}</b>`,
         '',
         `<b>Total Spent:</b> $${totalSpent.toFixed(2)}`,
         hasBudget
@@ -163,6 +181,9 @@ export default function SummaryPage() {
         const result = await sendTelegramReport(lines.join('\n'), {
           month: selected.month,
           year: selected.year,
+          ...(period.preset === 'all'
+            ? {}
+            : { from: dayKey(period.from), to: dayKey(period.to) }),
         });
         if (result === 'not_connected') {
           toast({
@@ -175,7 +196,7 @@ export default function SummaryPage() {
         }
         toast({
           title: 'Sent to Telegram',
-          description: `Your ${selected.label} summary has been sent.`,
+          description: `Your ${label} summary has been sent.`,
         });
       } catch (err) {
         toast({
@@ -209,15 +230,7 @@ export default function SummaryPage() {
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <MonthYearPicker
-            value={selected}
-            onChange={(next) => {
-              if (!next) return;
-              const { year, month } = next;
-              setSelected({ year, month, label: monthLabel(year, month) });
-              setCurrentPage(1);
-            }}
-          />
+          <DateRangePicker value={period} onChange={setPeriod} align="end" />
         </div>
       </div>
 
@@ -245,7 +258,9 @@ export default function SummaryPage() {
                 <p className="text-xs text-muted-foreground">
                   {percentOfBudget !== null
                     ? `${percentOfBudget.toFixed(1)}% of budget`
-                    : 'No budget set for this month'}
+                    : isWholeMonth
+                      ? 'No budget set for this month'
+                      : 'Budgets are monthly'}
                 </p>
               </CardContent>
             </Card>
@@ -265,7 +280,7 @@ export default function SummaryPage() {
                 </div>
                 <p className="text-xs text-muted-foreground">
                   {remaining === null
-                    ? 'Set an income for this month to track this'
+                    ? noBudgetNote
                     : remaining < 0
                       ? 'Over budget'
                       : 'Under budget'}
@@ -293,7 +308,7 @@ export default function SummaryPage() {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-0 sm:pb-2">
                 <CardTitle className="truncate text-xs sm:text-sm font-medium">
-                  vs Last Month
+                  {isWholeMonth ? 'vs Last Month' : 'vs Previous Period'}
                 </CardTitle>
                 {vsLastMonthPct >= 0 ? (
                   <TrendingUp className="h-4 w-4 text-red-600" />
@@ -305,11 +320,21 @@ export default function SummaryPage() {
                 <div
                   className={`truncate text-xl sm:text-2xl font-bold tabular-nums ${vsLastMonthPct >= 0 ? 'text-red-600' : 'text-green-600'}`}
                 >
-                  {vsLastMonthPct >= 0 ? '↗' : '↘'}{' '}
-                  {Math.abs(vsLastMonthPct).toFixed(1)}%
+                  {previous ? (
+                    <>
+                      {vsLastMonthPct >= 0 ? '↗' : '↘'}{' '}
+                      {Math.abs(vsLastMonthPct).toFixed(1)}%
+                    </>
+                  ) : (
+                    '—'
+                  )}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {vsLastMonthPct >= 0 ? 'Increase' : 'Decrease'}
+                  {!previous
+                    ? 'Nothing to compare for all time'
+                    : vsLastMonthPct >= 0
+                      ? 'Increase'
+                      : 'Decrease'}
                 </p>
               </CardContent>
             </Card>
@@ -326,7 +351,7 @@ export default function SummaryPage() {
             <CardContent className="space-y-4">
               {categories.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  No spending recorded for {selected.label}.
+                  No spending recorded for {label}.
                 </p>
               ) : (
                 categories.map((category, index) => (
@@ -408,7 +433,7 @@ export default function SummaryPage() {
               <div className="divide-y">
                 {currentTransactions.length === 0 ? (
                   <div className="py-8 text-center text-sm text-muted-foreground">
-                    No transactions for {selected.label}.
+                    No transactions for {label}.
                   </div>
                 ) : (
                   currentTransactions.map((transaction) => (
@@ -523,9 +548,8 @@ export default function SummaryPage() {
                     `You're using ${percentOfBudget.toFixed(1)}% of your budget. `}
                   {categories[0] &&
                     `Your biggest expense is ${categories[0].name} at $${categories[0].amount.toFixed(2)}. `}
-                  Your spending{' '}
-                  {vsLastMonthPct >= 0 ? 'increased' : 'decreased'} by{' '}
-                  {Math.abs(vsLastMonthPct).toFixed(1)}% compared to last month.
+                  {previous &&
+                    `Your spending ${vsLastMonthPct >= 0 ? 'increased' : 'decreased'} by ${Math.abs(vsLastMonthPct).toFixed(1)}% compared to ${isWholeMonth ? 'last month' : 'the previous period'}.`}
                 </p>
               </div>
             </div>
@@ -534,6 +558,18 @@ export default function SummaryPage() {
       )}
     </div>
   );
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const dayKey = (d: Date) =>
+  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+/** CSV file name part: `2026-12` for a month, else the days or `all-time`. */
+function exportSuffix(period: DateRangeValue): string {
+  if (period.preset === 'all') return 'all-time';
+  const whole = wholeMonthOf(period);
+  if (whole) return `${whole.year}-${pad(whole.month)}`;
+  return `${dayKey(period.from)}_${dayKey(period.to)}`;
 }
 
 function SummarySkeleton() {

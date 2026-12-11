@@ -4,10 +4,12 @@ import {
   formatTrigger,
   isInRange,
   monthRange,
+  periodLabel,
+  previousRange,
   presetRange,
   wholeMonthOf,
 } from '@/lib/date-range';
-import { startOfPeriod } from '@/lib/transaction-stats';
+import { startOfPeriod, transactionsInRange } from '@/lib/transaction-stats';
 
 const d = (y: number, m: number, day: number) => new Date(y, m - 1, day);
 const NOW = new Date(2026, 11, 8, 15, 30); // Tue 8 Dec 2026, 15:30
@@ -121,5 +123,62 @@ describe('startOfPeriod weekly', () => {
     expect(startOfPeriod('weekly', new Date(2026, 11, 7, 9))).toEqual(
       d(2026, 12, 7)
     );
+  });
+});
+
+describe('previousRange', () => {
+  it('is the month before for a whole month, across the year boundary', () => {
+    const prev = previousRange(monthRange(2026, 1));
+    expect(prev).toEqual({
+      preset: 'custom',
+      from: new Date(2025, 11, 1),
+      to: new Date(2025, 11, 31),
+    });
+  });
+
+  it('is the same number of days right before any other range', () => {
+    const prev = previousRange({
+      preset: 'last-7',
+      from: new Date(2026, 2, 1),
+      to: new Date(2026, 2, 7),
+    });
+    expect(prev).toEqual({
+      preset: 'custom',
+      from: new Date(2026, 1, 22),
+      to: new Date(2026, 1, 28),
+    });
+  });
+
+  it('has nothing before all time', () => {
+    expect(previousRange(presetRange('all'))).toBeNull();
+  });
+});
+
+describe('periodLabel', () => {
+  it('names months, all time, and other ranges', () => {
+    expect(periodLabel(monthRange(2026, 12))).toBe('December 2026');
+    expect(periodLabel(presetRange('all'))).toBe('all time');
+    expect(
+      periodLabel({
+        preset: 'custom',
+        from: new Date(2026, 11, 1),
+        to: new Date(2026, 11, 8),
+      })
+    ).toBe('01 Dec, 2026 - 08 Dec, 2026');
+  });
+});
+
+describe('transactionsInRange', () => {
+  const tx = (id: string, date: string) =>
+    ({ id, name: id, amount: 1, date }) as never;
+  const list = [tx('a', '2026-11-30T23:00:00'), tx('b', '2026-12-01T00:10:00')];
+
+  it('keeps inclusive local days, and everything for all time', () => {
+    expect(
+      transactionsInRange(list, monthRange(2026, 12)).map(
+        (t: { id: string }) => t.id
+      )
+    ).toEqual(['b']);
+    expect(transactionsInRange(list, presetRange('all'))).toHaveLength(2);
   });
 });

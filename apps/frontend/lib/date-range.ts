@@ -143,3 +143,39 @@ export function formatSummary(from: Date | null, to: Date | null): string {
       : `${md(from)}, ${from.getFullYear()}`;
   return `${left} – ${md(end)}, ${end.getFullYear()} · ${unit}`;
 }
+
+/**
+ * The period just before `range`, for "vs previous period" comparisons:
+ * the month before for a whole month, otherwise the same number of days
+ * ending the day before `from`. All time has no previous period.
+ */
+export function previousRange(range: DateRangeValue): DateRangeValue | null {
+  if (range.preset === 'all') return null;
+  const whole = wholeMonthOf(range);
+  if (whole) {
+    return {
+      preset: 'custom',
+      from: new Date(whole.year, whole.month - 2, 1),
+      to: new Date(whole.year, whole.month - 1, 0),
+    };
+  }
+  const days = countDays(range.from, range.to);
+  return {
+    preset: 'custom',
+    from: addDays(range.from, -days),
+    to: addDays(range.from, -1),
+  };
+}
+
+/** Short name for a period in sentences: `December 2026`, `all time`, or the range. */
+export function periodLabel(range: DateRangeValue): string {
+  if (range.preset === 'all') return 'all time';
+  const whole = wholeMonthOf(range);
+  if (whole) {
+    return new Date(whole.year, whole.month - 1, 1).toLocaleDateString(
+      'en-US',
+      { month: 'long', year: 'numeric' }
+    );
+  }
+  return formatTrigger(range);
+}
