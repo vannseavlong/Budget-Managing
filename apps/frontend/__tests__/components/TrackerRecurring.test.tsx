@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { PeriodProvider } from '@/components/providers/period-provider';
 import TrackerPage from '@/app/(protected)/tracker/page';
 import { chooseOption } from '@/test-utils/select';
+import { pickDate } from '@/test-utils/date';
 
 const createTransaction = jest.fn();
 const createRule = jest.fn();
@@ -93,9 +94,7 @@ describe('Tracker Repeat option', () => {
     });
     renderTracker();
     await fillForm('monthly');
-    fireEvent.change(screen.getByLabelText('Starts on'), {
-      target: { value: '2026-12-05' },
-    });
+    pickDate(screen.getByLabelText('Starts on'), '2026-12-05');
     fireEvent.click(screen.getByRole('button', { name: /Add Recurring/ }));
 
     await waitFor(() => expect(runDue).toHaveBeenCalled());

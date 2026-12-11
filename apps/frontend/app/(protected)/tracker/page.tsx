@@ -49,6 +49,7 @@ import {
 import { shortDayLabel, timestampForDay, todayDay } from '@/lib/money-format';
 import { recurringErrorMessage } from '@/lib/recurring-service';
 import type { RecurringFrequency } from '@/types/recurring';
+import { DatePicker } from '@/components/ui/date-picker';
 
 type Repeat = 'none' | RecurringFrequency;
 
@@ -496,11 +497,10 @@ export default function TrackerPage() {
               <label htmlFor="entryDate" className="text-sm font-medium">
                 {repeat !== 'none' ? 'Starts on' : 'Date'}
               </label>
-              <Input
+              <DatePicker
                 id="entryDate"
-                type="date"
                 value={entryDate}
-                onChange={(e) => setEntryDate(e.target.value)}
+                onChange={setEntryDate}
                 disabled={isSubmitting}
                 aria-invalid={isDay(entryDate) ? undefined : true}
               />

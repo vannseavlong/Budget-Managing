@@ -3,6 +3,7 @@ import { PeriodProvider } from '@/components/providers/period-provider';
 import TrackerPage from '@/app/(protected)/tracker/page';
 import { shortDayLabel, timestampForDay, todayDay } from '@/lib/money-format';
 import { chooseOption } from '@/test-utils/select';
+import { pickDate } from '@/test-utils/date';
 
 const createTransaction = jest.fn();
 const createRule = jest.fn();
@@ -107,7 +108,10 @@ describe('Tracker Date field', () => {
   it('defaults to today and adds to today without a day note', async () => {
     createTransaction.mockResolvedValue({ id: 't1' });
     renderTracker();
-    expect(screen.getByLabelText('Date')).toHaveValue(todayDay());
+    expect(screen.getByLabelText('Date')).toHaveAttribute(
+      'data-value',
+      todayDay()
+    );
     await fillForm();
     fireEvent.click(screen.getByRole('button', { name: /Add Transaction/ }));
 
@@ -125,9 +129,7 @@ describe('Tracker Date field', () => {
     renderTracker();
     await fillForm();
     const day = yesterday();
-    fireEvent.change(screen.getByLabelText('Date'), {
-      target: { value: day },
-    });
+    pickDate(screen.getByLabelText('Date'), day);
     fireEvent.click(screen.getByRole('button', { name: /Add Transaction/ }));
 
     await waitFor(() => expect(createTransaction).toHaveBeenCalled());
@@ -140,16 +142,17 @@ describe('Tracker Date field', () => {
       description: `Added to ${shortDayLabel(day)}`,
     });
     // Ready for the next one: back to today.
-    expect(screen.getByLabelText('Date')).toHaveValue(todayDay());
+    expect(screen.getByLabelText('Date')).toHaveAttribute(
+      'data-value',
+      todayDay()
+    );
   });
 
-  it('disables Add while the date is empty', async () => {
+  it('keeps the date required: the picker has no Clear', async () => {
     renderTracker();
-    await fillForm();
-    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '' } });
-    expect(
-      screen.getByRole('button', { name: /Add Transaction/ })
-    ).toBeDisabled();
+    fireEvent.click(screen.getByLabelText('Date'));
+    expect(screen.getByRole('button', { name: 'Today' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull();
   });
 
   it('becomes the start date when Repeat is set', async () => {
@@ -157,6 +160,9 @@ describe('Tracker Date field', () => {
     expect(screen.getByLabelText('Date')).toBeInTheDocument();
     chooseOption(screen.getByLabelText('Repeat'), 'Monthly');
     expect(screen.queryByLabelText('Date')).toBeNull();
-    expect(screen.getByLabelText('Starts on')).toHaveValue(todayDay());
+    expect(screen.getByLabelText('Starts on')).toHaveAttribute(
+      'data-value',
+      todayDay()
+    );
   });
 });

@@ -16,6 +16,7 @@ import { Label } from '@/components/ui/label';
 import { usePendingAction } from '@/hooks/usePendingAction';
 import { formatMoney, parseAmount, todayDay } from '@/lib/money-format';
 import type { DebtPayment } from '@/types/debts';
+import { DatePicker } from '@/components/ui/date-picker';
 
 export interface PaymentFormValues {
   amount: number;
@@ -128,12 +129,7 @@ export function PaymentDialog({
 
           <div className="grid gap-2">
             <Label htmlFor="payment-date">Date</Label>
-            <Input
-              id="payment-date"
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-            />
+            <DatePicker id="payment-date" value={date} onChange={setDate} />
           </div>
 
           <div className="grid gap-2">

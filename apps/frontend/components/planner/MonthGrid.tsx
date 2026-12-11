@@ -106,13 +106,13 @@ export function MonthGrid({
                     'relative flex w-full flex-col items-stretch gap-0.5 p-1.5 text-left outline-none transition-colors hover:bg-accent/60 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring',
                     compact ? 'h-14' : 'h-24 lg:h-28',
                     isSelected && 'bg-accent',
-                    isToday && 'ring-2 ring-inset ring-primary'
+                    isToday && 'ring-1 ring-inset ring-primary/30'
                   )}
                 >
                   <span
                     className={cn(
                       'text-xs font-medium',
-                      isToday ? 'text-primary' : 'text-foreground'
+                      isToday ? 'font-semibold text-primary' : 'text-foreground'
                     )}
                   >
                     {date.getDate()}

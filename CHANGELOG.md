@@ -9,6 +9,19 @@ Merges to `develop` across all projects, newest first. Tags: `[Backend]`/`[Front
 - What changed: new `success` and `warning` theme tokens and `color-scheme` per theme (native date/file inputs and scrollbars follow dark mode); Budget "Spent" buttons were dark-on-dark in dark mode and now use button variants; menu Delete items use the destructive variant; Summary KPIs, trend icons and "Send to Telegram" drop hard-coded red/green/blue, and its category dots use the chart palette so they match the trends chart; donut slices are separated by the card colour instead of white; toasts use the popover surface; loading spinners use the primary colour; paired `red/green/amber` text classes moved onto the tokens
 - Needs: visual check on a phone in both themes
 
+## 2026-12-11 · [Frontend] feat(frontend): shadcn date picker on every date field
+- Owner: SNLRLONG
+- Task: Tasks/4-testing/Frontend-shadcn-date-picker.md
+- Branch/PR: feat/shadcn-date-picker · PR to main
+- What changed: new shared `DatePicker` (`components/ui/date-picker.tsx`: shadcn `Calendar` in a `Popover`, month/year picked from shadcn `Select`, Today and optional Clear) replaces every native date input: Tracker Date / Starts on, recurring start and end, income expected date (add and edit), savings entry and target dates, debt payment date. The shared `Calendar` nav bar no longer blocks clicks on the caption dropdowns
+- Needs: check on a real phone (light + dark)
+## 2026-12-11 · [Frontend] fix(frontend): softer today outline in the Planner
+- Owner: SNLRLONG
+- Task: Tasks/4-testing/Frontend-planner-today-ring.md
+- Branch/PR: fix/planner-today-ring · PR to main
+- What changed: today's cell in the Planner Month and Week views uses a 1px outline at 30% of the primary colour instead of a 2px full-strength one (near-white in dark mode); the Month day number is bold for today so it still stands out
+- Needs: visual check in light and dark
+
 ## 2026-12-11 · [Frontend] feat(frontend): date range picker on Dashboard and Summary
 - Owner: SNLRLONG
 - Task: Tasks/4-testing/Frontend-date-range-everywhere.md
