@@ -12,7 +12,10 @@ jest.mock('../src/middleware/auth', () => ({
   },
 }));
 jest.mock('../src/services/admin/overview', () => ({
-  getAdminOverview: jest.fn(async () => ({ totals: { totalUsers: 2 } })),
+  getAdminOverview: jest.fn(async () => ({
+    totals: { totalUsers: 2 },
+    registryReadMs: 5,
+  })),
 }));
 jest.mock('../src/services/sheetDb/adminStats', () => ({
   getUserStats: jest.fn(),
@@ -43,6 +46,18 @@ describe('admin routes', () => {
     expect(res.status).toBe(200);
     expect(res.body.data.totals.totalUsers).toBe(2);
     expect(typeof res.body.data.registryReadMs).toBe('number');
+  });
+
+  it('does not leak internal error text', async () => {
+    const { getAdminOverview } = jest.requireMock(
+      '../src/services/admin/overview'
+    );
+    getAdminOverview.mockRejectedValueOnce(new Error('sheet 1AbC not found'));
+    const res = await request(app)
+      .get('/api/v1/admin/overview')
+      .set('x-role', 'admin');
+    expect(res.status).toBe(500);
+    expect(JSON.stringify(res.body)).not.toContain('1AbC');
   });
 
   it('reports integrations as booleans only', async () => {

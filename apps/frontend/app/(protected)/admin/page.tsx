@@ -259,10 +259,20 @@ export default function AdminPage() {
 
       {overview.loading ? (
         <OverviewSkeleton />
-      ) : overview.error || !overview.overview ? (
-        <QueryError message={overview.error} onRetry={overview.refresh} />
+      ) : overview.overview ? (
+        <>
+          {overview.error && (
+            <p
+              role="status"
+              className="rounded-md border border-border bg-muted px-3 py-2 text-sm text-muted-foreground"
+            >
+              Couldn&apos;t refresh. Showing the stats from {updatedAt}.
+            </p>
+          )}
+          <OverviewSections overview={overview.overview} />
+        </>
       ) : (
-        <OverviewSections overview={overview.overview} />
+        <QueryError message={overview.error} onRetry={overview.refresh} />
       )}
 
       <AdminSystemCard

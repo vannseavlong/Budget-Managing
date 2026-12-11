@@ -72,13 +72,23 @@ export function AdminSystemCard({
   error,
   registryReadMs,
 }: AdminSystemCardProps) {
-  const apiTone = error
-    ? 'destructive'
-    : system
-      ? latencyStatus(system.responseMs) === 'slow'
+  // `error` with `system` still set means a refresh failed after an
+  // earlier success: show the last status as stale, not as an outage.
+  const stale = Boolean(error && system);
+  const apiTone: 'success' | 'warning' | 'destructive' =
+    error && !system
+      ? 'destructive'
+      : stale || !system || latencyStatus(system.responseMs) === 'slow'
         ? 'warning'
-        : 'success'
-      : 'warning';
+        : 'success';
+  const apiLabel =
+    error && !system
+      ? 'API not responding'
+      : stale
+        ? 'Last check failed, showing earlier status'
+        : loading
+          ? 'Checking API…'
+          : 'API online';
   const sheetsStatus =
     registryReadMs === undefined ? undefined : latencyStatus(registryReadMs);
 
@@ -93,14 +103,8 @@ export function AdminSystemCard({
       <CardContent className="space-y-4 pt-0">
         <div className="flex items-center gap-2 text-sm">
           <StatusDot tone={apiTone} />
-          <span className="font-medium text-foreground">
-            {error
-              ? 'API not responding'
-              : loading
-                ? 'Checking API…'
-                : 'API online'}
-          </span>
-          {system && !error && (
+          <span className="font-medium text-foreground">{apiLabel}</span>
+          {system && !stale && (
             <span className="text-muted-foreground tabular-nums">
               · {system.responseMs} ms
             </span>

@@ -7,6 +7,31 @@ import { summarizeUsers, SIGNUP_MONTHS } from '../src/services/admin/overview';
 const NOW = Date.parse('2026-12-11T12:00:00Z');
 const daysAgo = (d: number) => new Date(NOW - d * 86400000).toISOString();
 
+describe('summarizeUsers edge rows', () => {
+  const result = summarizeUsers(
+    [
+      // blank role: not counted, same as /admin/stats
+      { role: '', google_sub: 'g', last_login_at: daysAgo(1) },
+      // neither sign-in method: left out of the method split
+      { role: 'user', last_login_at: daysAgo(-2) },
+    ],
+    NOW
+  );
+
+  it('only counts role user', () => {
+    expect(result.totals.totalUsers).toBe(1);
+    expect(result.totals.admins).toBe(0);
+  });
+
+  it('counts a future sign-in as today', () => {
+    expect(result.activity.today).toBe(1);
+  });
+
+  it('does not guess a sign-in method', () => {
+    expect(result.authMethods).toEqual({ google: 0, password: 0, both: 0 });
+  });
+});
+
 describe('summarizeUsers', () => {
   const rows = [
     // admin: excluded from user counts

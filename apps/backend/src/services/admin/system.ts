@@ -32,8 +32,12 @@ export function getSystemStatus(): AdminSystemStatus {
     nodeVersion: process.version,
     environment: process.env.NODE_ENV || 'development',
     integrations: {
-      googleSignIn: isSet('GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'),
-      emailDelivery: isSet('SMTP_HOST'),
+      googleSignIn: isSet(
+        'GOOGLE_CLIENT_ID',
+        'GOOGLE_CLIENT_SECRET',
+        'GOOGLE_REDIRECT_URI'
+      ),
+      emailDelivery: isSet('SMTP_HOST', 'SMTP_USER', 'SMTP_PASS'),
       telegramBot: isSet('TELEGRAM_BOT_TOKEN'),
       telegramWebhookSecret: isSet('TELEGRAM_WEBHOOK_SECRET'),
     },

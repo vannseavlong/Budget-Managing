@@ -103,8 +103,9 @@ export function summarizeUsers(
   rows: Record<string, unknown>[],
   now: number = Date.now()
 ): AdminOverview {
-  const users = rows.filter((row) => row.role !== 'admin');
-  const admins = rows.length - users.length;
+  // Same rule as getUserStats (/admin/stats), so both report one total.
+  const users = rows.filter((row) => row.role === 'user');
+  const admins = rows.filter((row) => row.role === 'admin').length;
 
   const activity: ActivityBuckets = {
     today: 0,
@@ -129,7 +130,9 @@ export function summarizeUsers(
     if (lastLogin === null) {
       activity.never += 1;
     } else {
-      const age = now - lastLogin;
+      // A time slightly in the future is clock skew between servers: count
+      // it as now rather than letting a negative age fall through.
+      const age = Math.max(0, now - lastLogin);
       if (age < DAY_MS) activity.today += 1;
       else if (age < 7 * DAY_MS) activity.thisWeek += 1;
       else if (age < 30 * DAY_MS) activity.thisMonth += 1;
@@ -152,7 +155,8 @@ export function summarizeUsers(
     const hasPassword = isFilled(row.password_hash);
     if (hasGoogle && hasPassword) authMethods.both += 1;
     else if (hasPassword) authMethods.password += 1;
-    else authMethods.google += 1;
+    else if (hasGoogle) authMethods.google += 1;
+    // Neither: a half-provisioned row. Left out rather than guessed.
 
     // Same rule as the webhook: a chat id without chat_linked_at predates
     // signed links and does not count as linked.
@@ -189,8 +193,16 @@ export function summarizeUsers(
   };
 }
 
-export async function getAdminOverview(): Promise<AdminOverview> {
+/**
+ * `registryReadMs` times only the Sheets read (not adapter start-up), as a
+ * health signal for the system card.
+ */
+export async function getAdminOverview(): Promise<
+  AdminOverview & { registryReadMs: number }
+> {
   const usersTable = await getAdminUsersTable();
+  const started = Date.now();
   const rows = (await usersTable.findMany()) as Record<string, unknown>[];
-  return summarizeUsers(rows);
+  const registryReadMs = Date.now() - started;
+  return { ...summarizeUsers(rows), registryReadMs };
 }
