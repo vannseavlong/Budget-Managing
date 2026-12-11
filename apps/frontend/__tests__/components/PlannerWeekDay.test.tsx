@@ -22,6 +22,10 @@ jest.mock('../../hooks/useToast', () => ({
   showToast: jest.fn(),
 }));
 jest.mock('../../hooks/useMediaQuery', () => ({ useMediaQuery: jest.fn() }));
+// The page reads ?view= from the URL; serve it from jsdom's location.
+jest.mock('next/navigation', () => ({
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
 
 const plans = PlansService as jest.Mocked<typeof PlansService>;
 const transactions = TransactionsService as jest.Mocked<
@@ -165,6 +169,7 @@ afterAll(() => jest.useRealTimers());
 
 beforeEach(() => {
   jest.clearAllMocks();
+  window.history.replaceState(null, '', '/planner');
   mediaQuery.mockReturnValue(true);
   servePlans([monthPlan, dayPlan]);
   serveTransactions([coffee]);
@@ -521,6 +526,46 @@ describe('PlannerPage (switching views)', () => {
     );
     view('Week');
     expect(await title('Dec 14 – 20, 2026')).toBeInTheDocument();
+  });
+});
+
+describe('PlannerPage (view in the URL)', () => {
+  it('writes the view to ?view= so a reload keeps it', async () => {
+    window.history.replaceState(null, '', '/planner?tab=x');
+    const { unmount } = renderPage();
+    await title('December 2026');
+
+    view('Week');
+    await title('Dec 7 – 13, 2026');
+    expect(window.location.search).toBe('?tab=x&view=week');
+    view('Day');
+    await title('Tuesday, December 8, 2026');
+    expect(window.location.search).toBe('?tab=x&view=day');
+
+    // "Reload": a fresh page opens on the view in the URL
+    unmount();
+    renderPage();
+    expect(await title('Tuesday, December 8, 2026')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Day' })).toHaveAttribute(
+      'aria-checked',
+      'true'
+    );
+  });
+
+  it('opens Week view from ?view=week', async () => {
+    window.history.replaceState(null, '', '/planner?view=week');
+    renderPage();
+    expect(await title('Dec 7 – 13, 2026')).toBeInTheDocument();
+  });
+
+  it('falls back to Month view for a missing or unknown ?view=', async () => {
+    window.history.replaceState(null, '', '/planner?view=year');
+    renderPage();
+    expect(await title('December 2026')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Month' })).toHaveAttribute(
+      'aria-checked',
+      'true'
+    );
   });
 });
 

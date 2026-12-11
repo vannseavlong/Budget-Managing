@@ -22,6 +22,10 @@ jest.mock('../../hooks/useToast', () => ({
   showToast: jest.fn(),
 }));
 jest.mock('../../hooks/useMediaQuery', () => ({ useMediaQuery: jest.fn() }));
+// The page reads ?view= from the URL; serve it from jsdom's location.
+jest.mock('next/navigation', () => ({
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
 
 const plans = PlansService as jest.Mocked<typeof PlansService>;
 const transactions = TransactionsService as jest.Mocked<
@@ -122,6 +126,7 @@ afterAll(() => jest.useRealTimers());
 
 beforeEach(() => {
   jest.clearAllMocks();
+  window.history.replaceState(null, '', '/planner');
   mediaQuery.mockReturnValue(true);
   servePlans([monthPlan, dayPlan]);
   serveTransactions([spend]);

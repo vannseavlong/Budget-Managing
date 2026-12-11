@@ -46,7 +46,7 @@ interface UiGoal {
   alertThresholds: number[];
   status: 'Over Budget' | 'On Track' | 'Under Budget';
   exceeded?: boolean;
-  goalType: 'Daily Goal' | 'Weekly Goal' | 'Monthly Goal';
+  goalType: 'Daily Limit' | 'Weekly Limit' | 'Monthly Limit';
 }
 
 const PERIOD_LABEL: Record<GoalPeriod, string> = {
@@ -100,7 +100,7 @@ export default function GoalsPage() {
           alertThresholds: [80, 100],
           status: exceeded ? 'Over Budget' : 'On Track',
           exceeded,
-          goalType: `${periodLabel} Goal` as UiGoal['goalType'],
+          goalType: `${periodLabel} Limit` as UiGoal['goalType'],
         };
       }),
     [apiGoals, apiTransactions]
@@ -124,11 +124,11 @@ export default function GoalsPage() {
       setNewGoalAmount('');
       setNewGoalPeriod('Daily');
       setShowAddForm(false);
-      toast({ title: 'Goal created' });
+      toast({ title: 'Spend limit created' });
     } catch (err) {
       console.error('Failed to create goal:', err);
       toast({
-        title: 'Failed to create goal',
+        title: 'Failed to create spend limit',
         description: errorMessage(err, 'Please try again.'),
         variant: 'destructive',
       });
@@ -159,15 +159,15 @@ export default function GoalsPage() {
   };
 
   const handleDeleteGoal = (goalId: string) => {
-    if (!confirm('Are you sure you want to delete this goal?')) return;
+    if (!confirm('Are you sure you want to delete this spend limit?')) return;
     return goalActions.run(goalId, async () => {
       try {
         await deleteGoal(goalId);
-        toast({ title: 'Goal deleted' });
+        toast({ title: 'Spend limit deleted' });
       } catch (err) {
         console.error('Failed to delete goal:', err);
         toast({
-          title: 'Failed to delete goal',
+          title: 'Failed to delete spend limit',
           description: errorMessage(err, 'Please try again.'),
           variant: 'destructive',
         });
@@ -187,11 +187,11 @@ export default function GoalsPage() {
         limit_amount: limitAmount,
         period: period.toLowerCase() as GoalPeriod,
       });
-      toast({ title: 'Goal updated' });
+      toast({ title: 'Spend limit updated' });
     } catch (err) {
       console.error('Failed to update goal:', err);
       toast({
-        title: 'Failed to update goal',
+        title: 'Failed to update spend limit',
         description: errorMessage(err, 'Please try again.'),
         variant: 'destructive',
       });
@@ -228,7 +228,7 @@ export default function GoalsPage() {
         </div>
       ) : goals.length === 0 ? (
         <div className="text-center p-8 bg-muted/50 rounded-lg text-sm text-muted-foreground">
-          No goals yet — add one below to start tracking a spending limit.
+          No spend limits yet — add one below to start tracking your spending.
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
@@ -284,7 +284,7 @@ export default function GoalsPage() {
                           <Button
                             variant="ghost"
                             size="icon-sm"
-                            aria-label="Goal actions"
+                            aria-label="Spend limit actions"
                             loading={goalActions.isPending(goal.id)}
                           >
                             <MoreHorizontal className="h-4 w-4" />
@@ -378,7 +378,7 @@ export default function GoalsPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Plus className="h-5 w-5" />
-            Add New Goal
+            Add Spend Limit
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -389,13 +389,13 @@ export default function GoalsPage() {
               className="w-full"
             >
               <Plus className="h-4 w-4 mr-2" />
-              Add New Goal
+              Add Spend Limit
             </Button>
           ) : (
             <div className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="goalName">Goal Name</Label>
+                  <Label htmlFor="goalName">Name</Label>
                   <Input
                     id="goalName"
                     placeholder="e.g., Coffee Budget"
@@ -464,7 +464,7 @@ export default function GoalsPage() {
                   loading={isSubmitting}
                   disabled={!newGoalName.trim() || !newGoalAmount}
                 >
-                  {isSubmitting ? 'Creating…' : 'Create Goal'}
+                  {isSubmitting ? 'Creating…' : 'Create Spend Limit'}
                 </Button>
                 <Button
                   onClick={() => {
