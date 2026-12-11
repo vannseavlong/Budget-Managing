@@ -8,6 +8,12 @@ Merges to `develop` across all projects, newest first. Tags: `[Backend]`/`[Front
 - Branch/PR: feat/shadcn-date-picker · PR to main
 - What changed: new shared `DatePicker` (`components/ui/date-picker.tsx`: shadcn `Calendar` in a `Popover`, month/year picked from shadcn `Select`, Today and optional Clear) replaces every native date input: Tracker Date / Starts on, recurring start and end, income expected date (add and edit), savings entry and target dates, debt payment date. The shared `Calendar` nav bar no longer blocks clicks on the caption dropdowns
 - Needs: check on a real phone (light + dark)
+## 2026-12-11 · [Frontend] fix(frontend): softer today outline in the Planner
+- Owner: SNLRLONG
+- Task: Tasks/4-testing/Frontend-planner-today-ring.md
+- Branch/PR: fix/planner-today-ring · PR to main
+- What changed: today's cell in the Planner Month and Week views uses a 1px outline at 30% of the primary colour instead of a 2px full-strength one (near-white in dark mode); the Month day number is bold for today so it still stands out
+- Needs: visual check in light and dark
 
 ## 2026-12-11 · [Frontend] feat(frontend): date range picker on Dashboard and Summary
 - Owner: SNLRLONG

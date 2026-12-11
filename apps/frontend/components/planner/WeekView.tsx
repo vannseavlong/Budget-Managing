@@ -93,7 +93,7 @@ export function WeekView({
                     ? 'items-center gap-3 px-3 py-2.5'
                     : 'h-40 flex-col items-stretch gap-1 p-2 lg:h-44',
                   isSelected && 'bg-accent',
-                  isToday && 'ring-2 ring-inset ring-primary'
+                  isToday && 'ring-1 ring-inset ring-primary/30'
                 )}
               >
                 <span
