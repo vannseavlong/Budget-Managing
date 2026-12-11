@@ -2,6 +2,13 @@
 
 Merges to `develop` across all projects, newest first. Tags: `[Backend]`/`[Frontend]`, plus `[Cross]` for work that spans projects. Format and rules: `Tasks/README.md`.
 
+## 2026-12-11 · [Frontend] fix(frontend): softer today outline in the Planner
+- Owner: SNLRLONG
+- Task: Tasks/4-testing/Frontend-planner-today-ring.md
+- Branch/PR: fix/planner-today-ring · PR to main
+- What changed: today's cell in the Planner Month and Week views uses a 1px outline at 30% of the primary colour instead of a 2px full-strength one (near-white in dark mode); the Month day number is bold for today so it still stands out
+- Needs: visual check in light and dark
+
 ## 2026-12-11 · [Frontend] feat(frontend): date range picker on Dashboard and Summary
 - Owner: SNLRLONG
 - Task: Tasks/4-testing/Frontend-date-range-everywhere.md
