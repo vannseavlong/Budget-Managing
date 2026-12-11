@@ -140,7 +140,7 @@ export function GoalDialog({
             <p
               id="pot-name-error"
               role="alert"
-              className="-mt-2 text-sm text-red-600 dark:text-red-400"
+              className="-mt-2 text-sm text-destructive"
             >
               {nameError}
             </p>

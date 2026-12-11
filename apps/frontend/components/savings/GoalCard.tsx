@@ -123,7 +123,8 @@ export function GoalCard({
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={onDelete}
-                  className="cursor-pointer text-red-600 hover:text-red-700"
+                  variant="destructive"
+                  className="cursor-pointer"
                 >
                   <Trash2 className="mr-2 h-4 w-4" />
                   Delete
@@ -171,7 +172,7 @@ export function GoalCard({
 
         {view.achieved && (
           <div className="flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 p-3 dark:border-green-900 dark:bg-green-950/40">
-            <PartyPopper className="h-4 w-4 shrink-0 text-green-600 dark:text-green-400" />
+            <PartyPopper className="h-4 w-4 shrink-0 text-success" />
             <p className="text-sm text-green-700 dark:text-green-400">
               Goal reached! Archive it when you&apos;ve spent it, or keep
               saving.

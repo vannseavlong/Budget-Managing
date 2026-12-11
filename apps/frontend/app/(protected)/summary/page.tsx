@@ -39,15 +39,11 @@ import {
   Info,
 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { TREND_COLORS } from '@/lib/summary-trends';
 
-const CATEGORY_COLORS = [
-  '#FF5722',
-  '#E91E63',
-  '#3F51B5',
-  '#009688',
-  '#FFC107',
-  '#795548',
-];
+// Same chart palette as the Spending Trends chart and the Dashboard, so a
+// category's dot reads the same in light and dark mode.
+const CATEGORY_COLORS = TREND_COLORS;
 
 export default function SummaryPage() {
   const { user } = useAuth();
@@ -270,11 +266,11 @@ export default function SummaryPage() {
                 <CardTitle className="truncate text-xs sm:text-sm font-medium">
                   Remaining
                 </CardTitle>
-                <TrendingUp className="h-4 w-4 text-green-600" />
+                <TrendingUp className="h-4 w-4 text-success" />
               </CardHeader>
               <CardContent>
                 <div
-                  className={`truncate text-xl sm:text-2xl font-bold tabular-nums ${remaining !== null && remaining < 0 ? 'text-red-600' : 'text-green-600'}`}
+                  className={`truncate text-xl sm:text-2xl font-bold tabular-nums ${remaining !== null && remaining < 0 ? 'text-destructive' : 'text-success'}`}
                 >
                   {remaining !== null ? `$${remaining.toFixed(2)}` : '—'}
                 </div>
@@ -311,14 +307,14 @@ export default function SummaryPage() {
                   {isWholeMonth ? 'vs Last Month' : 'vs Previous Period'}
                 </CardTitle>
                 {vsLastMonthPct >= 0 ? (
-                  <TrendingUp className="h-4 w-4 text-red-600" />
+                  <TrendingUp className="h-4 w-4 text-destructive" />
                 ) : (
-                  <TrendingDown className="h-4 w-4 text-green-600" />
+                  <TrendingDown className="h-4 w-4 text-success" />
                 )}
               </CardHeader>
               <CardContent>
                 <div
-                  className={`truncate text-xl sm:text-2xl font-bold tabular-nums ${vsLastMonthPct >= 0 ? 'text-red-600' : 'text-green-600'}`}
+                  className={`truncate text-xl sm:text-2xl font-bold tabular-nums ${vsLastMonthPct >= 0 ? 'text-destructive' : 'text-success'}`}
                 >
                   {previous ? (
                     <>
@@ -412,7 +408,7 @@ export default function SummaryPage() {
                   size="sm"
                   onClick={handleSendToTelegram}
                   loading={sendingToTelegram}
-                  className="flex flex-1 items-center gap-2 bg-blue-600 hover:bg-blue-700 sm:flex-none"
+                  className="flex flex-1 items-center gap-2 sm:flex-none"
                 >
                   <Send className="h-4 w-4" />
                   {sendingToTelegram ? 'Sending…' : 'Send to Telegram'}

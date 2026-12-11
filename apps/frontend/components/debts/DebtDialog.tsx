@@ -177,7 +177,7 @@ export function DebtDialog({
               <p
                 id="debt-name-error"
                 role="alert"
-                className="text-sm text-red-600 dark:text-red-400"
+                className="text-sm text-destructive"
               >
                 {nameError}
               </p>

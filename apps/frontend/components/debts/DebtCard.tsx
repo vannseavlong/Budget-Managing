@@ -122,7 +122,8 @@ export function DebtCard({
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={onDelete}
-                  className="cursor-pointer text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
+                  variant="destructive"
+                  className="cursor-pointer"
                 >
                   <Trash2 className="mr-2 h-4 w-4" />
                   Delete
@@ -174,7 +175,7 @@ export function DebtCard({
           <p
             className={cn(
               'flex items-start gap-2 text-sm font-medium',
-              debt.payoff_unreachable && 'text-amber-700 dark:text-amber-400'
+              debt.payoff_unreachable && 'text-warning'
             )}
           >
             {debt.payoff_unreachable ? (
@@ -188,7 +189,7 @@ export function DebtCard({
 
         {view.paidOff && (
           <div className="flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 p-3 dark:border-green-900 dark:bg-green-950/40">
-            <PartyPopper className="h-4 w-4 shrink-0 text-green-600 dark:text-green-400" />
+            <PartyPopper className="h-4 w-4 shrink-0 text-success" />
             <p className="text-sm text-green-700 dark:text-green-400">
               Paid off! Archive it to keep the history out of the way.
             </p>

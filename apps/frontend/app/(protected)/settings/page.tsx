@@ -127,7 +127,7 @@ export default function SettingsPage() {
                 <h3 className="font-medium text-green-800 dark:text-green-300">
                   Telegram Connected Successfully!
                 </h3>
-                <p className="text-sm text-green-600 dark:text-green-400">
+                <p className="text-sm text-success">
                   Your Telegram account has been linked. Refreshing your
                   profile...
                 </p>
@@ -160,7 +160,7 @@ export default function SettingsPage() {
                 </div>
               </div>
               {userProfile?.emailVerified === false && (
-                <p className="text-xs text-amber-600 dark:text-amber-400">
+                <p className="text-xs text-warning">
                   Check your inbox to verify this email address.
                 </p>
               )}
@@ -307,9 +307,7 @@ export default function SettingsPage() {
           {/* Clear All Data */}
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
-              <h3 className="font-medium text-red-600 dark:text-red-400">
-                Clear All Data
-              </h3>
+              <h3 className="font-medium text-destructive">Clear All Data</h3>
               <p className="text-sm text-muted-foreground">
                 Permanently delete all transactions, budgets, and goals
               </p>
@@ -318,7 +316,7 @@ export default function SettingsPage() {
               variant="outline"
               size="sm"
               onClick={handleClearAllData}
-              className="flex w-full items-center gap-2 sm:w-auto text-red-600 dark:text-red-400 border-red-200 dark:border-red-900 hover:bg-red-50 dark:hover:bg-red-950/40"
+              className="flex w-full items-center gap-2 sm:w-auto text-destructive border-red-200 dark:border-red-900 hover:bg-red-50 dark:hover:bg-red-950/40"
             >
               <Trash2 className="h-4 w-4" />
               Clear All Data

@@ -161,7 +161,7 @@ export function TelegramConnectionCard() {
       {connected && status ? (
         <div className="space-y-3">
           <div className="text-sm">
-            <span className="font-medium text-green-600">✅ Connected</span>
+            <span className="font-medium text-success">✅ Connected</span>
             <p className="text-muted-foreground mt-1">
               {status.username ? (
                 <>
@@ -192,7 +192,7 @@ export function TelegramConnectionCard() {
               size="sm"
               onClick={handleDisconnect}
               loading={disconnecting}
-              className="text-red-600 hover:text-red-700"
+              className="text-destructive hover:text-destructive"
             >
               {disconnecting ? 'Disconnecting…' : 'Disconnect'}
             </Button>

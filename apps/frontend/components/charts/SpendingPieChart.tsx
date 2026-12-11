@@ -26,6 +26,8 @@ export function SpendingPieChart({ data }: SpendingPieChartProps) {
             innerRadius="50%"
             outerRadius="78%"
             paddingAngle={2}
+            // Slice gaps match the card, not a fixed white edge in dark mode
+            stroke="var(--card)"
             dataKey="value"
           >
             {data.map((entry, index) => (

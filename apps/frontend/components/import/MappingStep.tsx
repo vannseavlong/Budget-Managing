@@ -188,7 +188,7 @@ export function MappingStep({
       )}
 
       {reused && (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+        <p role="alert" className="text-sm text-destructive">
           Each column can be used only once. Pick a different column where two
           are the same.
         </p>
@@ -221,10 +221,7 @@ export function MappingStep({
               </SelectContent>
             </Select>
             {ambiguousDates && (
-              <p
-                id="import-date-format-hint"
-                className="text-xs text-amber-700 dark:text-amber-400"
-              >
+              <p id="import-date-format-hint" className="text-xs text-warning">
                 Every date in this file could be either way. Check this.
               </p>
             )}

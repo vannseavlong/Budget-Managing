@@ -24,16 +24,14 @@ export function Toaster() {
             key={toast.id}
             role={destructive ? 'alert' : 'status'}
             className={cn(
-              'pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-lg border bg-background p-3 shadow-lg animate-in fade-in slide-in-from-bottom-2',
-              destructive && 'border-red-200 dark:border-red-900'
+              'pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-lg border bg-popover p-3 text-popover-foreground shadow-lg animate-in fade-in slide-in-from-bottom-2',
+              destructive && 'border-destructive/40'
             )}
           >
             <Icon
               className={cn(
                 'mt-0.5 h-4 w-4 shrink-0',
-                destructive
-                  ? 'text-red-600 dark:text-red-400'
-                  : 'text-green-600 dark:text-green-400'
+                destructive ? 'text-destructive' : 'text-success'
               )}
             />
             <div className="min-w-0 flex-1">

@@ -94,7 +94,8 @@ export function BudgetTable({
         {onDelete && (
           <DropdownMenuItem
             onClick={() => onDelete(item.id)}
-            className="cursor-pointer text-red-600 focus:text-red-600"
+            variant="destructive"
+            className="cursor-pointer"
           >
             <Trash2 className="h-4 w-4 mr-2" />
             Delete
@@ -128,15 +129,11 @@ export function BudgetTable({
                 </div>
               </div>
               <Button
-                variant="outline"
+                variant={item.status === 'Spent' ? 'default' : 'secondary'}
                 size="sm"
                 onClick={() => onToggleStatus(item.id)}
                 disabled={isPending(item.id)}
-                className={`shrink-0 text-xs px-3 ${
-                  item.status === 'Spent'
-                    ? 'bg-foreground text-background hover:bg-foreground/90'
-                    : 'bg-muted text-foreground hover:bg-muted/70'
-                }`}
+                className="shrink-0 text-xs px-3"
               >
                 {item.status}
               </Button>
@@ -171,15 +168,13 @@ export function BudgetTable({
                     <TableCell>${item.spent}</TableCell>
                     <TableCell>
                       <Button
-                        variant="outline"
+                        variant={
+                          item.status === 'Spent' ? 'default' : 'secondary'
+                        }
                         size="sm"
                         onClick={() => onToggleStatus(item.id)}
                         disabled={isPending(item.id)}
-                        className={`text-xs px-3 py-1 ${
-                          item.status === 'Spent'
-                            ? 'bg-foreground text-background hover:bg-foreground/90'
-                            : 'bg-muted text-foreground hover:bg-muted/70'
-                        }`}
+                        className="text-xs px-3 py-1"
                       >
                         {item.status}
                       </Button>

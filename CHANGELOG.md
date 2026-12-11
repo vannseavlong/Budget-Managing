@@ -2,6 +2,13 @@
 
 Merges to `develop` across all projects, newest first. Tags: `[Backend]`/`[Frontend]`, plus `[Cross]` for work that spans projects. Format and rules: `Tasks/README.md`.
 
+## 2026-12-11 · [Frontend] fix(frontend): light/dark theme contrast audit
+- Owner: SNLRLONG
+- Task: Tasks/4-testing/Frontend-theme-contrast.md
+- Branch/PR: fix/theme-contrast-audit · PR to main
+- What changed: new `success` and `warning` theme tokens and `color-scheme` per theme (native date/file inputs and scrollbars follow dark mode); Budget "Spent" buttons were dark-on-dark in dark mode and now use button variants; menu Delete items use the destructive variant; Summary KPIs, trend icons and "Send to Telegram" drop hard-coded red/green/blue, and its category dots use the chart palette so they match the trends chart; donut slices are separated by the card colour instead of white; toasts use the popover surface; loading spinners use the primary colour; paired `red/green/amber` text classes moved onto the tokens
+- Needs: visual check on a phone in both themes
+
 ## 2026-12-11 · [Frontend] feat(frontend): shadcn date picker on every date field
 - Owner: SNLRLONG
 - Task: Tasks/4-testing/Frontend-shadcn-date-picker.md

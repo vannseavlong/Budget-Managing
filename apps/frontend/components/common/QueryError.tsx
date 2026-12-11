@@ -24,7 +24,7 @@ export function QueryError({ message, onRetry, className }: QueryErrorProps) {
       role="alert"
       className={`flex flex-col items-center gap-3 rounded-xl border border-red-200 bg-red-50 p-6 text-center dark:border-red-900 dark:bg-red-950/40 ${className ?? ''}`}
     >
-      <AlertCircle className="h-6 w-6 text-red-600 dark:text-red-400" />
+      <AlertCircle className="h-6 w-6 text-destructive" />
       <div className="space-y-1">
         <p className="font-medium text-red-900 dark:text-red-300">
           Couldn&apos;t load your data
@@ -48,7 +48,7 @@ function friendlyMessage(message?: string | null) {
     !message ||
     /status code|network error|timeout|ECONN|failed to fetch/i.test(message)
   ) {
-    return 'The server didn\'t respond. Check your connection and try again.';
+    return "The server didn't respond. Check your connection and try again.";
   }
   return message;
 }
