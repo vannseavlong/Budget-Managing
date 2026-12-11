@@ -8,6 +8,12 @@ Merges to `develop` across all projects, newest first. Tags: `[Backend]`/`[Front
 - Branch/PR: feat/settings-layout · PR to main
 - What changed: Settings uses the app's `max-w-7xl` width and a plain "Settings" heading; every section uses new shared `SettingsSection`/`SettingsRow` (heading and description in a left column from `lg`, a card of label-left, control-right rows); new Profile section (avatar, name, email, sign-in method, admin badge); theme is a Light/Dark/System segmented control sharing `lib/theme-options.ts` with the account menu; Currency and Language use shadcn `Select`; Telegram card restyled with a status badge instead of a disabled switch; "Open sheet" links to the user's Google Sheet; the fake notifications switch and export button are removed and "Clear all data" is shown disabled
 - Needs: visual check on a phone in both themes
+## 2026-12-11 · [Cross] feat(admin): overview sections and system status
+- Owner: SNLRLONG
+- Task: Tasks/4-testing/Cross-admin-sections.md
+- Branch/PR: feat/admin-sections · PR #27 to main
+- What changed: new admin-only `GET /api/v1/admin/overview` (active 7/30 days, new users vs previous 30 days, last sign-in buckets, signups per month, sign-in methods, Telegram links, email verification; counts only) and `GET /api/v1/admin/system` (uptime, version, environment, integrations configured as booleans); the Admin page gets KPI cards, a signups chart, breakdown cards and a system status card, with skeletons, retry and refresh
+- Needs: check against real accounts on the preview; backend deploy for the new routes
 
 ## 2026-12-11 · [Frontend] fix(frontend): light/dark theme contrast audit
 - Owner: SNLRLONG
