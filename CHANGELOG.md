@@ -2,6 +2,12 @@
 
 Merges to `develop` across all projects, newest first. Tags: `[Backend]`/`[Frontend]`, plus `[Cross]` for work that spans projects. Format and rules: `Tasks/README.md`.
 
+## 2026-12-11 · [Frontend] feat(frontend): Settings looks like a settings page
+- Owner: SNLRLONG
+- Task: Tasks/4-testing/Frontend-settings-rework.md
+- Branch/PR: feat/settings-rework · PR to main
+- What changed: each Settings section is now one card with an icon, title and description in its header and tighter label-left, control-right rows (no separate heading column); from `lg` a sticky section menu (Profile … About) sits beside a 48rem column of cards and highlights the section in view; phones get a single column of cards
+- Needs: visual check on the preview
 ## 2026-12-11 · [Frontend] feat(frontend): consistent Settings layout
 - Owner: SNLRLONG
 - Task: Tasks/4-testing/Frontend-settings-layout.md
