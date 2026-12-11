@@ -8,6 +8,7 @@ import {
 } from '@testing-library/react';
 import { SWRConfig } from 'swr';
 import BudgetPage from '@/app/(protected)/budget/page';
+import { PeriodProvider } from '@/components/providers/period-provider';
 import { useIncomeSum } from '@/hooks/useIncomes';
 import { previousMonth } from '@/hooks/useCopyBudget';
 import BudgetsService, {
@@ -123,7 +124,9 @@ function IncomeSumProbe() {
 function renderPage() {
   return render(
     <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
-      <BudgetPage />
+      <PeriodProvider>
+        <BudgetPage />
+      </PeriodProvider>
       <IncomeSumProbe />
     </SWRConfig>
   );
@@ -133,6 +136,7 @@ const copyButton = () =>
   screen.findByRole('button', { name: `Copy from ${label(PREV)}` });
 
 beforeEach(() => {
+  window.sessionStorage.clear();
   jest.clearAllMocks();
   mocked.getBudgets.mockResolvedValue([]);
   mocked.getBudgetItems.mockResolvedValue([]);

@@ -113,61 +113,58 @@ describe('Tracker and Dashboard share one period', () => {
     expect(shownItems()).toEqual(['Item dec']);
   });
 
-  it('a month picked on the Dashboard shows on the Tracker', () => {
+  const DEC = '01 Dec, 2026 - 31 Dec, 2026';
+  const NOV = '01 Nov, 2026 - 30 Nov, 2026';
+  const pick = (trigger: string, preset: string) => {
+    fireEvent.click(screen.getByRole('button', { name: trigger }));
+    fireEvent.click(screen.getByRole('button', { name: preset }));
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+  };
+
+  it('a range picked on the Dashboard shows on the Tracker', () => {
     const { goTo } = renderApp('dashboard');
-    fireEvent.click(screen.getByRole('button', { name: 'December 2026' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Nov' }));
+    pick(DEC, 'Last month');
     expect(useIncomeSum).toHaveBeenLastCalledWith(2026, 11);
 
     goTo('tracker');
-    expect(
-      screen.getByRole('button', { name: '01 Nov, 2026 - 30 Nov, 2026' })
-    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: NOV })).toBeInTheDocument();
     expect(shownItems()).toEqual(['Item nov']);
   });
 
-  it('a range picked on the Tracker shows its end month on the Dashboard', () => {
+  it('a range picked on the Tracker shows on the Dashboard, spending over the whole range', () => {
     const { goTo } = renderApp('tracker');
-    fireEvent.click(
-      screen.getByRole('button', { name: '01 Dec, 2026 - 31 Dec, 2026' })
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'Last 90 days' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    pick(DEC, 'Last 90 days');
     expect(shownItems()).toEqual(['Item oct', 'Item nov', 'Item dec']);
 
     goTo('dashboard');
     expect(
-      screen.getByRole('button', { name: 'December 2026' })
+      screen.getByRole('button', { name: '10 Sep, 2026 - 08 Dec, 2026' })
+    ).toBeInTheDocument();
+    expect(screen.getByText('$30.00')).toBeInTheDocument();
+    // Income is monthly: not compared against a range that is not a month.
+    expect(
+      screen.getByText(/Budgets are monthly. Pick a month/)
     ).toBeInTheDocument();
     expect(useIncomeSum).toHaveBeenLastCalledWith(2026, 12);
   });
 
-  it('Last month on the Tracker is November on the Dashboard', () => {
-    const { goTo } = renderApp('tracker');
-    fireEvent.click(
-      screen.getByRole('button', { name: '01 Dec, 2026 - 31 Dec, 2026' })
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'Last month' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
-
-    goTo('dashboard');
-    expect(
-      screen.getByRole('button', { name: 'November 2026' })
-    ).toBeInTheDocument();
+  it('a whole month on the Dashboard compares spending with income', () => {
+    renderApp('dashboard');
+    expect(screen.getByText('Monthly Budget')).toBeInTheDocument();
+    expect(screen.getByText('$10.00')).toBeInTheDocument();
+    expect(screen.getByText('/ $1000')).toBeInTheDocument();
+    expect(screen.getByText('$990.00 remaining')).toBeInTheDocument();
   });
 
-  it('All time on the Tracker leaves the Dashboard on this month', () => {
+  it('All time on the Tracker shows all spending on the Dashboard', () => {
     const { goTo } = renderApp('tracker');
-    fireEvent.click(
-      screen.getByRole('button', { name: '01 Dec, 2026 - 31 Dec, 2026' })
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'All time' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    pick(DEC, 'All time');
     expect(shownItems()).toHaveLength(3);
 
     goTo('dashboard');
     expect(
-      screen.getByRole('button', { name: 'December 2026' })
+      screen.getByRole('button', { name: 'All time' })
     ).toBeInTheDocument();
+    expect(screen.getByText('$30.00')).toBeInTheDocument();
   });
 });

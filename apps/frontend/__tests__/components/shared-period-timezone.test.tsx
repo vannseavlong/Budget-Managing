@@ -109,7 +109,7 @@ describe('local day east of UTC (Asia/Tokyo)', () => {
       </PeriodProvider>
     );
     expect(
-      screen.getByRole('button', { name: 'December 2026' })
+      screen.getByRole('button', { name: '01 Dec, 2026 - 31 Dec, 2026' })
     ).toBeInTheDocument();
     expect(screen.getByText('$10.00')).toBeInTheDocument();
     expect(screen.queryByText(/No spending recorded/)).toBeNull();

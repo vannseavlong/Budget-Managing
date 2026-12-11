@@ -2,6 +2,13 @@
 
 Merges to `develop` across all projects, newest first. Tags: `[Backend]`/`[Frontend]`, plus `[Cross]` for work that spans projects. Format and rules: `Tasks/README.md`.
 
+## 2026-12-11 · [Frontend] feat(frontend): date range picker on Dashboard and Summary
+- Owner: SNLRLONG
+- Task: Tasks/4-testing/Frontend-date-range-everywhere.md
+- Branch/PR: feat/date-range-everywhere
+- What changed: Dashboard and Summary use the Tracker's date range picker on the shared period instead of a month picker; spending figures, the Summary list, CSV export and the Telegram report follow the range; income, Plan vs Actual, savings/debt and trends use the month the range ends in, and budget-vs-income is shown only for whole months; Summary compares with the previous period of the same length; Budget keeps its month picker but follows the shared period
+- Needs: visual check on a phone
+
 ## 2026-12-09 · [Frontend] refactor(frontend): shared shadcn form controls
 - Owner: SNLRLONG
 - Task: Tasks/4-testing/Frontend-shadcn-controls.md

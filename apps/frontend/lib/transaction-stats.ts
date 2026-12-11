@@ -13,6 +13,7 @@
  */
 import type { Goal, GoalPeriod } from '@/types/goals';
 import type { Transaction } from '@/types/transactions';
+import { type DateRangeValue, isInRange } from '@/lib/date-range';
 
 export function startOfPeriod(period: GoalPeriod, now: Date): Date {
   const start = new Date(now);
@@ -98,6 +99,15 @@ export function transactionsInMonth(
   month: number
 ): Transaction[] {
   return transactions.filter((t) => isSameMonth(t.date, year, month));
+}
+
+/** Transactions dated inside the range (inclusive local days). */
+export function transactionsInRange(
+  transactions: Transaction[],
+  range: DateRangeValue
+): Transaction[] {
+  if (range.preset === 'all') return transactions;
+  return transactions.filter((t) => isInRange(t.date, range));
 }
 
 export function totalAmount(transactions: Transaction[]): number {

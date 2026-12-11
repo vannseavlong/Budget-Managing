@@ -5,17 +5,15 @@ import { useAuth } from '@/hooks/useAuth';
 import { useProtectedRoute } from '@/hooks/useProtectedRoute';
 import { useTransactions } from '@/hooks/useTransactions';
 import {
-  transactionsInMonth,
+  transactionsInRange,
   totalAmount,
   categoryBreakdown,
   monthlyTrend,
   monthLabel,
 } from '@/lib/transaction-stats';
 import { usePeriod } from '@/hooks/usePeriod';
-import {
-  monthOfPeriod,
-  periodForMonth,
-} from '@/components/providers/period-provider';
+import { monthOfPeriod } from '@/components/providers/period-provider';
+import { periodLabel, wholeMonthOf } from '@/lib/date-range';
 import { useIncomeSum } from '@/hooks/useIncomes';
 import { QueryError } from '@/components/common/QueryError';
 import { DashboardHeroCard } from '@/components/common/DashboardHeroCard';
@@ -29,7 +27,7 @@ import { usePlanVsActual } from '@/hooks/usePlanVsActual';
 import { useMonthSavingsDebt } from '@/hooks/useMonthSavingsDebt';
 import { DashboardSavingsDebtCard } from '@/components/common/DashboardSavingsDebtCard';
 import { DollarSign, Receipt, TrendingUp } from 'lucide-react';
-import { MonthYearPicker } from '@/components/common/MonthYearPicker';
+import { DateRangePicker } from '@/components/common/DateRangePicker';
 
 const CATEGORY_COLORS = [
   'var(--chart-1)',
@@ -49,13 +47,17 @@ export default function DashboardPage() {
     refetch: refetchTransactions,
   } = useTransactions();
 
-  // Shared with Tracker. Income and budget are monthly, so a range that is
-  // not a whole month shows the month it ends in (this month for All time).
+  // Shared with Tracker and Summary. Spending follows the range; income,
+  // the plan chart and savings/debt are monthly, so they show the month the
+  // range ends in (this month for All time), and the budget hero compares
+  // against income only when the range is a whole month.
   const { period, setPeriod } = usePeriod();
   const selected = useMemo(() => {
     const { year, month } = monthOfPeriod(period);
     return { year, month, label: monthLabel(year, month) };
   }, [period]);
+  const isWholeMonth = wholeMonthOf(period) !== null;
+  const rangeLabel = periodLabel(period);
 
   const {
     total: incomeSum,
@@ -69,8 +71,8 @@ export default function DashboardPage() {
   const savingsDebt = useMonthSavingsDebt(selected.year, selected.month);
 
   const monthTransactions = useMemo(
-    () => transactionsInMonth(transactions, selected.year, selected.month),
-    [transactions, selected]
+    () => transactionsInRange(transactions, period),
+    [transactions, period]
   );
 
   const totalSpent = totalAmount(monthTransactions);
@@ -89,7 +91,7 @@ export default function DashboardPage() {
 
   const monthlyData = monthlyTrend(transactions, 4);
 
-  const hasBudget = incomeSum !== undefined && incomeSum > 0;
+  const hasBudget = isWholeMonth && incomeSum !== undefined && incomeSum > 0;
   const remaining = hasBudget ? (incomeSum as number) - totalSpent : null;
   const percentage = hasBudget
     ? Math.min((totalSpent / (incomeSum as number)) * 100, 100)
@@ -111,14 +113,7 @@ export default function DashboardPage() {
           </h1>
         </div>
         <div className="flex shrink-0 items-center gap-4">
-          {/* Month/Year Picker */}
-          <MonthYearPicker
-            value={selected}
-            onChange={(next) => {
-              if (!next) return;
-              setPeriod(periodForMonth(next.year, next.month));
-            }}
-          />
+          <DateRangePicker value={period} onChange={setPeriod} align="end" />
         </div>
       </div>
 
@@ -133,15 +128,21 @@ export default function DashboardPage() {
         <div className="space-y-4 md:space-y-6">
           {/* Hero Card */}
           <DashboardHeroCard
-            title="Monthly Budget"
+            title={isWholeMonth ? 'Monthly Budget' : `Spent · ${rangeLabel}`}
             amount={`$${totalSpent.toFixed(2)}`}
             totalBudget={
-              hasBudget ? `$${(incomeSum as number).toFixed(0)}` : 'Not set'
+              hasBudget
+                ? `$${(incomeSum as number).toFixed(0)}`
+                : isWholeMonth
+                  ? 'Not set'
+                  : '—'
             }
             remaining={
               remaining !== null
                 ? `$${Math.abs(remaining).toFixed(2)} ${remaining < 0 ? 'over' : 'remaining'}`
-                : 'Set an income for this month to track this'
+                : isWholeMonth
+                  ? 'Set an income for this month to track this'
+                  : 'Budgets are monthly. Pick a month to compare with income.'
             }
             percentage={Math.round(percentage)}
             className="col-span-full"
@@ -184,7 +185,7 @@ export default function DashboardPage() {
             <DashboardChartCard title="Spending by Category">
               {spendingData.length === 0 ? (
                 <div className="h-70 md:h-80 flex items-center justify-center text-sm text-muted-foreground">
-                  No spending recorded for {selected.label}.
+                  No spending recorded for {rangeLabel}.
                 </div>
               ) : (
                 <SpendingPieChart data={spendingData} />
