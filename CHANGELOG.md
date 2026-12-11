@@ -2,6 +2,13 @@
 
 Merges to `develop` across all projects, newest first. Tags: `[Backend]`/`[Frontend]`, plus `[Cross]` for work that spans projects. Format and rules: `Tasks/README.md`.
 
+## 2026-12-11 · [Frontend] feat(frontend): consistent Settings layout
+- Owner: SNLRLONG
+- Task: Tasks/4-testing/Frontend-settings-layout.md
+- Branch/PR: feat/settings-layout · PR to main
+- What changed: Settings uses the app's `max-w-7xl` width and a plain "Settings" heading; every section uses new shared `SettingsSection`/`SettingsRow` (heading and description in a left column from `lg`, a card of label-left, control-right rows); new Profile section (avatar, name, email, sign-in method, admin badge); theme is a Light/Dark/System segmented control sharing `lib/theme-options.ts` with the account menu; Currency and Language use shadcn `Select`; Telegram card restyled with a status badge instead of a disabled switch; "Open sheet" links to the user's Google Sheet; the fake notifications switch and export button are removed and "Clear all data" is shown disabled
+- Needs: visual check on a phone in both themes
+
 ## 2026-12-11 · [Frontend] fix(frontend): light/dark theme contrast audit
 - Owner: SNLRLONG
 - Task: Tasks/4-testing/Frontend-theme-contrast.md

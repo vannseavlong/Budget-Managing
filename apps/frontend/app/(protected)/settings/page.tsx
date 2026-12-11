@@ -1,26 +1,39 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useAuth } from '@/hooks/useAuth';
-import { useTheme } from '@/components/providers/theme-provider';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Switch } from '@/components/ui/switch';
-import TelegramConnectionCard from '@/components/common/TelegramConnectionCard';
-import httpClient from '@/lib/http-client';
-import { API_ENDPOINTS } from '@/lib/api-config';
+import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import {
-  Link,
-  Eye,
-  DollarSign,
-  Globe,
-  Bell,
   Database,
-  Download,
-  Trash2,
+  ExternalLink,
+  Globe,
   Info,
+  Link as LinkIcon,
+  Palette,
+  Trash2,
+  UserRound,
 } from 'lucide-react';
+import { useAuth } from '@/hooks/useAuth';
+import { useTheme } from '@/components/providers/theme-provider';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import TelegramConnectionCard from '@/components/common/TelegramConnectionCard';
+import {
+  SettingsRow,
+  SettingsSection,
+  StatusBadge,
+} from '@/components/settings/SettingsSection';
+import { initialsOf } from '@/components/layout/AccountMenu';
+import { THEME_OPTIONS, type ThemeChoice } from '@/lib/theme-options';
+import httpClient from '@/lib/http-client';
+import { API_ENDPOINTS } from '@/lib/api-config';
 
 interface UserProfile {
   email: string;
@@ -37,322 +50,292 @@ async function loadProfile(): Promise<UserProfile | null> {
   return data.success ? data.user : null;
 }
 
+// Amounts are formatted in US dollars everywhere today (lib/money-format.ts)
+// and the UI is English only, so these are shown as the one choice there is.
+const CURRENCIES = [{ value: 'USD', label: 'US dollar (USD, $)' }];
+const LANGUAGES = [{ value: 'en', label: 'English' }];
+
 export default function SettingsPage() {
   const { user } = useAuth();
   const { theme, setTheme } = useTheme();
-  const [telegramNotifications, setTelegramNotifications] = useState(true);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [showSuccessMessage, setShowSuccessMessage] = useState(false);
 
-  const handleRefreshProfile = async () => {
-    try {
-      const profile = await loadProfile();
-      if (profile) setUserProfile(profile);
-    } catch (error) {
-      console.error('Failed to refresh profile:', error);
-    }
-  };
-
-  // Check for Telegram connection success in URL params
   useEffect(() => {
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('telegram_connected') === 'true') {
-      // Clean up URL first
-      window.history.replaceState({}, document.title, window.location.pathname);
-
-      // Use setTimeout to avoid direct setState in effect
-      setTimeout(() => {
-        setShowSuccessMessage(true);
-        handleRefreshProfile();
-
-        // Hide success message after 3 seconds
-        setTimeout(() => {
-          setShowSuccessMessage(false);
-        }, 3000);
-      }, 100);
-    }
-  }, []);
-
-  // Fetch user profile to get telegram connection status
-  useEffect(() => {
+    let cancelled = false;
     const fetchProfile = async () => {
       try {
         const profile = await loadProfile();
-        if (profile) setUserProfile(profile);
+        if (profile && !cancelled) setUserProfile(profile);
       } catch (error) {
         console.error('Failed to fetch profile:', error);
       }
     };
 
     fetchProfile();
+
+    // Back from the Telegram link flow: say so, then load the new status.
+    const urlParams = new URLSearchParams(window.location.search);
+    let hide: ReturnType<typeof setTimeout> | undefined;
+    if (urlParams.get('telegram_connected') === 'true') {
+      window.history.replaceState({}, document.title, window.location.pathname);
+      setShowSuccessMessage(true);
+      hide = setTimeout(() => setShowSuccessMessage(false), 3000);
+    }
+
+    return () => {
+      cancelled = true;
+      if (hide) clearTimeout(hide);
+    };
   }, []);
 
-  const handleExportBackup = () => {
-    console.log('Exporting backup...');
-  };
-
-  const handleClearAllData = () => {
-    if (
-      confirm(
-        'Are you sure you want to clear all data? This action cannot be undone.'
-      )
-    ) {
-      console.log('Clearing all data...');
-    }
-  };
+  const email = userProfile?.email || user?.email || '';
+  const isPassword = user?.provider === 'password';
+  const sheetUrl = userProfile?.spreadsheetId
+    ? `https://docs.google.com/spreadsheets/d/${encodeURIComponent(
+        userProfile.spreadsheetId
+      )}`
+    : null;
 
   return (
-    <div className="mx-auto w-full max-w-3xl p-4 md:p-6 space-y-4 md:space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="min-w-0">
-          <h1 className="text-lg md:text-xl font-semibold text-foreground">
-            Hello, {user?.name || 'Demo User'} 👋
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Manage your preferences
-          </p>
-        </div>
+    <div className="mx-auto w-full max-w-7xl p-4 md:p-6 space-y-6 md:space-y-8">
+      <div>
+        <h1 className="text-lg md:text-xl font-semibold text-foreground">
+          Settings
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          Manage your profile, connected apps and preferences.
+        </p>
       </div>
 
-      {/* Success Message for Telegram Connection */}
       {showSuccessMessage && (
-        <Card className="bg-green-50 dark:bg-green-950/40 border-green-200 dark:border-green-900">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 bg-green-500 dark:bg-green-600 rounded-full flex items-center justify-center">
-                <span className="text-white text-sm">✓</span>
-              </div>
-              <div>
-                <h3 className="font-medium text-green-800 dark:text-green-300">
-                  Telegram Connected Successfully!
-                </h3>
-                <p className="text-sm text-success">
-                  Your Telegram account has been linked. Refreshing your
-                  profile...
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+        <div
+          role="status"
+          className="rounded-lg border border-success/30 bg-success/10 p-4 text-sm"
+        >
+          <p className="font-medium text-success">Telegram connected</p>
+          <p className="text-muted-foreground">
+            Your Telegram account is linked to MMS.
+          </p>
+        </div>
       )}
 
-      {/* Linked Accounts */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Link className="h-5 w-5" />
-            Linked Accounts
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {user?.provider === 'password' ? (
-            <div className="p-4 border rounded-lg space-y-2">
-              <div className="flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <h3 className="font-medium">Email &amp; Password</h3>
-                  <p className="truncate text-sm text-muted-foreground">
-                    {userProfile?.email || user?.email || 'Loading...'}
-                  </p>
-                </div>
-                <div className="w-6 h-6 shrink-0 bg-green-500 rounded-full flex items-center justify-center">
-                  <span className="text-white text-xs">✓</span>
-                </div>
-              </div>
-              {userProfile?.emailVerified === false && (
-                <p className="text-xs text-warning">
-                  Check your inbox to verify this email address.
-                </p>
-              )}
-            </div>
-          ) : (
-            <div className="flex items-center justify-between gap-3 p-3 sm:p-4 border rounded-lg">
-              <div className="flex min-w-0 items-center gap-3">
-                <div className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center overflow-hidden">
-                  <Image
-                    src="/icons/Google.png"
-                    alt="Google"
-                    width={32}
-                    height={32}
-                    className="object-contain"
-                  />
-                </div>
-                <div className="min-w-0">
-                  <h3 className="font-medium">Google</h3>
-                  <p className="truncate text-sm text-muted-foreground">
-                    {userProfile?.email || user?.email || 'Loading...'}
-                  </p>
-                </div>
-              </div>
-              <div className="w-6 h-6 shrink-0 bg-green-500 rounded-full flex items-center justify-center">
-                <span className="text-white text-xs">✓</span>
-              </div>
-            </div>
+      <SettingsSection
+        title="Profile"
+        icon={UserRound}
+        description="Your account and how you sign in."
+      >
+        <div className="flex items-center gap-4 px-4 py-4 sm:px-6">
+          <Avatar className="h-12 w-12">
+            <AvatarImage src={user?.picture} alt="" />
+            <AvatarFallback className="bg-muted text-foreground">
+              {initialsOf(user?.name)}
+            </AvatarFallback>
+          </Avatar>
+          <div className="min-w-0">
+            <p className="truncate font-medium text-foreground">
+              {user?.name || 'Signed in'}
+            </p>
+            <p className="truncate text-sm text-muted-foreground">
+              {email || 'Loading…'}
+            </p>
+          </div>
+          {user?.role === 'admin' && (
+            <span className="ml-auto shrink-0">
+              <StatusBadge tone="muted">Admin</StatusBadge>
+            </span>
           )}
+        </div>
+        <SettingsRow
+          inline
+          label="Sign-in method"
+          leading={
+            isPassword ? undefined : (
+              <Image
+                src="/icons/Google.png"
+                alt=""
+                width={20}
+                height={20}
+                className="shrink-0 object-contain"
+              />
+            )
+          }
+          description={
+            isPassword
+              ? userProfile?.emailVerified === false
+                ? 'Check your inbox to verify this email address.'
+                : 'Email and password'
+              : 'Google account'
+          }
+        >
+          {isPassword && userProfile?.emailVerified === false ? (
+            <StatusBadge tone="warning">Not verified</StatusBadge>
+          ) : (
+            <StatusBadge tone="success">Active</StatusBadge>
+          )}
+        </SettingsRow>
+      </SettingsSection>
 
-          {/* Telegram Account */}
-          <TelegramConnectionCard />
-        </CardContent>
-      </Card>
+      <SettingsSection
+        title="Connected apps"
+        icon={LinkIcon}
+        description="Get notifications and log spending outside the app."
+      >
+        <TelegramConnectionCard />
+      </SettingsSection>
 
-      {/* Appearance */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Eye className="h-5 w-5" />
-            Appearance
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-center justify-between gap-4">
-            <div className="min-w-0">
-              <h3 className="font-medium">Dark Mode</h3>
-              <p className="text-sm text-muted-foreground">Toggle dark theme</p>
-            </div>
-            <Switch
-              checked={theme === 'dark'}
-              onCheckedChange={(checked) =>
-                setTheme(checked ? 'dark' : 'light')
-              }
-            />
-          </div>
-        </CardContent>
-      </Card>
+      <SettingsSection
+        title="Appearance"
+        icon={Palette}
+        description="Also available from the account menu."
+      >
+        <SettingsRow
+          label="Theme"
+          description="System follows your device setting."
+        >
+          <ToggleGroup
+            type="single"
+            variant="segmented"
+            size="sm"
+            aria-label="Theme"
+            value={theme}
+            onValueChange={(next) => {
+              if (next) setTheme(next as ThemeChoice);
+            }}
+            className="w-full sm:w-auto"
+          >
+            {THEME_OPTIONS.map(({ value, label, icon: Icon }) => (
+              <ToggleGroupItem
+                key={value}
+                value={value}
+                aria-label={label}
+                className="flex-1 gap-1.5 px-3 sm:flex-none"
+              >
+                <Icon className="h-4 w-4" aria-hidden="true" />
+                {label}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        </SettingsRow>
+      </SettingsSection>
 
-      {/* Regional Settings */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Globe className="h-5 w-5" />
-            Regional Settings
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {/* Currency */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <DollarSign className="h-4 w-4 text-muted-foreground" />
-              <div>
-                <h3 className="font-medium">Currency</h3>
-              </div>
-            </div>
-            <span className="text-sm font-medium">USD ($)</span>
-          </div>
+      <SettingsSection
+        title="Region"
+        icon={Globe}
+        description="More currencies and languages are coming."
+      >
+        <SettingsRow
+          label="Currency"
+          htmlFor="settings-currency"
+          description="Used for every amount in the app."
+        >
+          <Select value="USD" disabled>
+            <SelectTrigger
+              id="settings-currency"
+              className="w-full sm:w-56"
+              aria-label="Currency"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {CURRENCIES.map((c) => (
+                <SelectItem key={c.value} value={c.value}>
+                  {c.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </SettingsRow>
+        <SettingsRow
+          label="Language"
+          htmlFor="settings-language"
+          description="Language of menus and messages."
+        >
+          <Select value="en" disabled>
+            <SelectTrigger
+              id="settings-language"
+              className="w-full sm:w-56"
+              aria-label="Language"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {LANGUAGES.map((l) => (
+                <SelectItem key={l.value} value={l.value}>
+                  {l.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </SettingsRow>
+      </SettingsSection>
 
-          {/* Language */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <Globe className="h-4 w-4 text-muted-foreground" />
-              <div>
-                <h3 className="font-medium">Language</h3>
-              </div>
-            </div>
-            <span className="text-sm font-medium">English</span>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Notifications */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Bell className="h-5 w-5" />
-            Notifications
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-center justify-between gap-4">
-            <div className="min-w-0">
-              <h3 className="font-medium">Telegram Notifications</h3>
-              <p className="text-sm text-muted-foreground">
-                Get budget alerts via Telegram
-              </p>
-            </div>
-            <Switch
-              checked={telegramNotifications}
-              onCheckedChange={setTelegramNotifications}
-            />
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Data Management */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Database className="h-5 w-5" />
-            Data Management
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {/* Export Data */}
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              <h3 className="font-medium">Export Data</h3>
-              <p className="text-sm text-muted-foreground">
-                Download all your data as JSON/CSV backup
-              </p>
-            </div>
+      <SettingsSection
+        title="Your data"
+        icon={Database}
+        description="Everything you add is saved in a Google Sheet you own."
+      >
+        <SettingsRow
+          label="Google Sheet"
+          description="Open, download or back up your data from Google Sheets."
+        >
+          {sheetUrl ? (
             <Button
               variant="outline"
               size="sm"
-              onClick={handleExportBackup}
-              className="flex w-full items-center gap-2 sm:w-auto"
+              asChild
+              className="w-full sm:w-auto"
             >
-              <Download className="h-4 w-4" />
-              Export Backup
+              <a href={sheetUrl} target="_blank" rel="noopener noreferrer">
+                <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                Open sheet
+              </a>
             </Button>
-          </div>
-
-          {/* Clear All Data */}
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              <h3 className="font-medium text-destructive">Clear All Data</h3>
-              <p className="text-sm text-muted-foreground">
-                Permanently delete all transactions, budgets, and goals
-              </p>
-            </div>
+          ) : (
             <Button
               variant="outline"
               size="sm"
-              onClick={handleClearAllData}
-              className="flex w-full items-center gap-2 sm:w-auto text-destructive border-red-200 dark:border-red-900 hover:bg-red-50 dark:hover:bg-red-950/40"
+              disabled
+              className="w-full sm:w-auto"
             >
-              <Trash2 className="h-4 w-4" />
-              Clear All Data
+              <ExternalLink className="h-4 w-4" aria-hidden="true" />
+              Open sheet
             </Button>
-          </div>
-        </CardContent>
-      </Card>
+          )}
+        </SettingsRow>
+      </SettingsSection>
 
-      {/* About */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Info className="h-5 w-5" />
-            About
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-2">
-            <div className="flex justify-between">
-              <span className="text-sm font-medium">
-                Monthly Money Management
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-sm text-muted-foreground">
-                Version 1.0.0
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-sm text-muted-foreground">
-                A simple and efficient way to track your spending
-              </span>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      <SettingsSection
+        title="Danger zone"
+        icon={Trash2}
+        tone="destructive"
+        description="Actions here can't be undone."
+      >
+        <SettingsRow
+          label="Clear all data"
+          description="Delete all transactions, budgets and goals. Not available yet."
+        >
+          <Button
+            variant="outline"
+            size="sm"
+            disabled
+            className="w-full text-destructive sm:w-auto"
+          >
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+            Clear all data
+          </Button>
+        </SettingsRow>
+      </SettingsSection>
+
+      <SettingsSection title="About" icon={Info}>
+        <SettingsRow
+          inline
+          label="Monthly Money Management"
+          description="A simple way to plan and track your spending."
+        >
+          <span className="text-sm text-muted-foreground">v1.0.0</span>
+        </SettingsRow>
+      </SettingsSection>
     </div>
   );
 }

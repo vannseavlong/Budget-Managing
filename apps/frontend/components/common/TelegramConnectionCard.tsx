@@ -1,12 +1,18 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { usePendingAction } from '@/hooks/usePendingAction';
 import { showToast } from '@/hooks/useToast';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
-import { Switch } from '@/components/ui/switch';
-import { Separator } from '@/components/ui/separator';
+import { StatusBadge } from '@/components/settings/SettingsSection';
+import { Check } from 'lucide-react';
 import {
   disconnectTelegram,
   getConnectLink,
@@ -14,6 +20,13 @@ import {
   openInNewTab,
   TelegramStatus,
 } from '@/lib/telegram-service';
+
+const PERKS = [
+  'Daily and weekly summaries',
+  'Overspending alerts',
+  'Log expenses from chat',
+  'Spend limit alerts',
+];
 
 const failed = (title: string) =>
   showToast({
@@ -101,30 +114,44 @@ export function TelegramConnectionCard() {
 
   const connected = status?.isConnected ?? false;
 
+  const header = (badge: ReactNode) => (
+    <div className="flex min-w-0 items-start gap-3">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full">
+        <Image
+          src="/icons/Telegram.png"
+          alt=""
+          width={32}
+          height={32}
+          className="object-contain"
+        />
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <h3 className="text-sm font-medium text-foreground">Telegram</h3>
+          {badge}
+        </div>
+        <p className="mt-0.5 text-sm text-muted-foreground">
+          Budget alerts, summaries and quick expense logging in chat.
+        </p>
+      </div>
+    </div>
+  );
+
   if (isLoading) {
     return (
-      <div className="p-4 border rounded-lg">
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="font-medium">Telegram</h3>
-            <p className="text-sm text-muted-foreground">
-              Loading connection status...
-            </p>
-          </div>
-        </div>
+      <div className="px-4 py-4 sm:px-6">
+        {header(<StatusBadge tone="muted">Checking…</StatusBadge>)}
       </div>
     );
   }
 
   if (!status && loadFailed) {
     return (
-      <div className="p-4 border rounded-lg space-y-3">
-        <div>
-          <h3 className="font-medium">Telegram</h3>
-          <p className="text-sm text-muted-foreground">
-            Couldn&apos;t load your Telegram connection.
-          </p>
-        </div>
+      <div className="space-y-3 px-4 py-4 sm:px-6">
+        {header(<StatusBadge tone="warning">Unknown</StatusBadge>)}
+        <p className="text-sm text-muted-foreground">
+          Couldn&apos;t load your Telegram connection.
+        </p>
         <Button variant="outline" size="sm" onClick={refresh}>
           Try again
         </Button>
@@ -133,36 +160,19 @@ export function TelegramConnectionCard() {
   }
 
   return (
-    <div className="p-3 sm:p-4 border rounded-lg space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center overflow-hidden">
-            <Image
-              src="/icons/Telegram.png"
-              alt="Telegram"
-              width={32}
-              height={32}
-              className="object-contain"
-            />
-          </div>
-          <div className="min-w-0">
-            <h3 className="font-medium">Telegram</h3>
-            <p className="text-sm text-muted-foreground">
-              Receive budget notifications and interact with your data via our
-              bot.
-            </p>
-          </div>
-        </div>
-        <Switch checked={connected} disabled className="shrink-0" />
-      </div>
-
-      <Separator />
+    <div className="space-y-4 px-4 py-4 sm:px-6">
+      {header(
+        connected ? (
+          <StatusBadge tone="success">Connected</StatusBadge>
+        ) : (
+          <StatusBadge tone="muted">Not connected</StatusBadge>
+        )
+      )}
 
       {connected && status ? (
-        <div className="space-y-3">
-          <div className="text-sm">
-            <span className="font-medium text-success">✅ Connected</span>
-            <p className="text-muted-foreground mt-1">
+        <div className="flex flex-col gap-3 rounded-lg bg-muted/50 p-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0 text-sm">
+            <p className="text-foreground">
               {status.username ? (
                 <>
                   Connected as <strong>@{status.username}</strong>
@@ -172,13 +182,13 @@ export function TelegramConnectionCard() {
               )}
             </p>
             {status.connectedAt && (
-              <p className="text-xs text-muted-foreground mt-1">
-                Connected on {status.connectedAt.toLocaleDateString()}
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Since {status.connectedAt.toLocaleDateString()}
               </p>
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-2 sm:flex">
+          <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex">
             <Button
               variant="outline"
               size="sm"
@@ -200,32 +210,22 @@ export function TelegramConnectionCard() {
         </div>
       ) : (
         <div className="space-y-3">
-          <div className="text-sm">
-            <span className="font-medium text-muted-foreground">
-              ❌ Not Connected
-            </span>
-            <p className="text-muted-foreground mt-1">
-              Connect your Telegram account to receive budget alerts, spending
-              summaries, and manage your finances through our bot.
-            </p>
-          </div>
-
-          <div className="bg-blue-50 dark:bg-blue-950/40 p-3 rounded-lg text-sm">
-            <h4 className="font-medium text-blue-900 dark:text-blue-300 mb-1">
-              What you'll get:
-            </h4>
-            <ul className="text-blue-800 dark:text-blue-300/90 space-y-1 text-xs">
-              <li>• Daily/weekly budget summaries</li>
-              <li>• Overspending alerts</li>
-              <li>• Quick expense logging via chat</li>
-              <li>• Spend limit alerts</li>
-            </ul>
-          </div>
+          <ul className="grid gap-1.5 rounded-lg bg-muted/50 p-3 text-sm text-muted-foreground sm:grid-cols-2">
+            {PERKS.map((perk) => (
+              <li key={perk} className="flex items-center gap-2">
+                <Check
+                  className="h-4 w-4 shrink-0 text-success"
+                  aria-hidden="true"
+                />
+                {perk}
+              </li>
+            ))}
+          </ul>
 
           <Button
             onClick={handleConnect}
             loading={connecting}
-            className="w-full"
+            className="w-full sm:w-auto"
           >
             {connecting
               ? 'Opening Telegram…'
@@ -235,7 +235,7 @@ export function TelegramConnectionCard() {
           </Button>
 
           {waiting && (
-            <p className="text-xs text-muted-foreground text-center">
+            <p className="text-xs text-muted-foreground">
               Press <strong>Start</strong> in the Telegram chat that just
               opened, then come back here. The link works once and expires in 15
               minutes.
@@ -244,14 +244,10 @@ export function TelegramConnectionCard() {
         </div>
       )}
 
-      <Separator />
-
-      <div className="text-xs text-muted-foreground">
-        <p>
-          <strong>Privacy Note:</strong> We only access your chat ID to send you
-          notifications. Your personal messages remain private.
-        </p>
-      </div>
+      <p className="text-xs text-muted-foreground">
+        We only use your chat ID to send you notifications. Your personal
+        messages stay private.
+      </p>
     </div>
   );
 }

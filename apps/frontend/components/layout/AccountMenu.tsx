@@ -4,11 +4,8 @@ import Link from 'next/link';
 import {
   ChevronsUpDown,
   LogOut,
-  Monitor,
-  Moon,
   Palette,
   ShieldCheck,
-  Sun,
   User,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -16,6 +13,7 @@ import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
 import { usePendingAction } from '@/hooks/usePendingAction';
 import { useTheme } from '@/components/providers/theme-provider';
+import { THEME_OPTIONS, type ThemeChoice } from '@/lib/theme-options';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   DropdownMenu,
@@ -29,13 +27,6 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-
-const THEMES = [
-  { value: 'light', label: 'Light', icon: Sun },
-  { value: 'dark', label: 'Dark', icon: Moon },
-  { value: 'system', label: 'System', icon: Monitor },
-] as const;
-type ThemeChoice = (typeof THEMES)[number]['value'];
 
 export function initialsOf(name?: string | null): string {
   if (!name) return 'U';
@@ -174,7 +165,7 @@ export function AccountMenu({ variant, className }: AccountMenuProps) {
               value={theme}
               onValueChange={(value) => setTheme(value as ThemeChoice)}
             >
-              {THEMES.map(({ value, label, icon: Icon }) => (
+              {THEME_OPTIONS.map(({ value, label, icon: Icon }) => (
                 <DropdownMenuRadioItem
                   key={value}
                   value={value}
